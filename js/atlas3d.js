@@ -28,7 +28,12 @@ export async function createViewer() {
   controls.minPolarAngle = Math.PI * 0.2;
   controls.maxPolarAngle = Math.PI * 0.7;
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
-  canvas.style.touchAction = 'none'; // drag rotates and pinch zooms; scroll the page by swiping beside the body
+  // Phones: the body fills the width, so a vertical swipe must still scroll the page. Sideways drag rotates, two fingers pinch-zoom.
+  // Larger screens keep full drag-to-rotate in every direction.
+  const phone = window.matchMedia('(max-width: 640px)');
+  const setTouch = () => { canvas.style.touchAction = phone.matches ? 'pan-y' : 'none'; };
+  setTouch();
+  if (phone.addEventListener) phone.addEventListener('change', setTouch);
   canvas.setAttribute('aria-label', '3D body. Drag to rotate, click a structure to see its videos.');
 
   let queued = false;

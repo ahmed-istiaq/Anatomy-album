@@ -180,7 +180,7 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
   .side{flex-direction:row;overflow-x:auto}.side strong{display:none}
 }
 @media(max-width:900px){.hero{gap:12px;min-height:min(640px,calc(100vh - 130px))}.hero h1{font-size:clamp(2rem,6.2vw,3.2rem)}.hero-copy{gap:18px}.hero-copy>p{font-size:1rem}.hero-copy .btn{padding:10px 16px}.stage{height:min(560px,calc(100vh - 230px))}}
-@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.stage{height:520px}.quick span,.quick kbd{display:none}.quick{width:36px;padding:0;justify-content:center}}
+@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.stage{height:440px}.quick span,.quick kbd{display:none}.quick{width:36px;padding:0;justify-content:center}}
 @media(max-width:560px){.grid2{grid-template-columns:1fr}.tools .pill{display:none}header.open .tools .pill{display:inline-block}.tools{gap:5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.scan{display:none}}
 
