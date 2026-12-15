@@ -280,3 +280,10 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 .logo:hover .word span:last-child{color:var(--cyan)}
 @media(max-width:420px){.logo{gap:8px}.logo .word{font-size:.98rem;padding-left:8px;gap:3px}.logo .mark{width:46px;height:30px}}
 @media(max-width:340px){.logo .word{display:none}}
+/* wordmark: serif italic over a spaced keyline "VAULT" */
+.logo .word{flex-direction:column;align-items:flex-start;gap:3px;padding-left:12px;font:italic 400 1.62rem/.9 'Instrument Serif',Georgia,serif;letter-spacing:-.01em}
+.logo .word span:first-child{color:var(--text)}
+.logo .word span:last-child{display:flex;align-items:center;gap:8px;width:100%;font:600 .6rem/1 var(--body);font-style:normal;letter-spacing:.46em;text-transform:uppercase;color:var(--cyan);-webkit-text-stroke:0;padding-left:2px}
+.logo .word span:last-child::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--cyan),transparent);opacity:.7;transform-origin:left;transition:transform .5s var(--spring)}
+.logo:hover .word span:last-child{color:var(--cyan)}.logo:hover .word span:last-child::after{transform:scaleX(1.5)}
+@media(max-width:420px){.logo .word{font-size:1.38rem;padding-left:8px}.logo .word span:last-child{font-size:.52rem;letter-spacing:.38em}}
