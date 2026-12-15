@@ -167,8 +167,9 @@
       select({ key: k });
     };
 
-    // Small screens and data saver wait for a tap before downloading the model.
-    if (innerWidth >= 900 && !navigator.connection?.saveData) load(local.get('av_sex', 'male'));
+    // The 3D body loads on its own on every screen; the button only appears if loading fails.
+    q('#load3d').hidden = true;
+    load(local.get('av_sex', 'male'));
   }
 
   window.AV.atlas = { markup, bind };

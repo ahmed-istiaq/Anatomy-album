@@ -191,7 +191,7 @@ Student-der login lage na. Saved ar watch history shudhu tar nijer device-e thak
 
 - **Layer:** Skeleton, Muscles, Organs, Vessels, Nerves.
 - **Male / Female**, rotate, zoom, Reset, ar "Find a structure" list.
-- Boro screen-e nijei load hoy (8 MB). Phone-e "Load 3D body" button chapte hoy. Female model alada 8 MB.
+- Shob screen-e nijei load hoy (8 MB, female model alada 8 MB). Load na hole button-e karon dekhay.
 - 3D load na hole ba WebGL na thakle 2D schematic chobi dekhay.
 - Video-r title, subcategory ba structures-e organ-er naam likhle (jemon "Liver") 3D theke video ta khuje paoa jay.
 
