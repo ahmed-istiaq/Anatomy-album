@@ -50,7 +50,7 @@ kbd{font:11px var(--body);border:1px solid var(--line);border-radius:6px;padding
 .readout{display:flex;flex-direction:column;gap:2px;padding:4px 0 4px 18px;border-left:3px solid var(--nerve);min-height:58px}.readout b{font:700 1.3rem var(--display)}.readout span{color:var(--muted)}
 .atlas{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
 .atlas svg{width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.stage{position:relative;width:100%;height:min(600px,calc(100vh - 230px));min-height:440px}
+.atlas{touch-action:pan-y}.stage{position:relative;width:100%;height:min(600px,calc(100vh - 230px));min-height:440px}
 .flat,.three{position:absolute;inset:0}.three{opacity:0;pointer-events:none;transition:opacity .7s}.three canvas{display:block;width:100%;height:100%;cursor:grab}.three canvas:active{cursor:grabbing}
 .is3d .flat{visibility:hidden}.is3d .three{opacity:1;pointer-events:auto}.is3d .scan{display:none}
 .load{position:absolute;left:50%;bottom:10px;translate:-50% 0;background:var(--surface)}

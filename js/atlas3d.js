@@ -22,10 +22,13 @@ export async function createViewer() {
 
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
-  controls.enableZoom = false; // the mouse wheel keeps scrolling the page
-  controls.minPolarAngle = Math.PI * 0.3;
-  controls.maxPolarAngle = Math.PI * 0.62;
-  canvas.style.touchAction = 'pan-y'; // a vertical swipe still scrolls on phones
+  controls.enableZoom = false; // enabled only while fingers are on the canvas, so the mouse wheel still scrolls the page
+  controls.minDistance = 0.6;
+  controls.maxDistance = 8;
+  controls.minPolarAngle = Math.PI * 0.2;
+  controls.maxPolarAngle = Math.PI * 0.7;
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  canvas.style.touchAction = 'none'; // drag rotates and pinch zooms; scroll the page by swiping beside the body
   canvas.setAttribute('aria-label', '3D body. Drag to rotate, click a structure to see its videos.');
 
   let queued = false;
@@ -114,7 +117,7 @@ export async function createViewer() {
   }
 
   let onHover = () => {}, onSelect = () => {}, down = null, wait;
-  canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; clearTimeout(wait); });
+  canvas.addEventListener('pointerdown', e => { controls.enableZoom = e.pointerType !== 'mouse'; down = [e.clientX, e.clientY]; clearTimeout(wait); });
   canvas.addEventListener('pointerup', e => {
     if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) onSelect(pick(e));
     down = null;
