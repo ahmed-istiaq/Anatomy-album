@@ -295,3 +295,12 @@ Button-e ja lekha ashbe sheta dekhun:
 - **server file type problem:** Windows-e `http.server` .js file ke vul type-e dey. `serve.py` diye chalan, ba Netlify/Vercel-e upload korun.
 - **models folder missing:** `models/` ar `vendor/` folder upload hoy nai. Puro folder upload korun.
 - **WebGL is off:** browser-er hardware acceleration chalu korun. Tokhon 2D chobi dekhabe.
+
+
+## Flashcards (video-r niche)
+
+Prottek video-te flashcard deck add kora jay. Card-e ekta chobi (optional), ekta front label (optional) ar back-e description thake. Chobi ba label-er moddhe ekta thakte hobe.
+
+- **Admin:** Add/Edit Video form-er "Flashcards" part-e "Add flashcard" chapun. Chobi upload korun (auto resize hoy), label ar description likhun. Up/down diye order bodlano jay. Ekta video-te maximum 30 card.
+- **Student:** video player-er niche deck dekhay. Card-e click/tap korle ghure description dekhay. Bam-dane swipe, arrow key, "Got it" / "Review again", Shuffle ar Reset progress ache. Progress browser-e save thake.
+- **Supabase-e ekbar SQL chalate hobe:** `supabase/schema.sql`-er sheshe `videos.cards` column add kora ache. SQL Editor-e shei ongshota (alter table ... add column cards) run korun. Na korle flashcard save hobe na, kintu baki shob thik cholbe.

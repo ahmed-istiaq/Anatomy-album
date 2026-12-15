@@ -100,6 +100,9 @@
       <label class="wide">Description<textarea name="description" rows="3" maxlength="4000">${esc(d.description)}</textarea></label>
       <label class="wide">Anatomical structures (separate with commas)<input name="structures" value="${esc((d.structures || []).join(', '))}"></label>
       <label class="wide">Clinical correlation<textarea name="clinical_note" rows="2" maxlength="2000">${esc(d.clinical_note)}</textarea></label>
+      <fieldset class="wide cards-ed"><legend>Flashcards</legend>
+        <p class="fine">Each card has a picture and/or a short front label, and a description that shows on the back. Pictures are resized automatically.</p>
+        <div id="card-rows"></div><button type="button" class="btn ghost" id="add-card">${icon('plus')} Add flashcard</button></fieldset>
       <label class="check"><input type="checkbox" name="is_featured" ${d.is_featured ? 'checked' : ''}> Featured</label>
       <label class="check"><input type="checkbox" name="is_published" ${d.is_published ? 'checked' : ''}> Published</label>
       ${d.thumbnail_url ? '<label class="check wide"><input type="checkbox" name="clear_thumb"> Remove custom thumbnail and use the YouTube one</label>' : ''}
@@ -108,6 +111,31 @@
     <div class="box"><h2>Live preview</h2><div id="preview"></div></div></div>`;
     const f = el.querySelector('form'), preview = el.querySelector('#preview'), field = f.elements;
     let shown, player, durationTyped = false;
+    // Flashcard editor: rows hold the saved picture URL or a newly chosen file.
+    const rows = (d.cards || []).map(c => ({ image: c.image || '', file: null, title: c.title || '', text: c.text || '' }));
+    const rowBox = el.querySelector('#card-rows');
+    const drawRows = () => {
+      rowBox.innerHTML = rows.map((r, i) => `<div class="card-row" data-i="${i}"><div class="card-pic">${r.image || r.file ? `<img alt="" src="${esc(r.file ? URL.createObjectURL(r.file) : r.image)}">` : '<span>No picture</span>'}</div>
+        <div class="card-fields"><label>Picture<input type="file" data-f="file" accept="image/jpeg,image/png,image/webp"></label>
+        <label>Front label (optional)<input data-f="title" maxlength="120" value="${esc(r.title)}" placeholder="e.g. Identify this structure"></label>
+        <label>Back description<textarea data-f="text" rows="3" maxlength="800" placeholder="What the student should remember">${esc(r.text)}</textarea></label></div>
+        <div class="card-tools"><button type="button" data-x="up" aria-label="Move card up" ${i ? '' : 'disabled'}>${icon('up')}</button><button type="button" data-x="down" aria-label="Move card down" ${i < rows.length - 1 ? '' : 'disabled'}>${icon('down')}</button>${r.image || r.file ? '<button type="button" data-x="nopic">No picture</button>' : ''}<button type="button" data-x="del" aria-label="Remove card">${icon('trash')}</button></div></div>`).join('');
+    };
+    rowBox.oninput = rowBox.onchange = e => {
+      const row = e.target.closest('.card-row'); if (!row) return;
+      const r = rows[row.dataset.i], k = e.target.dataset.f;
+      if (k === 'file') { r.file = e.target.files[0] || null; drawRows(); } else if (k) r[k] = e.target.value;
+    };
+    rowBox.onclick = e => {
+      const b = e.target.closest('button[data-x]'); if (!b) return;
+      const i = +b.closest('.card-row').dataset.i, x = b.dataset.x;
+      if (x === 'del') rows.splice(i, 1);
+      else if (x === 'nopic') { rows[i].image = ''; rows[i].file = null; }
+      else { const j = x === 'up' ? i - 1 : i + 1; [rows[i], rows[j]] = [rows[j], rows[i]]; }
+      drawRows();
+    };
+    el.querySelector('#add-card').onclick = () => { if (rows.length >= 30) return toast('A video can have up to 30 flashcards.', 'err'); rows.push({ image: '', file: null, title: '', text: '' }); drawRows(); };
+    drawRows();
     const note = document.createElement('small');
     field.duration.closest('label').append(note);
     field.duration.addEventListener('input', () => { durationTyped = true; note.textContent = ''; });
@@ -159,12 +187,19 @@
       if (raw && !yt) return toast('That YouTube link is not valid.', 'err');
       if (dur && parseTime(dur) === null) return toast('Enter duration as mm:ss or h:mm:ss.', 'err');
       if (!field.title.value.trim()) return toast('Enter a title.', 'err');
+      for (const [n, r] of rows.entries()) {
+        if (!r.text.trim()) return toast(`Flashcard ${n + 1} needs a back description.`, 'err');
+        if (!r.image && !r.file && !r.title.trim()) return toast(`Flashcard ${n + 1} needs a picture or a front label.`, 'err');
+      }
       const button = f.querySelector('button');
       button.disabled = true;
       const saved = await run(async () => {
         let url = field.clear_thumb?.checked ? null : d.thumbnail_url;
         if (field.file.files[0]) url = await ctx.store.uploadThumbnail(await shrink(field.file.files[0]));
+        const cards = [];
+        for (const r of rows) cards.push({ image: r.file ? await ctx.store.uploadThumbnail(await shrink(r.file)) : r.image, title: r.title.trim(), text: r.text.trim() });
         await ctx.store.saveVideo({
+          ...(cards.length || (v && v.cards && v.cards.length) ? { cards } : {}),
           ...(v ? { id: v.id } : {}),
           title: field.title.value.trim(), youtube_id: yt, category_id: field.category_id.value, region: field.region.value,
           subcategory: field.subcategory.value.trim(), duration_seconds: dur ? parseTime(dur) : 0,

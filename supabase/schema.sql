@@ -83,3 +83,9 @@ on conflict (slug) do nothing;
 
 -- TO CREATE AN ADMIN: add the account under Authentication > Users > Add user, then run this with their email:
 -- insert into public.admins (user_id) select id from auth.users where email = 'you@example.com';
+
+-- Flashcards: a list of { image, title, text } shown under the video player.
+alter table public.videos add column if not exists cards jsonb not null default '[]'::jsonb;
+do $$ begin
+  alter table public.videos add constraint videos_cards_is_array check (jsonb_typeof(cards) = 'array');
+exception when duplicate_object then null; end $$;

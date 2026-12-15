@@ -169,6 +169,7 @@
     app.innerHTML = `<div class="watch" style="--accent:${color(cat?.accent)}"><div>
       ${v.youtube_id ? playerMarkup(v, cat) : `<div class="player"><div class="noimg">${thumb(v)}<b>No YouTube video has been added to this entry yet.</b></div></div>`}
       ${v.youtube_id ? '<p class="hint">Space or K plays and pauses. J and L skip 10 seconds, arrow keys skip 5. M mutes, T is theater, F is full screen. Double-tap the left or right side of the video to skip 10 seconds.</p>' : ''}
+      <section class="fc-deck box" id="flashcards" hidden></section>
       <div class="meta"><span class="badge">${esc(cat?.name)}</span><span>${esc(v.region)}</span>${v.subcategory ? `<span>${esc(v.subcategory)}</span>` : ''}${v.is_published ? '' : '<span class="warn">Draft</span>'}</div>
       <h1>${esc(v.title)}</h1><div class="row"><button class="btn ghost" id="studied">${icon('check')} <span></span></button><button class="btn ghost" id="save">${icon('bookmark')} <span></span></button></div>
       <p>${esc(v.description)}</p>
@@ -186,6 +187,7 @@
     mark.onclick = () => { if (!study.setStudied(v.id, !study.studied().includes(v.id))) toast('Could not save. Browser storage is blocked.', 'err'); markLabel(); };
     markLabel();
     livePlayer = null;
+    cleanup.push(AV.flashcards(app.querySelector('#flashcards'), v));
     study.selfTest(app, v.structures || []);
     study.notes(app, v.id, () => livePlayer);
     if (v.youtube_id) setupPlayer(v, renderId, siblings[i + 1]);
