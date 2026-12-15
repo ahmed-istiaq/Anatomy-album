@@ -107,14 +107,47 @@
     </form>
     <div class="box"><h2>Live preview</h2><div id="preview"></div></div></div>`;
     const f = el.querySelector('form'), preview = el.querySelector('#preview'), field = f.elements;
-    let shown;
+    let shown, player, durationTyped = false;
+    const note = document.createElement('small');
+    field.duration.closest('label').append(note);
+    field.duration.addEventListener('input', () => { durationTyped = true; note.textContent = ''; });
+    // Ask the YouTube player for the video length, and fill the field unless it was typed by hand.
+    async function readDuration(id) {
+      note.textContent = 'Reading the length from YouTube...';
+      try {
+        await ctx.youtubeApi();
+        if (id !== shown) return;
+        player?.destroy?.();
+        player = new YT.Player('pv', {
+          videoId: id, width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com', playerVars: { rel: 0, playsinline: 1, origin: location.origin },
+          events: {
+            onReady: () => {
+              let tries = 0;
+              const timer = setInterval(() => {
+                const seconds = Math.round(player?.getDuration?.() || 0);
+                if (id !== shown || !preview.isConnected) return clearInterval(timer);
+                if (seconds > 0) {
+                  clearInterval(timer);
+                  if (durationTyped) { note.textContent = ''; return; }
+                  field.duration.value = time(seconds);
+                  note.textContent = 'Length filled in from YouTube. You can edit it.';
+                } else if (++tries > 20) { clearInterval(timer); note.textContent = 'Could not read the length. Enter it by hand.'; }
+              }, 400);
+            },
+            onError: () => { if (id === shown) note.textContent = 'YouTube cannot play this video here, so the length was not read.'; }
+          }
+        });
+      } catch { if (id === shown) note.textContent = 'Could not reach YouTube. Enter the length by hand.'; }
+    }
     const update = () => {
       const yt = youtubeId(field.url.value);
       if (yt !== shown) {
         shown = yt;
-        preview.innerHTML = yt ? `<div class="thumb"><iframe src="https://www.youtube-nocookie.com/embed/${yt}" title="Preview" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
+        player?.destroy?.(); player = null; note.textContent = '';
+        preview.innerHTML = yt ? '<div class="thumb"><div id="pv"></div></div>'
           : `<div class="thumb">${d.thumbnail_url ? thumb(d) : '<span class="noimg">Add a YouTube link to see the preview</span>'}</div>`;
         preview.insertAdjacentHTML('beforeend', '<p class="title"></p>');
+        if (yt) readDuration(yt);
       }
       preview.querySelector('.title').textContent = field.title.value || 'Untitled';
     };

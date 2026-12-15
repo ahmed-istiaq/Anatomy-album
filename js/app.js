@@ -254,6 +254,7 @@
     data: () => data,
     reload: async () => { data = await store.load(); },
     token: () => { const mine = renderId; return () => mine !== renderId; },
+    youtubeApi: () => youtubeApi(),
     rerender: () => render()
   };
 

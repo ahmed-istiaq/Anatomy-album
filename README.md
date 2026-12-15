@@ -144,7 +144,7 @@ Age YouTube-e video upload korun. Visibility **Unlisted** ba **Public** rakhun, 
 | Main category | Viscera, Cadaver ba apnar banano category |
 | Anatomical region | 7 ta region-er ekta |
 | Subcategory | Iccha moto, jemon "Mediastinum" |
-| Duration | `12:34` ba `1:02:03`. Nijer hate likhte hobe; khali rakhle card-e shomoy dekhabe na |
+| Duration | Link dile YouTube theke nijei boshe jay (preview load howar por kichu second lage). Boshle nijer hate bodlate paren. `12:34` ba `1:02:03` format |
 | Display order | Chhoto number age ashe |
 | Custom thumbnail | JPG, PNG, WebP; 16:9 bhalo. Na dile YouTube-er thumbnail ashbe |
 | Description | Video-r niche dekhabe |

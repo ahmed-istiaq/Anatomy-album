@@ -183,3 +183,5 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 @media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.stage{height:520px}.quick span,.quick kbd,.logo em{display:none}.quick{width:36px;padding:0;justify-content:center}}
 @media(max-width:560px){.grid2{grid-template-columns:1fr}.tools .pill{display:none}header.open .tools .pill{display:inline-block}.logo em{display:inline;font-size:15px}.tools{gap:5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.scan{display:none}}
+
+#pv{width:100%;height:100%}
