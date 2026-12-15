@@ -34,7 +34,7 @@ Kono build step ba installation lage na. Shudhu HTML, CSS ar JavaScript file.
 | `css/styles.css` | Rong, layout, mobile design |
 | `js/config.js` | **Shudhu ei file-ei apnar Supabase URL ar key boshben** |
 | `js/data.js` | Database-er sathe jogajog, demo mode-er sample data, region list |
-| `js/app.js` | Public page ar video player |
+| `js/app.js` | Public page ar video player (nijossho controls: seek bar, 10s skip, speed, volume, theater, fullscreen; Space/K, J/L, M, T, F shortcut; bam/dan-e double-tap 10s skip; note-er jaygay seek bar-e marker) |
 | `js/admin.js` | Admin panel |
 | `js/atlas.js` | Home-er body atlas (control, region, backup 2D chobi) |
 | `js/atlas3d.js` | 3D viewer |
@@ -282,7 +282,7 @@ Onno kichu hole browser-e `F12` > **Console**-er lal lekha ta dekhun.
 - Student login nei.
 - View count approximate; keu chaile barate pare.
 - Video delete korle ba thumbnail bodlale purono chobi Storage-e theke jay. Majhe majhe Storage > thumbnails theke muchte paren.
-- Quality ar captions YouTube player-er settings theke.
+- Video player-er controls website-er nijossho design (video-r bhitore). Tai YouTube-er quality ar captions menu ba Picture-in-Picture ei player-e nei; dorkar hole player-er "Watch on YouTube" icon-e click korun.
 
 **Cadaver content-er niyom**
 - Protisthaner likhito onumoti nin.

@@ -12,7 +12,7 @@
   function notes(root, videoId, player) {
     const list = root.querySelector('#note-list'), form = root.querySelector('#note-form');
     const read = () => local.get('av_notes', {});
-    const write = items => { const all = read(); all[videoId] = items; if (!local.set('av_notes', all)) toast('Could not save. Browser storage is blocked.', 'err'); };
+    const write = items => { const all = read(); all[videoId] = items; if (!local.set('av_notes', all)) toast('Could not save. Browser storage is blocked.', 'err'); window.dispatchEvent(new Event('av-notes')); };
     const draw = () => {
       const items = read()[videoId] || [];
       list.innerHTML = items.map((n, i) => `<li>${n.t === null ? '' : `<button class="stamp" data-seek="${Number(n.t)}">${time(n.t)}</button>`}<span>${esc(n.text)}</span><button class="x" data-remove="${i}" aria-label="Delete note">${icon('trash')}</button></li>`).join('') || '<li class="none">No notes yet. A note saves the moment in the video where you wrote it.</li>';

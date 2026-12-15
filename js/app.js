@@ -1,6 +1,6 @@
 // Router and public screens.
 (function () {
-  const { esc, icon, color, time, thumb, card, toast, REGIONS, local, atlas, study } = window.AV;
+  const { esc, icon, color, time, thumb, thumbSrc, card, toast, REGIONS, local, atlas, study } = window.AV;
   const app = document.getElementById('app');
   let store, data = { categories: [], videos: [] }, renderId = 0, cleanup = [], livePlayer = null;
 
@@ -136,6 +136,29 @@
     });
   }
 
+  function playerMarkup(v, cat) {
+    const r = progress()[v.id], resume = r && r.t > 5 && r.d && r.t / r.d < 0.95 ? time(r.t) : '';
+    const src = thumbSrc(v);
+    return `<div class="vp" id="player-box" data-state="idle" style="--accent:${color(cat?.accent)}">
+      <div class="screen"><div id="yt"></div></div>
+      <button class="poster" aria-label="Play video">${src ? `<img src="${esc(src)}" alt="">` : ''}<span class="orb">${icon('play', true)}</span>${resume ? `<span class="resume">Resume at ${resume}</span>` : ''}</button>
+      <button class="shield" tabindex="-1" aria-label="Play or pause"></button>
+      <span class="burst" aria-hidden="true"></span><span class="spin" aria-hidden="true"></span>
+      <div class="top"><span class="badge">${esc(cat?.name)}</span><b>${esc(v.title)}</b></div>
+      <div class="end" hidden><button class="btn" data-a="replay">${icon('replay')} Replay</button><a class="btn ghost" data-next hidden>Next video ${icon('arrow')}</a></div>
+      <div class="dock" hidden>
+        <div class="track" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="buf"></span><span class="fill"></span><span class="marks"></span><span class="knob"></span><span class="tip">0:00</span></div>
+        <div class="btns">
+          <button class="main" data-a="play" aria-label="Play">${icon('play', true)}</button>
+          <button data-a="back" aria-label="Back 10 seconds">${icon('rewind')}</button><button data-a="fwd" aria-label="Forward 10 seconds">${icon('forward')}</button>
+          <span class="vol"><button data-a="mute" aria-label="Mute">${icon('volume')}</button><input type="range" min="0" max="100" value="100" aria-label="Volume"></span>
+          <span class="clock">0:00 / 0:00</span><span class="grow"></span>
+          <span class="speed"><button class="txt" data-a="speed" aria-haspopup="true" aria-expanded="false">1x</button><div class="rates" role="menu" hidden>${[2, 1.5, 1.25, 1, 0.75, 0.5].map(x => `<button role="menuitemradio" data-rate="${x}">${x}x</button>`).join('')}</div></span>
+          <a class="icon-btn" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.youtube_id)}" target="_blank" rel="noopener" aria-label="Watch on YouTube" title="Watch on YouTube">${icon('external')}</a>
+          <button data-a="theater" aria-label="Theater mode">${icon('theater')}</button><button data-a="full" aria-label="Full screen">${icon('full')}</button>
+        </div></div></div>`;
+  }
+
   function watch(v) {
     const cat = catOf(v);
     const siblings = published().filter(x => x.category_id === v.category_id).sort(byOrder);
@@ -144,14 +167,8 @@
     const related = published().filter(x => x.id !== v.id && score(x)).sort((a, b) => score(b) - score(a) || byOrder(a, b)).slice(0, 6);
     const link = (x, label) => (x ? `<a class="btn ghost" href="#/video/${encodeURIComponent(x.id)}">${label}</a>` : '<span></span>');
     app.innerHTML = `<div class="watch" style="--accent:${color(cat?.accent)}"><div>
-      <div class="player" id="player-box">${v.youtube_id ? '<div id="yt"></div>' : `<div class="noimg">${thumb(v)}<b>No YouTube video has been added to this entry yet.</b></div>`}</div>
-      <div class="controls" id="controls" hidden>
-        <button id="play" aria-label="Play or pause">${icon('play', true)}</button><button id="mute" aria-label="Mute or unmute">${icon('volume')}</button>
-        <input id="volume" type="range" min="0" max="100" value="100" aria-label="Volume"><span id="clock">0:00 / 0:00</span>
-        <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
-        <label class="inline">Speed <select id="speed">${[0.5, 0.75, 1, 1.25, 1.5, 2].map(s => `<option value="${s}" ${s === 1 ? 'selected' : ''}>${s}x</option>`).join('')}</select></label>
-        <button id="theater" aria-label="Theater mode">${icon('theater')}</button><button id="full" aria-label="Fullscreen">${icon('full')}</button></div>
-      ${v.youtube_id ? '<p class="hint">Shortcuts: Space or K play, J and L skip 10s, arrows skip 5s, M mute, T theater, F fullscreen. Quality and captions are in the YouTube player settings.</p>' : ''}
+      ${v.youtube_id ? playerMarkup(v, cat) : `<div class="player"><div class="noimg">${thumb(v)}<b>No YouTube video has been added to this entry yet.</b></div></div>`}
+      ${v.youtube_id ? '<p class="hint">Space or K plays and pauses. J and L skip 10 seconds, arrow keys skip 5. M mutes, T is theater, F is full screen. Double-tap the left or right side of the video to skip 10 seconds.</p>' : ''}
       <div class="meta"><span class="badge">${esc(cat?.name)}</span><span>${esc(v.region)}</span>${v.subcategory ? `<span>${esc(v.subcategory)}</span>` : ''}${v.is_published ? '' : '<span class="warn">Draft</span>'}</div>
       <h1>${esc(v.title)}</h1><div class="row"><button class="btn ghost" id="studied">${icon('check')} <span></span></button><button class="btn ghost" id="save">${icon('bookmark')} <span></span></button></div>
       <p>${esc(v.description)}</p>
@@ -171,28 +188,41 @@
     livePlayer = null;
     study.selfTest(app, v.structures || []);
     study.notes(app, v.id, () => livePlayer);
-    if (v.youtube_id) setupPlayer(v, renderId);
+    if (v.youtube_id) setupPlayer(v, renderId, siblings[i + 1]);
   }
 
-  async function setupPlayer(v, mine) {
+  async function setupPlayer(v, mine, next) {
     const box = document.getElementById('player-box');
     try { await youtubeApi(); }
     catch {
-      if (mine === renderId) box.innerHTML = `<div class="noimg"><b>The player could not load.</b><a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.youtube_id)}" target="_blank" rel="noopener">Watch on YouTube</a></div>`;
+      if (mine === renderId) box.outerHTML = `<div class="player"><div class="noimg"><b>The player could not load.</b><a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.youtube_id)}" target="_blank" rel="noopener">Watch on YouTube</a></div></div>`;
       return;
     }
     if (mine !== renderId) return;
-    const $ = id => document.getElementById(id);
-    let ready = false, counted = false, counted90 = false, seeking = false;
+    const q = s => box.querySelector(s), all = s => box.querySelectorAll(s);
+    const dock = q('.dock'), track = q('.track'), tip = q('.tip'), speedBtn = q('[data-a=speed]'), menu = q(".rates"), volume = q('.vol input'), burst = q('.burst');
+    let ready = false, counted = false, counted90 = false, dragging = false, lastType = 'mouse', lastTap = { at: 0, x: 0 }, hideTimer, tapTimer, duration = v.duration_seconds || 0;
     const resume = progress()[v.id];
     const player = new YT.Player('yt', {
       videoId: v.youtube_id, width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
-      playerVars: { rel: 0, playsinline: 1, origin: location.origin, start: resume && resume.d && resume.t / resume.d < 0.95 ? Math.floor(resume.t) : 0 },
+      playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, origin: location.origin, start: resume && resume.d && resume.t / resume.d < 0.95 ? Math.floor(resume.t) : 0 },
       events: {
-        onReady: () => { ready = true; livePlayer = player; $('controls') && ($('controls').hidden = false); },
+        onReady: () => {
+          ready = true; livePlayer = player; dock.hidden = false;
+          duration = player.getDuration() || duration;
+          const vol = local.get('av_volume', 100), rate = local.get('av_rate', 1);
+          player.setVolume(vol); volume.value = vol; player.setPlaybackRate(rate); rateLabel(player.getPlaybackRate());
+          marks(); tick();
+        },
         onStateChange: e => {
-          const playing = e.data === YT.PlayerState.PLAYING;
-          if ($('play')) $('play').innerHTML = icon(playing ? 'pause' : 'play', true);
+          const S = YT.PlayerState, st = e.data;
+          q('.spin').classList.toggle('on', st === S.BUFFERING);
+          if (st === S.BUFFERING) return;
+          const playing = st === S.PLAYING;
+          box.dataset.state = playing ? 'playing' : st === S.PAUSED ? 'paused' : st === S.ENDED ? 'ended' : box.dataset.state === 'idle' ? 'idle' : 'paused';
+          q('[data-a=play]').innerHTML = icon(playing ? 'pause' : 'play', true);
+          q('[data-a=play]').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+          q('.end').hidden = st !== S.ENDED;
           if (playing && !counted) {
             counted = true;
             let seen = false;
@@ -200,52 +230,110 @@
             if (!seen) store.addView(v.id).catch(() => {});
           }
           if (!playing) record();
+          wake();
         },
-        onPlaybackRateChange: e => { if ($('speed')) $('speed').value = String(e.data); },
-        onError: () => toast('This video cannot be played here. It may be private, deleted or not embeddable.', 'err')
+        onPlaybackRateChange: e => rateLabel(e.data),
+        onError: () => { box.dataset.state = 'idle'; q('.spin').classList.remove('on'); toast('This video cannot be played here. It may be private, deleted or not embeddable. Use the YouTube link in the player.', 'err'); }
       }
     });
+
     function record() {
       if (!ready) return;
       const t = player.getCurrentTime(), d = player.getDuration();
       if (!d || t < 1) return;
       const p = progress(); p[v.id] = { t, d, at: Date.now() }; local.set('av_progress', p);
       // Mark as studied once, when the video is first watched to 90%.
-      if (t / d >= 0.9 && !counted90) { counted90 = true; study.setStudied(v.id, true); const m = $('studied'); if (m) { m.setAttribute('aria-pressed', 'true'); m.querySelector('span').textContent = 'Studied'; } }
+      if (t / d >= 0.9 && !counted90) { counted90 = true; study.setStudied(v.id, true); const m = document.getElementById('studied'); if (m) { m.setAttribute('aria-pressed', 'true'); m.querySelector('span').textContent = 'Studied'; } }
+    }
+    function marks() {
+      const items = (local.get('av_notes', {})[v.id] || []).filter(n => n.t !== null && duration);
+      q('.marks').innerHTML = items.map(n => `<i style="left:${Math.min(100, n.t / duration * 100)}%"></i>`).join('');
+    }
+    function rateLabel(r) { speedBtn.textContent = r + 'x'; all('[data-rate]').forEach(b => b.setAttribute('aria-checked', Number(b.dataset.rate) === r)); }
+    function setProgress(ratio) { track.style.setProperty('--p', ratio * 100 + '%'); track.setAttribute('aria-valuenow', Math.round(ratio * 100)); }
+    function tick() {
+      if (!ready) return;
+      const t = player.getCurrentTime() || 0, d = player.getDuration() || duration;
+      if (d && d !== duration) { duration = d; marks(); }
+      q('.clock').textContent = `${time(t)} / ${time(d)}`;
+      track.style.setProperty('--b', (player.getVideoLoadedFraction() || 0) * 100 + '%');
+      if (!dragging && d) setProgress(t / d);
     }
     let ticks = 0;
-    const timer = setInterval(() => {
-      if (!ready) return;
-      const t = player.getCurrentTime() || 0, d = player.getDuration() || 0;
-      $('clock').textContent = `${time(t)} / ${time(d)}`;
-      if (!seeking && d) $('seek').value = Math.round(t / d * 1000);
-      if (++ticks % 6 === 0 && player.getPlayerState() === YT.PlayerState.PLAYING) record();
-    }, 500);
+    const timer = setInterval(() => { tick(); if (++ticks % 12 === 0 && player.getPlayerState() === YT.PlayerState.PLAYING) record(); }, 250);
 
-    const toggle = () => (player.getPlayerState() === YT.PlayerState.PLAYING ? player.pauseVideo() : player.playVideo());
-    const jump = s => player.seekTo(Math.max(0, player.getCurrentTime() + s), true);
-    const mute = () => { const m = !player.isMuted(); m ? player.mute() : player.unMute(); $('mute').innerHTML = icon(m ? 'mute' : 'volume'); };
+    // Controls fade away while playing and come back on any movement.
+    function wake() {
+      box.classList.remove('hide-ui');
+      clearTimeout(hideTimer);
+      if (box.dataset.state === 'playing' && !menu.matches(':hover') && !dock.matches(':hover')) hideTimer = setTimeout(() => { if (!menu.hidden) return; box.classList.add('hide-ui'); }, 2600);
+    }
+    box.addEventListener('pointermove', wake);
+    box.addEventListener('pointerdown', e => { lastType = e.pointerType; wake(); });
+    box.addEventListener('focusin', wake);
+
+    const toggle = () => { if (!ready) return; const st = player.getPlayerState(); (st === YT.PlayerState.PLAYING || st === YT.PlayerState.BUFFERING) ? player.pauseVideo() : player.playVideo(); };
+    const jump = s => { if (!ready) return; player.seekTo(Math.max(0, Math.min((player.getDuration() || 1e9) - 0.5, player.getCurrentTime() + s)), true); if (Math.abs(s) >= 10) flash(s); tick(); };
+    function flash(s) {
+      burst.textContent = (s > 0 ? '+' : '−') + Math.abs(s) + ' s';
+      burst.className = 'burst ' + (s > 0 ? 'right' : 'left');
+      void burst.offsetWidth; burst.classList.add('go');
+    }
+    const mute = () => { if (!ready) return; const m = !player.isMuted(); m ? player.mute() : player.unMute(); q('[data-a=mute]').innerHTML = icon(m ? 'mute' : 'volume'); volume.value = m ? 0 : player.getVolume(); };
     const theater = () => document.querySelector('.watch').classList.toggle('theater');
     const full = () => {
-      if (document.fullscreenElement) return document.exitFullscreen();
-      const el = box.querySelector('iframe') || box;
-      (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+      const native = document.fullscreenElement || document.webkitFullscreenElement;
+      if (native) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      if (box.classList.contains('pseudo-full')) { box.classList.remove('pseudo-full'); return; }
+      const request = box.requestFullscreen || box.webkitRequestFullscreen;
+      // iPhone has no element full screen, so fill the screen with the page instead.
+      if (request) request.call(box); else box.classList.add('pseudo-full');
     };
-    $('play').onclick = toggle; $('mute').onclick = mute; $('theater').onclick = theater; $('full').onclick = full;
-    $('volume').oninput = e => { player.unMute(); player.setVolume(+e.target.value); $('mute').innerHTML = icon('volume'); };
-    $('speed').onchange = e => player.setPlaybackRate(+e.target.value);
-    $('seek').oninput = () => { seeking = true; };
-    $('seek').onchange = e => { player.seekTo(player.getDuration() * e.target.value / 1000, true); seeking = false; };
+
+    q('.poster').onclick = () => { if (ready) player.playVideo(); };
+    q('.shield').onclick = e => {
+      if (lastType === 'touch' && box.classList.contains('hide-ui')) return wake();
+      const now = Date.now(), r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+      if (now - lastTap.at < 300 && Math.abs(x - lastTap.x) < 0.2) {
+        clearTimeout(tapTimer); lastTap.at = 0;
+        return x < 0.35 ? jump(-10) : x > 0.65 ? jump(10) : full();
+      }
+      lastTap = { at: now, x };
+      clearTimeout(tapTimer); tapTimer = setTimeout(toggle, 260);
+    };
+    dock.addEventListener('click', e => {
+      const b = e.target.closest('[data-a],[data-rate]');
+      if (!b) return;
+      if (b.dataset.rate) { player.setPlaybackRate(Number(b.dataset.rate)); local.set('av_rate', Number(b.dataset.rate)); menu.hidden = true; speedBtn.setAttribute('aria-expanded', 'false'); return; }
+      ({ play: toggle, back: () => jump(-10), fwd: () => jump(10), mute, theater, full, speed: () => { menu.hidden = !menu.hidden; speedBtn.setAttribute('aria-expanded', String(!menu.hidden)); } })[b.dataset.a]?.();
+    });
+    q('[data-a=replay]').onclick = () => { player.seekTo(0, true); player.playVideo(); };
+    if (next) { const a = q('[data-next]'); a.href = '#/video/' + encodeURIComponent(next.id); a.hidden = false; }
+    volume.oninput = e => { const n = +e.target.value; player.unMute(); player.setVolume(n); local.set('av_volume', n); q('[data-a=mute]').innerHTML = icon(n ? 'volume' : 'mute'); };
+    const closeMenu = e => { if (!menu.hidden && !e.target.closest('.speed')) { menu.hidden = true; speedBtn.setAttribute('aria-expanded', 'false'); } };
+    document.addEventListener('pointerdown', closeMenu);
+
+    // Seek bar: press or drag anywhere on it, hover to preview the time.
+    const ratioAt = e => { const r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+    track.onpointerdown = e => { if (!ready) return; dragging = true; track.setPointerCapture(e.pointerId); setProgress(ratioAt(e)); };
+    track.onpointermove = e => { const r = ratioAt(e); tip.style.left = r * 100 + '%'; tip.textContent = time(r * (duration || 0)); if (dragging) setProgress(r); };
+    track.onpointerup = e => { if (!dragging) return; dragging = false; player.seekTo(ratioAt(e) * (player.getDuration() || duration), true); };
+    track.onpointercancel = () => { dragging = false; };
+    track.onkeydown = e => { if (e.key === 'Home') { e.preventDefault(); player.seekTo(0, true); } };
+
+    const onNotes = () => marks();
+    window.addEventListener('av-notes', onNotes);
     const keys = e => {
       if (!ready || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,dialog')) return;
       const k = e.key.toLowerCase();
+      if (k === 'escape') return box.classList.remove('pseudo-full');
       if (k === ' ' && e.target.closest('button,a')) return;
       const action = { ' ': toggle, k: toggle, j: () => jump(-10), l: () => jump(10), arrowleft: () => jump(-5), arrowright: () => jump(5), m: mute, t: theater, f: full }[k];
-      if (action) { e.preventDefault(); action(); }
+      if (action) { e.preventDefault(); action(); wake(); }
     };
     document.addEventListener('keydown', keys);
     window.addEventListener('pagehide', record);
-    cleanup.push(() => { livePlayer = null; record(); clearInterval(timer); document.removeEventListener('keydown', keys); window.removeEventListener('pagehide', record); player.destroy(); });
+    cleanup.push(() => { livePlayer = null; record(); clearInterval(timer); clearTimeout(hideTimer); clearTimeout(tapTimer); document.removeEventListener('keydown', keys); document.removeEventListener('pointerdown', closeMenu); window.removeEventListener('pagehide', record); window.removeEventListener('av-notes', onNotes); player.destroy(); });
   }
 
   const context = {
