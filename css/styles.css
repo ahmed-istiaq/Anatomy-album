@@ -22,7 +22,7 @@ header{position:sticky;top:12px;z-index:20;padding:0 12px}
 header .wrap{background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;padding:0 14px;max-width:1216px}
 .bar-top{display:flex;align-items:center;gap:18px;min-height:62px}
 .logo{display:flex;align-items:center;gap:10px;color:var(--text);font:700 18px var(--display);white-space:nowrap}.logo em{font-style:normal}
-.logo span{display:grid;place-items:center;width:34px;height:34px;border-radius:12px 4px 12px 4px;background:var(--cyan);color:var(--on-cyan);transition:transform .35s var(--spring)}.logo:hover span{transform:rotate(-12deg)}
+.logo .mark{display:block;width:78px;height:52px;background:var(--text);-webkit-mask:url(../img/logo.png) center/contain no-repeat;mask:url(../img/logo.png) center/contain no-repeat;transition:background .3s,transform .35s var(--spring)}.logo:hover .mark{background:var(--cyan);transform:scale(1.05)}
 #nav{display:flex;gap:2px;margin-right:auto}
 #nav a{position:relative;padding:8px 11px;color:var(--muted);font-size:13.5px;white-space:nowrap}
 #nav a::after{content:'';position:absolute;left:11px;right:11px;bottom:2px;height:2px;border-radius:2px;background:var(--artery);transform:scaleX(0);transition:transform .25s var(--spring)}
@@ -180,8 +180,8 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
   .side{flex-direction:row;overflow-x:auto}.side strong{display:none}
 }
 @media(max-width:900px){.hero{gap:12px;min-height:min(640px,calc(100vh - 130px))}.hero h1{font-size:clamp(2rem,6.2vw,3.2rem)}.hero-copy{gap:18px}.hero-copy>p{font-size:1rem}.hero-copy .btn{padding:10px 16px}.stage{height:min(560px,calc(100vh - 230px))}}
-@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.stage{height:520px}.quick span,.quick kbd,.logo em{display:none}.quick{width:36px;padding:0;justify-content:center}}
-@media(max-width:560px){.grid2{grid-template-columns:1fr}.tools .pill{display:none}header.open .tools .pill{display:inline-block}.logo em{display:inline;font-size:15px}.tools{gap:5px}}
+@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.stage{height:520px}.quick span,.quick kbd{display:none}.quick{width:36px;padding:0;justify-content:center}}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}.tools .pill{display:none}header.open .tools .pill{display:inline-block}.tools{gap:5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.scan{display:none}}
 
 #pv{width:100%;height:100%}

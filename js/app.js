@@ -19,7 +19,7 @@
   function header(route) {
     const links = [['#/', 'Home'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name]), ['#/library', 'Anatomy Library'], ['#/saved', 'Saved']];
     const el = document.getElementById('header');
-    el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/"><span>${icon('scalpel')}</span><em>Anatomy Vault</em></a>
+    el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/" aria-label="Anatomy Vault by Ahmed Istiaq, home"><i class="mark" role="img" aria-hidden="true"></i></a>
       <nav id="nav">${links.map(([h, n]) => `<a href="${esc(h)}" class="${h === route ? 'on' : ''}">${esc(n)}</a>`).join('')}</nav>
       <div class="tools"><button class="quick" id="quick" aria-label="Quick search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
