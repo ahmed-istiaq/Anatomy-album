@@ -260,3 +260,16 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 .vp .poster{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
 .vp .poster .resume{position:relative;left:auto;bottom:auto;translate:none;z-index:1;padding:8px 18px;font:600 13px var(--body);border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 8px 24px -8px rgba(0,0,0,.6)}
 .vp .poster .resume::before{content:'';display:inline-block;width:7px;height:7px;margin-right:9px;border-radius:50%;background:var(--accent);vertical-align:middle}
+.vp .poster{display:block}
+.vp .poster .pc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;z-index:1}
+.vp .poster::after{pointer-events:none}
+/* fallbacks for older iPad Safari: no color-mix() or aspect-ratio */
+@supports not (background:color-mix(in srgb,red 50%,blue)){
+  .vp .poster .orb{background:var(--accent);box-shadow:0 0 0 10px rgba(255,255,255,.14),0 24px 50px -10px rgba(0,0,0,.6)}
+  .vp .poster .resume{border-color:rgba(255,255,255,.4)}
+  .vp .track>.fill{background:var(--accent)}
+  .vp .rates [aria-checked=true]{background:rgba(255,255,255,.2)}
+  .vp .btns .main:hover{background:#fff}
+  .vp{box-shadow:0 30px 70px -30px rgba(0,0,0,.7)}
+}
+@supports not (aspect-ratio:16/9){.vp{height:0;padding-top:56.25%}.vp:fullscreen,.vp.pseudo-full{height:100%;padding-top:0}}
