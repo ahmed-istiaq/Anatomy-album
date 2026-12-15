@@ -1,0 +1,75 @@
+// Shared helpers: escaping, icons, cards, toasts.
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const paths = {
+    play: '<path d="M7 4v16l13-8z"/>', pause: '<path d="M7 4h4v16H7zM14 4h4v16h-4z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>', arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>', back: '<path d="M19 12H5m6-6-6 6 6 6"/>',
+    volume: '<path d="M4 9v6h4l5 4V5L8 9zM17 8a6 6 0 0 1 0 8"/>', mute: '<path d="M4 9v6h4l5 4V5L8 9zm13 0 5 6m0-6-5 6"/>',
+    full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', theater: '<path d="M3 6h18v12H3z"/>',
+    star: '<path d="m12 3 2.8 5.7 6.2.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>',
+    edit: '<path d="M4 20h4L20 8l-4-4L4 16z"/>', trash: '<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13"/>',
+    up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/>',
+    shuffle: '<path d="M3 7h4l9 10h5M3 17h4l3-3.5M14 9l2-2h5m-3-3 3 3-3 3m0 4 3 3-3 3"/>',
+    check: '<path d="m5 12 5 5 9-10"/>',
+    heart: '<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/>',
+    scalpel: '<path d="m4 20 8-8m0 0 6-8c2 2 2 5 0 8l-3 3z"/>',
+    brain: '<path d="M9 4a3 3 0 0 0-3 4 4 4 0 0 0 0 7 3 3 0 0 0 6 2V6a3 3 0 0 0-3-2zm6 0a3 3 0 0 1 3 4 4 4 0 0 1 0 7 3 3 0 0 1-6 2"/>',
+    bone: '<path d="M8 16l8-8M6 14a2.500 2.500 0 1 0 1 4 2.500 2.500 0 1 0 4 1l-1-2M18 10a2.500 2.500 0 1 0-1-4 2.500 2.500 0 1 0-4-1l1 2"/>'
+  };
+  const icon = (name, fill) => `<svg class="icon${fill ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || paths.heart}</svg>`;
+
+  const color = c => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '#4cd7f6');
+  const time = s => {
+    s = Math.max(0, Math.floor(s || 0));
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
+  };
+  const parseTime = str => {
+    if (!/^(\d+:)?[0-5]?\d:[0-5]\d$/.test(str) && !/^\d{1,3}:[0-5]\d$/.test(str)) return null;
+    return str.split(':').reduce((t, n) => t * 60 + Number(n), 0);
+  };
+  const youtubeId = input => {
+    const s = String(input || '').trim();
+    if (/^[\w-]{11}$/.test(s)) return s;
+    try {
+      const u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s);
+      const host = u.hostname.replace(/^(www\.|m\.)/, '');
+      let id = null;
+      if (host === 'youtu.be') id = u.pathname.split('/')[1];
+      else if (host === 'youtube.com' || host === 'youtube-nocookie.com') id = u.searchParams.get('v') || (u.pathname.match(/^\/(embed|shorts|live)\/([^/]+)/) || [])[2];
+      return /^[\w-]{11}$/.test(id || '') ? id : null;
+    } catch { return null; }
+  };
+  const thumbSrc = v => {
+    const t = v.thumbnail_url || '';
+    if (/^https:\/\/|^data:image\/(jpeg|png|webp);base64,/.test(t)) return t;
+    return /^[\w-]{11}$/.test(v.youtube_id || '') ? `https://i.ytimg.com/vi/${v.youtube_id}/hqdefault.jpg` : '';
+  };
+  const thumb = v => {
+    const src = thumbSrc(v);
+    return src ? `<img src="${esc(src)}" alt="" loading="lazy">` : `<span class="noimg">${esc(v.region || '')}</span>`;
+  };
+
+  function card(v, cat, progress) {
+    const p = progress && progress.d ? Math.min(100, Math.round(progress.t / progress.d * 100)) : 0;
+    return `<a class="card" href="#/video/${encodeURIComponent(v.id)}" style="--accent:${color(cat?.accent)}">
+      <span class="thumb">${thumb(v)}<span class="playover">${icon('play', true)}</span>
+      ${v.duration_seconds ? `<span class="dur">${time(v.duration_seconds)}</span>` : ''}
+      ${p ? `<span class="bar"><i style="width:${p}%"></i></span>` : ''}</span>
+      <span class="meta"><span class="badge">${esc(cat?.name || '')}</span><span>${esc(v.region)}</span></span>
+      <span class="title">${esc(v.title)}</span></a>`;
+  }
+
+  function toast(message, type = 'ok') {
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = message;
+    document.getElementById('toasts').append(el);
+    setTimeout(() => el.remove(), 4500);
+  }
+
+  Object.assign(window.AV, { esc, icon, color, time, parseTime, youtubeId, thumb, thumbSrc, card, toast });
+})();

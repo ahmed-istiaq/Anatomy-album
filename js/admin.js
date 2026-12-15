@@ -1,0 +1,226 @@
+// Admin screens. Real protection lives in supabase/schema.sql (RLS); this is only the UI.
+(function () {
+  const { esc, icon, color, time, parseTime, youtubeId, thumb, toast, REGIONS, local } = window.AV;
+  const ICONS = ['heart', 'scalpel', 'brain', 'bone'];
+  let ctx;
+
+  const tabs = [['', 'Dashboard'], ['add', 'Add New Video'], ['videos', 'Manage Videos'], ['categories', 'Manage Categories'], ['analytics', 'Analytics'], ['settings', 'Settings']];
+
+  async function run(action, message) {
+    try { await action(); await ctx.reload(); if (message) toast(message); return true; }
+    catch (e) { toast(e.message || 'Something went wrong.', 'err'); return false; }
+  }
+
+  async function render(root, parts, context) {
+    ctx = context;
+    const { store } = ctx;
+    const stale = ctx.token();
+    const allowed = await store.isAdmin();
+    if (stale()) return;
+    if (!allowed) return login(root);
+    if (!ctx.adminLoaded) { await ctx.reload(); ctx.adminLoaded = true; if (stale()) return; }
+    const [tab = '', id] = parts;
+    const active = tab === 'edit' ? 'videos' : tab;
+    root.innerHTML = `<div class="admin">
+      <aside class="side"><strong>Admin Portal</strong>
+        ${tabs.map(([k, n]) => `<a href="#/admin${k ? '/' + k : ''}" class="${k === active ? 'on' : ''}">${n}</a>`).join('')}
+        <button class="linklike" id="logout">${store.demo ? 'Exit admin' : 'Logout'}</button></aside>
+      <section class="panel">${store.demo ? '<p class="notice">Demo mode: there is no login, and changes stay in this browser only. Connect Supabase for a real site (see the README).</p>' : ''}<div id="panel"></div></section></div>`;
+    root.querySelector('#logout').onclick = async () => { await store.signOut(); ctx.adminLoaded = false; await ctx.reload(); location.hash = '#/'; };
+    const panel = root.querySelector('#panel');
+    ({ '': dashboard, add: form, edit: form, videos: manage, categories, analytics, settings }[tab] || dashboard)(panel, id);
+  }
+
+  function login(root) {
+    root.innerHTML = `<form class="box login"><h1>Admin Login</h1>
+      <label>Email<input name="email" type="email" required autocomplete="username"></label>
+      <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="btn">Sign in</button><p class="error" role="alert"></p></form>`;
+    const f = root.querySelector('form');
+    f.onsubmit = async e => {
+      e.preventDefault();
+      f.querySelector('button').disabled = true;
+      try { await ctx.store.signIn(f.elements.email.value.trim(), f.elements.password.value); ctx.rerender(); }
+      catch (err) { f.querySelector('.error').textContent = err.message; f.querySelector('button').disabled = false; }
+    };
+  }
+
+  const stat = (label, value) => `<div class="box stat"><span>${label}</span><b>${value}</b></div>`;
+  const totalViews = vs => vs.reduce((n, v) => n + Number(v.views || 0), 0);
+
+  function dashboard(el) {
+    const { videos, categories } = ctx.data();
+    const recent = [...videos].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
+    el.innerHTML = `<h1>Dashboard</h1><div class="stats">
+      ${stat('Total videos', videos.length)}${stat('Total views', totalViews(videos))}
+      ${stat('Featured', videos.filter(v => v.is_featured).length)}${stat('Categories', categories.length)}</div>
+      <div class="box"><h2>Recently added</h2>${recent.map(v => `<a class="line" href="#/admin/edit/${encodeURIComponent(v.id)}"><span>${esc(v.title)}</span><span>${esc(v.region)}</span></a>`).join('') || '<p>No videos yet.</p>'}</div>`;
+  }
+
+  function analytics(el) {
+    const { videos, categories } = ctx.data();
+    const bars = (title, rows) => {
+      const max = Math.max(1, ...rows.map(r => r[1]));
+      return `<div class="box"><h2>${title}</h2>${rows.map(([n, c]) => `<div class="hbar"><span>${esc(n)}</span><i><b style="width:${c / max * 100}%"></b></i><em>${c}</em></div>`).join('') || '<p>No data yet.</p>'}</div>`;
+    };
+    el.innerHTML = `<h1>Analytics</h1>
+      ${bars('Most watched', [...videos].sort((a, b) => b.views - a.views).slice(0, 8).map(v => [v.title, Number(v.views)]))}
+      ${bars('Views by category', categories.map(c => [c.name, totalViews(videos.filter(v => v.category_id === c.id))]))}
+      ${bars('Videos by region', REGIONS.map(r => [r, videos.filter(v => v.region === r).length]))}`;
+  }
+
+  // Resize to max 1280px JPEG before upload.
+  async function shrink(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Choose a JPG, PNG or WebP image.');
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 1280 / img.width);
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('Could not process that image.'))), 'image/jpeg', 0.82));
+  }
+
+  function form(el, id) {
+    const { videos, categories } = ctx.data();
+    const v = videos.find(x => x.id === id);
+    if (id && !v) { el.innerHTML = '<p>Video not found.</p>'; return; }
+    if (!categories.length) { el.innerHTML = '<p>Create a category first. <a href="#/admin/categories">Manage Categories</a></p>'; return; }
+    const d = v || { title: '', youtube_id: '', category_id: categories[0].id, region: REGIONS[0], subcategory: '', duration_seconds: 0, display_order: videos.length + 1, description: '', structures: [], clinical_note: '', is_featured: false, is_published: true, thumbnail_url: null };
+    const opts = (list, sel) => list.map(([val, name]) => `<option value="${esc(val)}" ${val === sel ? 'selected' : ''}>${esc(name)}</option>`).join('');
+    el.innerHTML = `<h1>${v ? 'Edit Video' : 'Add New Video'}</h1><div class="two">
+    <form class="box grid2">
+      <label class="wide">Video title<input name="title" required maxlength="200" value="${esc(d.title)}"></label>
+      <label class="wide">YouTube URL or video ID<input name="url" value="${d.youtube_id ? 'https://youtu.be/' + esc(d.youtube_id) : ''}" placeholder="https://youtu.be/..."></label>
+      <label>Main category<select name="category_id">${opts(categories.map(c => [c.id, c.name]), d.category_id)}</select></label>
+      <label>Anatomical region<select name="region">${opts(REGIONS.map(r => [r, r]), d.region)}</select></label>
+      <label>Subcategory<input name="subcategory" maxlength="100" value="${esc(d.subcategory)}"></label>
+      <label>Duration (mm:ss)<input name="duration" value="${d.duration_seconds ? time(d.duration_seconds) : ''}" placeholder="e.g. 12:34"></label>
+      <label>Display order<input name="display_order" type="number" step="1" value="${Number(d.display_order)}"></label>
+      <label>Custom thumbnail<input name="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <label class="wide">Description<textarea name="description" rows="3" maxlength="4000">${esc(d.description)}</textarea></label>
+      <label class="wide">Anatomical structures (separate with commas)<input name="structures" value="${esc((d.structures || []).join(', '))}"></label>
+      <label class="wide">Clinical correlation<textarea name="clinical_note" rows="2" maxlength="2000">${esc(d.clinical_note)}</textarea></label>
+      <label class="check"><input type="checkbox" name="is_featured" ${d.is_featured ? 'checked' : ''}> Featured</label>
+      <label class="check"><input type="checkbox" name="is_published" ${d.is_published ? 'checked' : ''}> Published</label>
+      ${d.thumbnail_url ? '<label class="check wide"><input type="checkbox" name="clear_thumb"> Remove custom thumbnail and use the YouTube one</label>' : ''}
+      <div class="wide row"><button class="btn">Save video</button><a class="btn ghost" href="#/admin/videos">Cancel</a></div>
+    </form>
+    <div class="box"><h2>Live preview</h2><div id="preview"></div></div></div>`;
+    const f = el.querySelector('form'), preview = el.querySelector('#preview'), field = f.elements;
+    let shown;
+    const update = () => {
+      const yt = youtubeId(field.url.value);
+      if (yt !== shown) {
+        shown = yt;
+        preview.innerHTML = yt ? `<div class="thumb"><iframe src="https://www.youtube-nocookie.com/embed/${yt}" title="Preview" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
+          : `<div class="thumb">${d.thumbnail_url ? thumb(d) : '<span class="noimg">Add a YouTube link to see the preview</span>'}</div>`;
+        preview.insertAdjacentHTML('beforeend', '<p class="title"></p>');
+      }
+      preview.querySelector('.title').textContent = field.title.value || 'Untitled';
+    };
+    f.addEventListener('input', update);
+    update();
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const raw = field.url.value.trim(), yt = youtubeId(raw), dur = field.duration.value.trim();
+      if (raw && !yt) return toast('That YouTube link is not valid.', 'err');
+      if (dur && parseTime(dur) === null) return toast('Enter duration as mm:ss or h:mm:ss.', 'err');
+      if (!field.title.value.trim()) return toast('Enter a title.', 'err');
+      const button = f.querySelector('button');
+      button.disabled = true;
+      const saved = await run(async () => {
+        let url = field.clear_thumb?.checked ? null : d.thumbnail_url;
+        if (field.file.files[0]) url = await ctx.store.uploadThumbnail(await shrink(field.file.files[0]));
+        await ctx.store.saveVideo({
+          ...(v ? { id: v.id } : {}),
+          title: field.title.value.trim(), youtube_id: yt, category_id: field.category_id.value, region: field.region.value,
+          subcategory: field.subcategory.value.trim(), duration_seconds: dur ? parseTime(dur) : 0,
+          display_order: parseInt(field.display_order.value, 10) || 0, description: field.description.value.trim(),
+          structures: field.structures.value.split(',').map(s => s.trim()).filter(Boolean),
+          clinical_note: field.clinical_note.value.trim(), thumbnail_url: url,
+          is_featured: field.is_featured.checked, is_published: field.is_published.checked
+        });
+      }, 'Video saved.');
+      if (saved) location.hash = '#/admin/videos'; else button.disabled = false;
+    };
+  }
+
+  function manage(el) {
+    el.innerHTML = `<div class="row between"><h1>Manage Videos</h1><input id="q" type="search" placeholder="Search videos" aria-label="Search videos"></div><div class="box scroll" id="table"></div>`;
+    const q = el.querySelector('#q'), box = el.querySelector('#table');
+    const sorted = () => [...ctx.data().videos].sort((a, b) => a.display_order - b.display_order || a.created_at.localeCompare(b.created_at));
+    const draw = () => {
+      const { categories } = ctx.data();
+      const term = q.value.trim().toLowerCase();
+      const list = sorted().filter(v => `${v.title} ${v.region}`.toLowerCase().includes(term));
+      box.innerHTML = list.length ? `<table><thead><tr><th>Order</th><th>Video</th><th>Category</th><th>Region</th><th>Duration</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        ${list.map(v => `<tr data-id="${esc(v.id)}">
+          <td><button data-act="up" aria-label="Move up" ${term ? 'disabled' : ''}>${icon('up')}</button><button data-act="down" aria-label="Move down" ${term ? 'disabled' : ''}>${icon('down')}</button></td>
+          <td>${esc(v.title)}${v.youtube_id ? '' : ' <small class="warn">no video link</small>'}</td>
+          <td>${esc(categories.find(c => c.id === v.category_id)?.name)}</td><td>${esc(v.region)}</td><td>${time(v.duration_seconds)}</td>
+          <td><button data-act="publish" class="pill">${v.is_published ? 'Published' : 'Draft'}</button></td>
+          <td class="nowrap"><button data-act="feature" aria-label="Toggle featured" aria-pressed="${v.is_featured}" class="${v.is_featured ? 'on' : ''}">${icon('star', v.is_featured)}</button>
+            <a href="#/admin/edit/${encodeURIComponent(v.id)}" aria-label="Edit">${icon('edit')}</a><button data-act="delete" aria-label="Delete">${icon('trash')}</button></td></tr>`).join('')}
+        </tbody></table>` : '<p>No videos found.</p>';
+    };
+    q.oninput = draw;
+    let busy = false;
+    box.onclick = async e => {
+      const b = e.target.closest('[data-act]');
+      if (!b || busy) return;
+      const list = sorted(), i = list.findIndex(v => v.id === b.closest('tr').dataset.id), v = list[i], act = b.dataset.act;
+      if (act === 'delete' && !confirm(`"${v.title}" will be deleted. This cannot be undone. Continue?`)) return;
+      busy = true;
+      if (act === 'delete') await run(() => ctx.store.deleteVideo(v.id), 'Video deleted.');
+      if (act === 'feature') await run(() => ctx.store.saveVideo({ id: v.id, is_featured: !v.is_featured }));
+      if (act === 'publish') await run(() => ctx.store.saveVideo({ id: v.id, is_published: !v.is_published }));
+      if (act === 'up' || act === 'down') {
+        const j = i + (act === 'up' ? -1 : 1);
+        if (list[j]) {
+          [list[i], list[j]] = [list[j], list[i]];
+          await run(async () => { for (const [n, x] of list.entries()) if (x.display_order !== n + 1) await ctx.store.saveVideo({ id: x.id, display_order: n + 1 }); });
+        }
+      }
+      busy = false;
+      draw();
+    };
+    draw();
+  }
+
+  function categories(el, editing) {
+    const { categories: cats, videos } = ctx.data();
+    const c = cats.find(x => x.id === editing);
+    el.innerHTML = `<h1>Manage Categories</h1><div class="two"><div class="box">${cats.map(x => `<div class="line" style="--accent:${color(x.accent)}" data-id="${esc(x.id)}">
+        <span><i class="dot">${icon(x.icon)}</i> ${esc(x.name)} <small>${videos.filter(v => v.category_id === x.id).length} videos</small></span>
+        <span><a href="#/admin/categories/${encodeURIComponent(x.id)}" aria-label="Edit">${icon('edit')}</a><button data-del aria-label="Delete">${icon('trash')}</button></span></div>`).join('') || '<p>No categories yet.</p>'}</div>
+      <form class="box grid2"><h2 class="wide">${c ? 'Edit category' : 'New category'}</h2>
+        <label class="wide">Name<input name="title" required maxlength="80" value="${esc(c?.name)}"></label>
+        <label class="wide">Description<textarea name="description" rows="3" maxlength="500">${esc(c?.description)}</textarea></label>
+        <label>Icon<select name="glyph">${ICONS.map(i => `<option ${c?.icon === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+        <label>Accent color<input name="accent" type="color" value="${color(c?.accent)}"></label>
+        <div class="wide row"><button class="btn">Save</button>${c ? '<a class="btn ghost" href="#/admin/categories">Cancel</a>' : ''}</div></form></div>`;
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (confirm('Delete this category?') && await run(() => ctx.store.deleteCategory(b.closest('[data-id]').dataset.id), 'Category deleted.')) ctx.rerender();
+    });
+    const f = el.querySelector('form');
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const name = f.elements.title.value.trim();
+      const slug = c?.slug || name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+      if (!slug) return toast('Enter a name.', 'err');
+      if (await run(() => ctx.store.saveCategory({ ...(c ? { id: c.id } : {}), name, slug, description: f.elements.description.value.trim(), icon: f.elements.glyph.value, accent: f.elements.accent.value, sort_order: c?.sort_order ?? cats.length + 1 }), 'Category saved.')) {
+        if (c) location.hash = '#/admin/categories'; else ctx.rerender();
+      }
+    };
+  }
+
+  function settings(el) {
+    const { store } = ctx;
+    el.innerHTML = `<h1>Settings</h1>${store.demo ? `<div class="box"><p>Resetting removes the videos and categories you added in demo mode.</p><button class="btn ghost" id="reset">Reset demo data</button></div>`
+      : `<form class="box login"><h2>Change password</h2><label>New password<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn">Update</button></form>`}`;
+    if (store.demo) el.querySelector('#reset').onclick = () => { if (confirm('Reset demo data?')) { local.set('av_demo_db', null); location.reload(); } };
+    else el.querySelector('form').onsubmit = async e => { e.preventDefault(); const f = e.target; if (await run(() => store.changePassword(f.elements.password.value), 'Password updated.')) f.reset(); };
+  }
+
+  window.AV.admin = { render };
+})();

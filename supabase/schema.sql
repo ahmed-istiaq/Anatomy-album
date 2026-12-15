@@ -1,0 +1,85 @@
+-- ANATOMY VAULT backend. Paste this whole file into Supabase Dashboard > SQL Editor and run it.
+-- It is safe to run more than once.
+
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
+
+create table if not exists public.categories (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name text not null check (char_length(name) between 1 and 80),
+  description text not null default '',
+  icon text not null default 'heart',
+  accent text not null default '#4cd7f6' check (accent ~ '^#[0-9a-fA-F]{6}$'),
+  sort_order int not null default 0
+);
+
+create table if not exists public.videos (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 200),
+  youtube_id text check (youtube_id ~ '^[A-Za-z0-9_-]{11}$'),
+  category_id uuid not null references public.categories(id) on delete restrict,
+  region text not null check (region in ('Thorax','Abdomen','Pelvis and Perineum','Upper Limb','Lower Limb','Head and Neck','Neuroanatomy')),
+  subcategory text not null default '',
+  description text not null default '',
+  structures text[] not null default '{}',
+  clinical_note text not null default '',
+  duration_seconds int not null default 0 check (duration_seconds >= 0),
+  thumbnail_url text,
+  display_order int not null default 0,
+  is_featured boolean not null default false,
+  is_published boolean not null default true,
+  views bigint not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists videos_category_idx on public.videos(category_id);
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = ''
+as $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
+
+create or replace function public.increment_views(video_id uuid) returns void
+language sql security definer set search_path = ''
+as $$ update public.videos set views = views + 1 where id = video_id and is_published $$;
+
+revoke all on function public.is_admin(), public.increment_views(uuid) from public;
+grant execute on function public.is_admin(), public.increment_views(uuid) to anon, authenticated;
+
+alter table public.admins enable row level security;
+alter table public.categories enable row level security;
+alter table public.videos enable row level security;
+
+revoke all on public.admins, public.categories, public.videos from anon, authenticated;
+grant select on public.categories, public.videos to anon, authenticated;
+grant insert, update, delete on public.categories, public.videos to authenticated;
+-- Clients have no access to the admins table; admins are added from the SQL Editor only.
+
+drop policy if exists "read categories" on public.categories;
+create policy "read categories" on public.categories for select using (true);
+drop policy if exists "admin writes categories" on public.categories;
+create policy "admin writes categories" on public.categories for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "read videos" on public.videos;
+create policy "read videos" on public.videos for select using (is_published or public.is_admin());
+drop policy if exists "admin writes videos" on public.videos;
+create policy "admin writes videos" on public.videos for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('thumbnails', 'thumbnails', true, 2097152, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "admin manages thumbnails" on storage.objects;
+create policy "admin manages thumbnails" on storage.objects for all to authenticated
+  using (bucket_id = 'thumbnails' and public.is_admin())
+  with check (bucket_id = 'thumbnails' and public.is_admin());
+
+insert into public.categories (slug, name, description, icon, accent, sort_order) values
+  ('viscera-demonstration', 'Viscera Demonstration', 'Isolated organ prosections highlighting vascular supply and visceral topography.', 'heart', '#4fdbc8', 1),
+  ('cadaver-dissection', 'Cadaver Dissection', 'Step-by-step regional dissections preserving fascial planes and neurovascular bundles.', 'scalpel', '#4cd7f6', 2)
+on conflict (slug) do nothing;
+
+-- TO CREATE AN ADMIN: add the account under Authentication > Users > Add user, then run this with their email:
+-- insert into public.admins (user_id) select id from auth.users where email = 'you@example.com';

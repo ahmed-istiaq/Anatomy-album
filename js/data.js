@@ -1,0 +1,136 @@
+// Data layer: Supabase (real backend) or localStorage (demo). Both expose the same API.
+(function () {
+  const REGIONS = ['Thorax', 'Abdomen', 'Pelvis and Perineum', 'Upper Limb', 'Lower Limb', 'Head and Neck', 'Neuroanatomy'];
+  const cfg = window.APP_CONFIG || {};
+  const configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+
+  const local = {
+    get(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } },
+    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } }
+  };
+
+  function demoSeed() {
+    const categories = [
+      { id: 'c-viscera', slug: 'viscera-demonstration', name: 'Viscera Demonstration', icon: 'heart', accent: '#4fdbc8', sort_order: 1, description: 'Isolated organ prosections highlighting vascular supply and visceral topography.' },
+      { id: 'c-cadaver', slug: 'cadaver-dissection', name: 'Cadaver Dissection', icon: 'scalpel', accent: '#4cd7f6', sort_order: 2, description: 'Step-by-step regional dissections preserving fascial planes and neurovascular bundles.' }
+    ];
+    const rows = [
+      ['Mediastinum & Pericardial Sac', 'c-cadaver', 'Thorax', 1458, ['Pericardium', 'Phrenic nerve', 'Great vessels'], true],
+      ['Coronary Vasculature & Cardiac Chambers', 'c-viscera', 'Thorax', 1122, ['Coronary arteries', 'Cardiac veins'], true],
+      ['Brachial Plexus: Cords & Terminal Branches', 'c-cadaver', 'Upper Limb', 1750, ['Median nerve', 'Ulnar nerve', 'Radial nerve'], true],
+      ['Hepatic Segments & Portal Triad', 'c-viscera', 'Abdomen', 905, ['Portal vein', 'Hepatic artery', 'Bile duct'], false],
+      ['Circle of Willis & Cerebral Arteries', 'c-cadaver', 'Neuroanatomy', 1274, ['Circle of Willis'], false],
+      ['Renal Hilum & Calyceal System', 'c-viscera', 'Abdomen', 870, ['Renal pelvis', 'Calyces'], false],
+      ['Femoral Triangle & Inguinal Canal', 'c-cadaver', 'Lower Limb', 1185, ['Femoral nerve', 'Femoral artery', 'Inguinal canal'], false],
+      ['Laryngeal Cartilages & Vocal Folds', 'c-viscera', 'Head and Neck', 982, ['Thyroid cartilage', 'Vocal folds'], false],
+      ['Pelvic Viscera & Peritoneal Reflections', 'c-viscera', 'Pelvis and Perineum', 1360, ['Urinary bladder', 'Rectum'], false]
+    ];
+    const videos = rows.map((r, i) => ({
+      id: 'demo-' + (i + 1), title: r[0], category_id: r[1], region: r[2], duration_seconds: r[3], structures: r[4], is_featured: r[5],
+      youtube_id: null, subcategory: '', clinical_note: '', description: 'Sample entry. Add a YouTube link from the admin panel.',
+      thumbnail_url: null, display_order: i + 1, is_published: true, views: 0,
+      created_at: new Date(Date.UTC(2026, 0, i + 1)).toISOString()
+    }));
+    return { categories, videos };
+  }
+
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+  function demoStore() {
+    let db = local.get('av_demo_db', null) || demoSeed();
+    // Refresh sample text saved by an earlier version.
+    db.videos.forEach(v => { if (/^Sample entry\. Admin panel theke/.test(v.description)) v.description = 'Sample entry. Add a YouTube link from the admin panel.'; });
+    const save = () => { if (!local.set('av_demo_db', db)) throw new Error('Browser storage is full or blocked. Try a smaller thumbnail.'); };
+    const mutate = fn => { const before = JSON.stringify(db); try { fn(); save(); } catch (e) { db = JSON.parse(before); throw e; } };
+    const copy = v => JSON.parse(JSON.stringify(v));
+    return {
+      demo: true,
+      async load() { return copy(db); },
+      async isAdmin() { return true; },
+      async signIn() {}, async signOut() {},
+      async saveVideo(v) {
+        mutate(() => {
+          if (v.id) Object.assign(db.videos.find(x => x.id === v.id), v);
+          else db.videos.push({ ...v, id: uid(), views: 0, created_at: new Date().toISOString() });
+        });
+      },
+      async deleteVideo(id) { mutate(() => { db.videos = db.videos.filter(v => v.id !== id); }); },
+      async saveCategory(c) {
+        mutate(() => {
+          if (db.categories.some(x => x.slug === c.slug && x.id !== c.id)) throw new Error('A category with this name already exists.');
+          if (c.id) Object.assign(db.categories.find(x => x.id === c.id), c);
+          else db.categories.push({ ...c, id: uid() });
+        });
+      },
+      async deleteCategory(id) {
+        mutate(() => {
+          if (db.videos.some(v => v.category_id === id)) throw new Error('This category still has videos. Move or delete them first.');
+          db.categories = db.categories.filter(c => c.id !== id);
+        });
+      },
+      async addView(id) { const v = db.videos.find(x => x.id === id); if (v) { v.views++; local.set('av_demo_db', db); } },
+      async uploadThumbnail(blob) {
+        return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+      },
+      async changePassword() { throw new Error('Demo mode has no password.'); }
+    };
+  }
+
+  function supabaseStore() {
+    if (!window.supabase) throw new Error('Could not load the Supabase library. Check your connection and reload.');
+    const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    const ok = ({ data, error }) => {
+      if (error) {
+        if (error.code === '23505') throw new Error('That name is already in use.');
+        if (error.code === '23503') throw new Error('This category still has videos. Move or delete them first.');
+        throw new Error(error.message);
+      }
+      return data;
+    };
+    // RLS blocks a forbidden update/delete by matching zero rows without an error.
+    const changed = res => { const d = ok(res); if (!d || !d.length) throw new Error('Nothing changed. Check your admin permission.'); return d; };
+    const upsert = (table, row) => {
+      const { id, ...body } = row;
+      return id ? sb.from(table).update(body).eq('id', id).select().then(changed)
+        : sb.from(table).insert(body).select().then(changed);
+    };
+    async function all(table, order) {
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        const page = ok(await sb.from(table).select('*').order(order).order('id').range(from, from + 999));
+        out.push(...page);
+        if (page.length < 1000) return out;
+      }
+    }
+    return {
+      demo: false,
+      async load() {
+        const [categories, videos] = await Promise.all([all('categories', 'sort_order'), all('videos', 'display_order')]);
+        return { categories, videos };
+      },
+      async isAdmin() {
+        const { data } = await sb.auth.getSession();
+        if (!data.session) return false;
+        return ok(await sb.rpc('is_admin')) === true;
+      },
+      async signIn(email, password) {
+        ok(await sb.auth.signInWithPassword({ email, password }));
+        if (ok(await sb.rpc('is_admin')) !== true) { await sb.auth.signOut(); throw new Error('This account is not an admin.'); }
+      },
+      async signOut() { await sb.auth.signOut(); },
+      saveVideo: v => upsert('videos', v),
+      deleteVideo: id => sb.from('videos').delete().eq('id', id).select().then(changed),
+      saveCategory: c => upsert('categories', c),
+      deleteCategory: id => sb.from('categories').delete().eq('id', id).select().then(changed),
+      async addView(id) { await sb.rpc('increment_views', { video_id: id }); },
+      async uploadThumbnail(blob) {
+        const path = uid() + '.jpg';
+        ok(await sb.storage.from('thumbnails').upload(path, blob, { contentType: 'image/jpeg' }));
+        return sb.storage.from('thumbnails').getPublicUrl(path).data.publicUrl;
+      },
+      async changePassword(password) { ok(await sb.auth.updateUser({ password })); }
+    };
+  }
+
+  window.AV = { REGIONS, local, configured, createStore: () => (configured ? supabaseStore() : demoStore()) };
+})();

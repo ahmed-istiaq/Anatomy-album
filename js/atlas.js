@@ -1,0 +1,175 @@
+// Interactive body atlas: a schematic figure (not to scale) whose regions open the matching videos.
+(function () {
+  const { esc, local } = window.AV;
+
+  const skin = `<path d="M150 14c21 0 33 17 33 40 0 17-6 31-15 39l1 16c10 7 30 9 45 16 13 7 17 20 19 36l7 56 11 52 14 62c2 9 8 16 9 27 1 9-4 12-7 4l-5-13 1 26c0 8-6 8-7 0l-3-20-2 22c-1 8-7 7-7-1l1-24-6 14c-4 7-9 4-6-4l7-20-2-19-19-58-9-48-12-36-5 58c-2 25 9 38 12 62 3 25-3 55-6 82l-4 46c6 26 5 49-1 78l-6 54 13 22c4 8-2 11-12 10l-16-2c-6-2-4-10-3-20l-2-62c-5-18-5-34-2-50l-6-86-5-30-5 30-6 86c3 16 3 32-2 50l-2 62c1 10 3 18-3 20l-16 2c-10 1-16-2-12-10l13-22-6-54c-6-29-7-52-1-78l-4-46c-3-27-9-57-6-82 3-24 14-37 12-62l-5-58-12 36-9 48-19 58-2 19 7 20c3 8-2 11-6 4l-6-14 1 24c0 8-6 9-7 1l-2-22-3 20c-1 8-7 8-7 0l1-26-5 13c-3 8-8 5-7-4 1-11 7-18 9-27l14-62 11-52 7-56c2-16 6-29 19-36 15-7 35-9 45-16l1-16c-9-8-15-22-15-39 0-23 12-40 33-40z"/>`;
+
+  const rib = (y, w) => `<path d="M147 ${y}c-${w * 0.6}-8 -${w} 6 -${w} 22M153 ${y}c${w * 0.6}-8 ${w} 6 ${w} 22"/>`;
+  const limb = d => `<path d="${d}"/>`;
+  const skeleton = [
+    '<path d="M150 24c17 0 25 13 25 29 0 11-5 17-9 21v9c-4 7-28 7-32 0v-9c-4-4-9-10-9-21 0-16 8-29 25-29z"/><circle cx="140" cy="58" r="5"/><circle cx="160" cy="58" r="5"/>',
+    '<path class="spine" d="M150 92V300"/><path d="M146 117c-14-4-28 0-44 9M154 117c14-4 28 0 44 9"/>',
+    rib(132, 27), rib(146, 33), rib(160, 37), rib(174, 37), rib(188, 34), rib(202, 29),
+    '<path d="M150 288c-10-9-30-14-40-6-4 17 6 36 23 40l17 9 17-9c17-4 27-23 23-40-10-8-30-3-40 6z"/>',
+    limb('M101 128 84 208M84 213 66 276M90 213 73 278M199 128l17 80M216 213l18 63M210 213l17 65'),
+    limb('M128 318l-4 130M122 460l-1 112M131 461l-4 111M172 318l4 130M178 460l1 112M169 461l4 111'),
+    '<circle cx="123" cy="453" r="6"/><circle cx="177" cy="453" r="6"/>'
+  ].join('');
+
+  const arteries = 'M150 186c-2-22 20-28 17-6l-9 40v62l-24 34-5 126-2 122M158 282l18 34 5 126 2 122M160 166c-4-26-12-30-12-50l-3-42M148 130c-18-4-36-4-42 6l-15 74-20 68M157 130c18-4 31-4 37 6l15 74 20 68M158 240l-22 8M158 252l24 10';
+  const veins = 'M141 74l1 62v150l-18 36-4 126 1 122M142 286l26 36 5 120-1 124M142 140c-20-6-34-4-40 4l-19 70-19 66M142 140c24-10 48-6 56 6l19 68 19 62';
+  const nerves = 'M150 60V268M150 104c-20 8-34 20-46 26l-20 80-22 72M150 112c-22 8-32 26-40 38l-18 62-18 68M150 104c20 8 34 20 46 26l20 80 22 72M150 150l-30 10M150 150l30 10M150 170l-32 14M150 170l32 14M150 190l-30 16M150 190l30 16M150 268l-20 56-8 124-4 120M150 268l20 56 8 124 4 120M150 276l-12 52 2 90M150 276l12 52-2 90';
+
+  const regions = [
+    ['Neuroanatomy', '<ellipse cx="150" cy="46" rx="31" ry="31"/>'],
+    ['Head and Neck', '<path d="M120 70h60l-9 25v15h-42V95z"/>'],
+    ['Thorax', '<path d="M112 114h76l6 40-8 66h-72l-8-66z"/>'],
+    ['Abdomen', '<path d="M115 224h70l-5 40 6 24h-72l6-24z"/>'],
+    ['Pelvis and Perineum', '<path d="M113 292h74l8 34-30 16h-30l-30-16z"/>'],
+    ['Upper Limb', '<path d="M106 122 84 134l-10 70-28 112 20 6 30-106 14-52zM194 122l22 12 10 70 28 112-20 6-30-106-14-52z"/>'],
+    ['Lower Limb', '<path d="M112 334l34 12-8 108-4 134h-30l6-134zM188 334l-34 12 8 108 4 134h30l-6-134z"/>']
+  ];
+
+  const LAYERS = [['skeleton', 'Skeleton'], ['muscles', 'Muscles'], ['organs', 'Organs'], ['vessels', 'Vessels'], ['nerves', 'Nerves']];
+  const DEFAULT = ['skeleton', 'organs', 'vessels'];
+  const layersOn = () => local.get('av_layers3d', DEFAULT);
+
+  // Which study region a 3D structure belongs to. `height` is metres above the feet.
+  function regionOf(key, height) {
+    const is = re => re.test(key);
+    if (is(/^(brain|brainstem|cerebellum|pituitary|spinal_cord|cranial_nerves)$/)) return 'Neuroanatomy';
+    if (is(/^(skull|mandible|teeth|eye_|larynx|pharynx|tongue|trachea|salivary|spine_cervical|neck_|carotid|arteries_head)/)) return 'Head and Neck';
+    if (is(/^(clavicle|scapula|humerus|forearm|hand_|deltoid|rotator|shoulder|upper_arm|arteries_arm|veins_arm)/)) return 'Upper Limb';
+    if (is(/^(femur|patella|lower_leg|foot_|gluteal|hamstrings|quadriceps|adductors|calf|shin_|arteries_leg|veins_leg)/)) return 'Lower Limb';
+    if (is(/^(pelvis|pelvic_floor|bladder|uterus|ovary|fallopian|vagina|prostate|reproductive|arteries_pelvis|veins_pelvis)/)) return 'Pelvis and Perineum';
+    if (is(/^(liver|stomach|small_intestine|colon|spleen|kidney|adrenal|pancreas|gallbladder|appendix|ureter|spine_lumbar|abdominal|arteries_abdomen|veins_abdomen|vena_cava_inferior|iliopsoas)/)) return 'Abdomen';
+    if (key === 'aorta' || key.startsWith('back_muscles')) return height && height < 1.15 ? 'Abdomen' : 'Thorax';
+    return 'Thorax';
+  }
+
+  // Adjectives used in video titles for the same organ.
+  const SYNONYMS = { liver: ['hepatic'], kidney: ['renal'], heart: ['cardiac', 'coronary', 'pericard'], lung: ['pulmonary'], brain: ['cerebral'], larynx: ['laryngeal'], bladder: ['vesical'], stomach: ['gastric'], spleen: ['splenic'] };
+
+  const link = region => '#/library?region=' + encodeURIComponent(region);
+
+  function markup() {
+    const on = layersOn(), sex = local.get('av_sex', 'male');
+    return `<div class="atlas">
+      <div class="layers" role="group" aria-label="Dissection layers">${LAYERS.map(([k, n]) => `<button data-layer="${k}" aria-pressed="${on.includes(k)}">${n}</button>`).join('')}</div>
+      <div class="stage">
+        <div class="flat"><svg viewBox="18 0 264 610" role="group" aria-label="Body atlas. Choose a region to see its videos.">
+          <g class="skin">${skin}</g>
+          <g class="layer skeleton ${on.includes('skeleton') ? 'on' : ''}">${skeleton}</g>
+          <g class="layer vessels ${on.includes('vessels') ? 'on' : ''}"><path class="vein" d="${veins}"/><path class="artery" d="${arteries}"/></g>
+          <g class="layer nerves ${on.includes('nerves') ? 'on' : ''}"><path d="${nerves}"/></g>
+          ${regions.map(([name, shape]) => `<a class="hot" href="${link(name)}" data-hot="${name}" aria-label="${name}">${shape}</a>`).join('')}
+        </svg></div>
+        <div class="three"></div>
+        <button class="pill load" id="load3d">Load 3D body (8 MB)</button>
+      </div>
+      <div class="viewbar" hidden>
+        <span class="seg" role="group" aria-label="Body"><button data-sex="male" aria-pressed="${sex === 'male'}">Male</button><button data-sex="female" aria-pressed="${sex === 'female'}">Female</button></span>
+        <span class="seg"><button data-view="left" aria-label="Rotate left">⟲</button><button data-view="right" aria-label="Rotate right">⟳</button><button data-view="in" aria-label="Zoom in">+</button><button data-view="out" aria-label="Zoom out">−</button><button data-view="reset">Reset</button></span>
+        <select id="structure" aria-label="Find a structure"><option value="">Find a structure</option></select>
+      </div>
+      <div class="picked" hidden></div>
+      <p class="credit">3D anatomy: <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">open-anatomy-3d</a>, adapted from BodyParts3D © DBCLS, HuBMAP Human Reference Atlas and MakeHuman. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. <a href="models/ATTRIBUTION.md" target="_blank">Details</a></p>
+    </div>`;
+  }
+
+  let viewerPromise;
+  const viewer = () => (viewerPromise ||= import('./atlas3d.js').then(m => m.createViewer()).catch(e => { viewerPromise = null; throw e; }));
+
+  // stats: { region: { total, studied } }, videos: published list
+  function bind(root, stats, videos) {
+    const q = s => root.querySelector(s);
+    const atlas = q('.atlas'), info = q('#region-info'), picked = q('.picked'), idle = info.innerHTML;
+    let live = null;
+
+    const show = (name, structure) => {
+      const s = stats[name];
+      info.innerHTML = name ? `<b>${esc(structure || name)}</b><span>${structure ? esc(name) + ': ' : ''}${s.total} ${s.total === 1 ? 'video' : 'videos'}, ${s.studied} studied</span>` : idle;
+      root.querySelectorAll('[data-hot]').forEach(h => h.classList.toggle('lit', h.dataset.hot === name));
+    };
+    root.querySelectorAll('[data-hot]').forEach(h => {
+      h.addEventListener('pointerenter', () => show(h.dataset.hot));
+      h.addEventListener('pointerleave', () => show(''));
+      h.addEventListener('focus', () => show(h.dataset.hot));
+      h.addEventListener('blur', () => show(''));
+    });
+
+    root.querySelectorAll('[data-layer]').forEach(b => b.onclick = () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on);
+      root.querySelector('g.layer.' + b.dataset.layer)?.classList.toggle('on', on);
+      const all = [...root.querySelectorAll('[data-layer][aria-pressed=true]')].map(x => x.dataset.layer);
+      local.set('av_layers3d', all);
+      live?.setLayers(all);
+    });
+
+    function select(hit) {
+      live.highlight({ selected: hit?.key || '' });
+      picked.hidden = !hit;
+      if (!hit) return show('');
+      const name = live.info[hit.key].label, region = regionOf(hit.key, hit.height);
+      const term = name.replace(/\s*\(.*\)$/, '').toLowerCase();
+      const words = [term, ...(SYNONYMS[hit.key.replace(/_[lr]$/, '')] || [])];
+      const matches = videos.filter(v => { const text = [v.title, v.subcategory, (v.structures || []).join(' ')].join(' ').toLowerCase(); return words.some(w => text.includes(w)); }).slice(0, 3);
+      show(region, name);
+      picked.innerHTML = `<b>${esc(name)}</b>${matches.map(v => `<a href="#/video/${encodeURIComponent(v.id)}">${esc(v.title)}</a>`).join('')}<a class="all" href="${link(region)}">All ${esc(region)} videos</a>`;
+    }
+
+    let loading = false;
+    async function load(sex) {
+      if (loading) return;
+      loading = true;
+      const button = q('#load3d');
+      button.hidden = false; button.disabled = true; button.textContent = 'Loading 3D body';
+      try {
+        const v = await viewer();
+        if (!atlas.isConnected) return;
+        await v.setSex(sex, p => { if (p !== null) button.textContent = `Loading 3D body ${p}%`; });
+        if (!atlas.isConnected) return;
+        live = v;
+        v.setLayers(layersOn());
+        v.highlight({ hover: '', selected: '' });
+        v.attach(q('.three'), {
+          onSelect: select,
+          onHover: hit => { v.highlight({ hover: hit?.key || '' }); if (picked.hidden) show(hit ? regionOf(hit.key, hit.height) : '', hit && v.info[hit.key].label); }
+        });
+        atlas.classList.add('is3d');
+        q('.viewbar').hidden = false;
+        button.hidden = true;
+        const list = Object.values(v.info).filter(s => s.system !== 'skin' && s.system !== 'joints' && (!s.sex || s.sex === sex)).sort((a, b) => a.label.localeCompare(b.label));
+        q('#structure').innerHTML = '<option value="">Find a structure</option>' + list.map(s => `<option value="${esc(s.key)}">${esc(s.label)}</option>`).join('');
+        root.querySelectorAll('[data-sex]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sex === sex));
+        local.set('av_sex', sex);
+        picked.hidden = true; show('');
+      } catch (e) {
+        console.error(e);
+        const why = /Failed to fetch dynamically|module script|MIME/i.test(e.message) ? 'server file type problem' : /WebGL|context/i.test(e.message) ? 'WebGL is off in this browser' : /404|catalog|glb|fetch/i.test(e.message) ? 'models folder missing' : e.message;
+        button.textContent = `Could not load 3D (${String(why).slice(0, 60)}). Tap to retry`;
+        button.disabled = false;
+      } finally { loading = false; }
+    }
+
+    q('#load3d').onclick = () => load(local.get('av_sex', 'male'));
+    root.querySelectorAll('[data-sex]').forEach(b => b.onclick = () => load(b.dataset.sex));
+    root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => ({
+      left: () => live.rotate(-Math.PI / 4), right: () => live.rotate(Math.PI / 4), in: () => live.zoom(0.8), out: () => live.zoom(1.25), reset: () => live.reset()
+    })[b.dataset.view]());
+    q('#structure').onchange = e => {
+      const k = e.target.value;
+      if (!k) return select(null);
+      // Turn the layer on so the chosen structure is visible.
+      const button = q(`[data-layer="${live.info[k].system}"]`);
+      if (button?.getAttribute('aria-pressed') === 'false') button.click();
+      select({ key: k });
+    };
+
+    // Small screens and data saver wait for a tap before downloading the model.
+    if (innerWidth >= 900 && !navigator.connection?.saveData) load(local.get('av_sex', 'male'));
+  }
+
+  window.AV.atlas = { markup, bind };
+})();

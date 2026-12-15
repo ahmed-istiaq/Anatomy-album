@@ -1,0 +1,297 @@
+# Anatomy Vault: User Manual
+
+Medical student-der jonno Viscera Demonstration ar Cadaver Dissection video library.
+
+## Suchipotro
+1. Ki ki ache
+2. Folder-er file gulo
+3. Computer-e chaliye dekha (Demo mode)
+4. Real database jog kora (Supabase)
+5. Website online kora
+6. Admin panel use kora
+7. Student ra ja ja korte parbe
+8. Poriborton ar maintenance
+9. Somossha ar somadhan
+10. Nirapotta, simaboddhota ar niyom
+
+---
+
+## 1. Ki ki ache
+
+| Ongsho | Kaj |
+|---|---|
+| Public website | Home, category, Anatomy Library, search, video player, Saved |
+| Admin panel | Video ar category jog, edit, delete; analytics; password bodlano |
+| Backend | Supabase: database, login, thumbnail storage |
+
+Kono build step ba installation lage na. Shudhu HTML, CSS ar JavaScript file.
+
+## 2. Folder-er file gulo
+
+| File | Ki ache |
+|---|---|
+| `index.html` | Site-er mul page |
+| `css/styles.css` | Rong, layout, mobile design |
+| `js/config.js` | **Shudhu ei file-ei apnar Supabase URL ar key boshben** |
+| `js/data.js` | Database-er sathe jogajog, demo mode-er sample data, region list |
+| `js/app.js` | Public page ar video player |
+| `js/admin.js` | Admin panel |
+| `js/atlas.js` | Home-er body atlas (control, region, backup 2D chobi) |
+| `js/atlas3d.js` | 3D viewer |
+| `models/` | Male ar female 3D model, structure list, license |
+| `vendor/three/` | Three.js r170 (MIT license) |
+| `js/study.js` | Notes, self-test, studied mark, quick search |
+| `js/ui.js` | Card, icon, message-er moto common jinish |
+| `supabase/schema.sql` | Database ar security toiri korar script |
+
+## 3. Computer-e chaliye dekha (Demo mode)
+
+`js/config.js`-e URL ar key khali thakle site demo mode-e chole.
+
+1. `anatomy-vault.zip` unzip korun.
+2. Python install na thakle python.org theke install korun.
+3. `anatomy-vault` folder-er bhitore terminal (Windows-e Command Prompt) kholen.
+4. Run korun:
+   - Windows: `py serve.py`
+   - Mac/Linux: `python3 serve.py`
+5. Browser-e `http://localhost:8000` kholen.
+6. Bondho korte terminal-e `Ctrl + C`.
+
+`index.html` double-click korle 3D model load hobe na, YouTube video-o nao cholte pare. Upore-r niyom-e chalan.
+
+**Demo mode-er bishoy**
+- 9 ta sample entry thake, kono video chara.
+- Admin panel-e password lage na.
+- Apnar change shudhu oi browser-e thake, onno keu dekhe na.
+- Admin > Settings > Reset demo data dile shob ager moto hoy.
+
+## 4. Real database jog kora (Supabase)
+
+Supabase-er menu-r naam majhe majhe bodlay, tai ektu onno rokom hote pare.
+
+### Dhap 1: Project toiri
+1. supabase.com-e account khulun.
+2. **New project** din. Naam, database password ar kacher region (jemon Singapore) select korun.
+3. Database password ta nirapod jaygay rakhun.
+
+### Dhap 2: Database toiri
+1. Ba pasher **SQL Editor** kholen.
+2. `supabase/schema.sql`-er puro lekha copy kore paste korun.
+3. **Run** din. "Success" dekhale hoyeche.
+
+Ete table, security rule, `thumbnails` storage ar 2 ta category toiri hoy.
+
+### Dhap 3: Public sign-up bondho
+**Authentication > Sign In / Providers**-e giye "Allow new users to sign up" off korun.
+
+### Dhap 4: Admin account
+1. **Authentication > Users > Add user**-e email ar shokto password din. "Auto Confirm User" on rakhun.
+2. SQL Editor-e nijer email boshiye run korun:
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where email = 'you@example.com';
+```
+
+Arekjon admin lagle tar jonno-o ei duita kaj korun.
+
+### Dhap 5: Website-er sathe jog
+1. Project Settings theke **Project URL** ar **anon** (ba **publishable**) key copy korun.
+2. `js/config.js` Notepad ba je kono text editor-e kholen:
+
+```js
+window.APP_CONFIG = {
+  SUPABASE_URL: 'https://xxxx.supabase.co',
+  SUPABASE_ANON_KEY: 'apnar-anon-ba-publishable-key'
+};
+```
+
+3. Save kore page reload din.
+
+> **Shabdhan:** `service_role` ba `secret` key kokhono ei file-e diben na. Oi key pele je keu puro database muche dite parbe.
+
+### Dhap 6: Check korun
+- [ ] Admin Login-e email-password chaiche
+- [ ] Vul password-e dhukte dicche na
+- [ ] Ekta video add kora gelo
+- [ ] Custom thumbnail upload holo
+- [ ] Video play holo
+- [ ] Onno phone theke site-e video ta dekha jacche
+- [ ] Draft video logout obosthay dekha jacche na
+
+## 5. Website online kora
+
+**Netlify (shobcheye shohoj)**
+1. app.netlify.com/drop kholen ar account diye login korun.
+2. `anatomy-vault` folder ta (zip na, unzip kora folder) drag kore charun.
+3. Je link paben setai apnar website.
+
+**Onno upay:** Vercel, Cloudflare Pages ba GitHub Pages. Build command khali rakhben.
+
+Online korar age `js/config.js`-e value boshano hoyeche kina dekhun. Na hole sobai demo mode dekhbe.
+
+## 6. Admin panel use kora
+
+Upore **Admin Login** (mobile-e menu button-er bhitore) chapun.
+
+### Video jog kora
+Age YouTube-e video upload korun. Visibility **Unlisted** ba **Public** rakhun, **Allow embedding** on rakhun. Tarpor **Add New Video**:
+
+| Field | Ki diben |
+|---|---|
+| Video title | Obosshoi dite hobe |
+| YouTube URL | `youtu.be/...`, `youtube.com/watch?v=...`, Shorts link ba 11 okkhor-er ID |
+| Main category | Viscera, Cadaver ba apnar banano category |
+| Anatomical region | 7 ta region-er ekta |
+| Subcategory | Iccha moto, jemon "Mediastinum" |
+| Duration | `12:34` ba `1:02:03`. Nijer hate likhte hobe; khali rakhle card-e shomoy dekhabe na |
+| Display order | Chhoto number age ashe |
+| Custom thumbnail | JPG, PNG, WebP; 16:9 bhalo. Na dile YouTube-er thumbnail ashbe |
+| Description | Video-r niche dekhabe |
+| Anatomical structures | Comma diye: `Phrenic nerve, Aorta`. Search-eo kaje lage |
+| Clinical correlation | Iccha moto |
+| Featured | Home-er Featured row-te ashbe |
+| Published | Tick na thakle Draft, student ra dekhbe na |
+
+Dan pashe **Live preview** dekhe **Save video** din.
+
+Home-er boro banner-e Featured video-gulor moddhe jetar display order shobcheye kom seta ashe. Kono Featured na thakle shobcheye notun video.
+
+### Manage Videos
+- **Search box:** title ba region diye khuje ber kora.
+- **Upor/niche teer:** kromo bodlano (search box khali thakte hobe).
+- **Published/Draft:** ek click-e lukano ba dekhano.
+- **Star:** Featured on/off.
+- **Pencil:** edit.
+- **Trash:** delete. Ferot ana jay na.
+
+### Manage Categories
+- Naam, description, icon (4 ta) ar rong diye notun category banan.
+- Video ache emon category delete hoy na. Age video gulo onno category-te soran.
+
+### Dashboard ar Analytics
+Total video, total view, shobcheye beshi dekha video, category-wise view ar region-wise video.
+
+View gona hoy video play shuru hole, ek browser session-e ek video-r jonno ekbar.
+
+### Settings ar Logout
+Password bodlan (kompokkhe 8 okkhor). Kaj sheshe, bishesh kore onner computer-e, **Logout** din.
+
+## 7. Student ra ja ja korte parbe
+
+- **Search:** title, structure, region, category diye.
+- **Filter ar sort:** Recently Added, A–Z, Most Watched, Curated order.
+- **Save for later:** video "Saved" page-e thake.
+- **Continue Watching:** jekhane thamiyechilo sekhan theke.
+- **Related, Previous, Next video.**
+
+Student-der login lage na. Saved ar watch history shudhu tar nijer device-e thake.
+
+**3D body atlas:** Home-e body ta drag kore ghoran. Kono structure-e click korle tar naam, milti video ar region-er link ashe.
+
+- **Layer:** Skeleton, Muscles, Organs, Vessels, Nerves.
+- **Male / Female**, rotate, zoom, Reset, ar "Find a structure" list.
+- Boro screen-e nijei load hoy (8 MB). Phone-e "Load 3D body" button chapte hoy. Female model alada 8 MB.
+- 3D load na hole ba WebGL na thakle 2D schematic chobi dekhay.
+- Video-r title, subcategory ba structures-e organ-er naam likhle (jemon "Liver") 3D theke video ta khuje paoa jay.
+
+**Model-er simaboddhota**
+- Nerve bolte shudhu cranial nerve ar spinal cord ache. Brachial plexus, sciatic nerve egulo nei.
+- Female model-er bhitorer onek ongsho male data theke mapiye boshano.
+- Porar material hisebe chalanor age anatomy teacher diye dekhiye nin. Diagnosis-er jonno na.
+
+**License (CC BY 4.0):** 3D atlas-er niche credit line ta muchben na. `models/ATTRIBUTION.md` folder-ei rakhben.
+
+**Study map:** kon region-er koyta video pora hoyeche ta ring-e dekhay. Video 90% dekhle nijei "Studied" hoy, ba "Mark as studied" button dile.
+
+**My notes:** video cholar somoy note likhle oi muhurto shoho save hoy. Somoy-te click korle video sekhane chole jay.
+
+**Test myself:** Key structures lukiye rakhe, tap korle dekhay.
+
+**Quick search:** `Ctrl + K` (Mac-e `Cmd + K`) ba `/` chapun.
+
+**Surprise me:** na-pora video theke ekta khule. **Light/Dark:** upore-r surjo button.
+
+Notes, studied mark ar theme shob student-er nijer device-e thake.
+
+**Keyboard shortcut (computer)**
+
+| Key | Kaj |
+|---|---|
+| Space / K | Play, pause |
+| J / L | 10 second pichone, samne |
+| ← / → | 5 second pichone, samne |
+| M | Mute |
+| T | Theater mode |
+| F | Fullscreen |
+
+YouTube video-r upore click korar por key gulo YouTube-er niyom-e kaj kore. Page-er khali jaygay click korle abar site-er shortcut chole.
+
+## 8. Poriborton ar maintenance
+
+**Notun video:** shudhu admin panel theke. Website abar upload korte hoy na.
+
+**Code ba design bodlale:** puro folder abar upload korun. `config.js`-er value jeno thake.
+
+**Rong bodlano:** `css/styles.css`-er uporer `:root` line-e `--bg`, `--cyan`, `--teal` (light theme-er jonno porer line).
+
+**Site-er naam bodlano:** `js/app.js`-e "Anatomy Vault", `index.html`-er title.
+
+**Region bodlano:** `js/data.js`-er `REGIONS` list bodlan, `supabase/schema.sql`-er list-o bodlan, tarpor SQL Editor-e notun list diye run korun:
+
+```sql
+alter table public.videos drop constraint videos_region_check;
+alter table public.videos add constraint videos_region_check check (region in
+  ('Thorax','Abdomen','Pelvis and Perineum','Upper Limb','Lower Limb','Head and Neck','Neuroanatomy'));
+```
+
+Purono region-e video thakle age seta bodle nin.
+
+**Password bhule gele:** site-e "forgot password" nei. Authentication > Users theke user delete kore abar toiri korun, tarpor Dhap 4-er SQL run korun. Video muche jabe na.
+
+**Admin soriye dewa:** Authentication > Users theke user delete korun.
+
+**Backup:** majhe majhe Table Editor theke `videos` ar `categories` CSV export kore rakhun.
+
+**Free plan:** onekdin (praay ek shoptaho) use na hole Supabase project pause hote pare. Dashboard theke abar chalu kora jay.
+
+## 9. Somossha ar somadhan
+
+| Somossha | Karon ar somadhan |
+|---|---|
+| Sample video dekhacche | `config.js` khali, ba purono file upload hoyeche |
+| "Could not load" | URL/key vul, internet nei, project pause, ba `schema.sql` run hoy nai |
+| "Invalid login credentials" | Email ba password vul |
+| "This account is not an admin" | Dhap 4-er SQL run hoy nai ba email mile nai |
+| "Check your admin permission" | Account ta `admins` table-e nei |
+| Video embed hocche na | Private, deleted, embedding off, ba age-restricted |
+| Thumbnail upload hoy na | `schema.sql` abar run korun; JPG/PNG/WebP din |
+| Student video dekhte pacche na | Video "Draft" ache; Published korun |
+| Change dekha jacche na | `Ctrl + F5` diye reload |
+
+Onno kichu hole browser-e `F12` > **Console**-er lal lekha ta dekhun.
+
+## 10. Nirapotta, simaboddhota ar niyom
+
+**Nirapotta**
+- Ke ki korte parbe ta database nijei thik kore (Row Level Security). Shudhu admin likhte pare.
+- `anon`/`publishable` key public thakle shomossha nei. `secret` key gopon rakhun.
+
+**Simaboddhota**
+- Unlisted video-r link pele je keu dekhte pare.
+- Student login nei.
+- View count approximate; keu chaile barate pare.
+- Video delete korle ba thumbnail bodlale purono chobi Storage-e theke jay. Majhe majhe Storage > thumbnails theke muchte paren.
+- Quality ar captions YouTube player-er settings theke.
+
+**Cadaver content-er niyom**
+- Protisthaner likhito onumoti nin.
+- Donor-er mukh, tattoo, naam ba porichoy bojha jay emon kichu rakhben na.
+- YouTube-er graphic content niti mene cholun.
+- Onner video ba chobi onumoti chara use korben na.
+
+## 3D model load na hole
+Button-e ja lekha ashbe sheta dekhun:
+- **server file type problem:** Windows-e `http.server` .js file ke vul type-e dey. `serve.py` diye chalan, ba Netlify/Vercel-e upload korun.
+- **models folder missing:** `models/` ar `vendor/` folder upload hoy nai. Puro folder upload korun.
+- **WebGL is off:** browser-er hardware acceleration chalu korun. Tokhon 2D chobi dekhabe.
