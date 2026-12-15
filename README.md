@@ -297,10 +297,10 @@ Button-e ja lekha ashbe sheta dekhun:
 - **WebGL is off:** browser-er hardware acceleration chalu korun. Tokhon 2D chobi dekhabe.
 
 
-## Flashcards (video-r niche)
+## Photo cards (video-r niche)
 
-Prottek video-te flashcard deck add kora jay. Card-e ekta chobi (optional), ekta front label (optional) ar back-e description thake. Chobi ba label-er moddhe ekta thakte hobe.
+Prottek video-te joto iccha photo card rakha jay. Card-gula video player-er niche grid-e thake. Prottek card-e ekta chobi, chobi-r niche description, ar tap korle card flip hoy (pichon-e boro kore description dekhay; lekha kokhono ulta hoy na).
 
-- **Admin:** Add/Edit Video form-er "Flashcards" part-e "Add flashcard" chapun. Chobi upload korun (auto resize hoy), label ar description likhun. Up/down diye order bodlano jay. Ekta video-te maximum 30 card.
-- **Student:** video player-er niche deck dekhay. Card-e click/tap korle ghure description dekhay. Bam-dane swipe, arrow key, "Got it" / "Review again", Shuffle ar Reset progress ache. Progress browser-e save thake.
-- **Supabase-e ekbar SQL chalate hobe:** `supabase/schema.sql`-er sheshe `videos.cards` column add kora ache. SQL Editor-e shei ongshota (alter table ... add column cards) run korun. Na korle flashcard save hobe na, kintu baki shob thik cholbe.
+- **Admin:** Add/Edit Video form-er "Photo cards" part-e "Add pictures" chepe ekbare onek chobi select korun (prottek chobi-r jonno ekta card toiri hoy). Tarpor prottek card-e description (ar chaile title) likhun. "Hide the description until the card is flipped" tick korle description shudhu flip korle dekhabe. Up/down diye order bodlano jay. Chobi auto resize hoy.
+- **Student:** grid-e card dekhe, tap korle flip, abar tap korle ferot. "Flip all" button-e shob card ekshathe flip hoy. Keyboard-e Tab diye card-e giye Enter/Space chaple flip hoy.
+- **Supabase-e ekbar SQL chalate hobe:** `supabase/schema.sql`-er sheshe `videos.cards` column add kora ache. SQL Editor-e shei ongshota (alter table ... add column cards) run korun. Na korle card save hobe na, kintu baki shob thik cholbe.

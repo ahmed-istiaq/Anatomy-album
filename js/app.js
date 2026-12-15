@@ -141,7 +141,7 @@
     const src = thumbSrc(v);
     return `<div class="vp" id="player-box" data-state="idle" style="--accent:${color(cat?.accent)}">
       <div class="screen"><div id="yt"></div></div>
-      <div class="poster" role="button" tabindex="0" aria-label="Play video"><div class="pc">${src ? `<img src="${esc(src)}" alt="">` : ''}<span class="orb">${icon('play', true)}</span>${resume ? `<span class="resume">Resume at ${resume}</span>` : ''}</div></div>
+      <div class="poster" role="button" tabindex="0" aria-label="Play video"><div class="pcw">${src ? `<img src="${esc(src)}" alt="">` : ''}<span class="orb">${icon('play', true)}</span>${resume ? `<span class="resume">Resume at ${resume}</span>` : ''}</div></div>
       <button class="shield" tabindex="-1" aria-label="Play or pause"></button>
       <span class="burst" aria-hidden="true"></span><span class="spin" aria-hidden="true"></span>
       <div class="top"><span class="badge">${esc(cat?.name)}</span><b>${esc(v.title)}</b></div>
