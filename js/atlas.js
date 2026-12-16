@@ -80,7 +80,7 @@
   }
 
   let viewerPromise;
-  const viewer = () => (viewerPromise ||= import('./atlas3d.js').then(m => m.createViewer()).catch(e => { viewerPromise = null; throw e; }));
+  const viewer = () => (viewerPromise ||= import('./atlas3d.js?v=202612161431').then(m => m.createViewer()).catch(e => { viewerPromise = null; throw e; }));
 
   // stats: { region: { total, studied } }, videos: published list
   function bind(root, stats, videos) {
@@ -141,11 +141,11 @@
         });
         atlas.classList.add('is3d');
         // Phones start in scroll mode so the page never gets stuck on the model.
-        v.setGrab(false);
+        if (v.setGrab) v.setGrab(false);
         const gb = q('#grab'), coach = q('.coach'), stage = q('.stage'); let ct;
         const say = (msg, ms) => { clearTimeout(ct); coach.querySelector('p').textContent = msg; coach.hidden = !msg; if (msg) ct = setTimeout(() => { coach.hidden = true; }, ms); };
         const setMode = on => {
-          v.setGrab(on); gb.setAttribute('aria-pressed', String(on)); stage.classList.toggle('grabbing', on);
+          if (v.setGrab) v.setGrab(on); gb.setAttribute('aria-pressed', String(on)); stage.classList.toggle('grabbing', on);
           gb.querySelector('span').textContent = on ? 'Done, scroll page again' : 'Tap to spin 3D body';
           if (on) { gb.classList.remove('nudge'); say('Swipe sideways to spin. Pinch with two fingers to zoom.', 4500); } else say('');
         };
