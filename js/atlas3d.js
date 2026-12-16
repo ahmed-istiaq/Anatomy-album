@@ -21,13 +21,14 @@ export async function createViewer() {
   scene.add(camera);
 
   const controls = new OrbitControls(camera, canvas);
-  controls.enablePan = false;
+  controls.enablePan = true;
+  controls.screenSpacePanning = true;
   controls.enableZoom = false; // enabled only while fingers are on the canvas, so the mouse wheel still scrolls the page
   controls.minDistance = 0.6;
   controls.maxDistance = 8;
   controls.minPolarAngle = Math.PI * 0.2;
   controls.maxPolarAngle = Math.PI * 0.7;
-  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
   // Phones: the body fills the width, so by default the page scrolls normally when you touch it.
   // The "Rotate model" button switches the body to grab mode: one finger rotates, two fingers pinch-zoom.
   // Larger screens are always in grab mode.
