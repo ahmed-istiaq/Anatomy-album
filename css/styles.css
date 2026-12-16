@@ -173,7 +173,6 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 
 @media(max-width:1120px){
   .menu{display:grid}.tools{margin-left:auto}.bar-top{flex-wrap:wrap;gap:10px}
-  #nav{display:none;order:3;width:100%;flex-direction:column;padding-bottom:12px}header.open #nav{display:flex}
 }
 @media(max-width:900px){
   .watch,.admin,.spotlight{grid-template-columns:minmax(0,1fr)}
@@ -357,3 +356,38 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 @media(max-width:900px){.field{grid-template-columns:1fr;padding:24px 18px}.flow-track{--w:150px}}
 @media(max-width:420px){.flow-track{--w:128px}}
 .field-copy h2 .vx{display:inline-block;margin:0 .1em .12em 0;padding:.02em .3em .08em;border-radius:.22em;background:#19d46b;color:#04210f;font-weight:800;letter-spacing:-.02em;transform:rotate(-2.5deg);box-shadow:0 10px 24px -10px rgba(25,212,107,.7)}
+
+/* ---------- mobile menu ---------- */
+.burger{position:relative;display:block;width:18px;height:14px}
+.burger i{position:absolute;left:0;right:0;height:2px;border-radius:2px;background:currentColor;transition:transform .45s var(--spring),opacity .2s,top .3s,width .3s}
+.burger i:nth-child(1){top:0}.burger i:nth-child(2){top:6px;width:70%}.burger i:nth-child(3){top:12px}
+.menu[aria-expanded=true] .burger i:nth-child(1){top:6px;transform:rotate(45deg)}
+.menu[aria-expanded=true] .burger i:nth-child(2){opacity:0;width:0}
+.menu[aria-expanded=true] .burger i:nth-child(3){top:6px;transform:rotate(-45deg)}
+.nav-admin{display:none}
+#nav a>i{display:none}
+@media(max-width:1120px){
+  header{position:sticky}
+  header::before{content:'';position:fixed;inset:0;z-index:-1;background:rgba(3,9,14,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .35s}
+  header.open::before{opacity:1;pointer-events:auto}
+  header .wrap{position:relative}
+  #nav{display:grid;position:absolute;left:0;right:0;top:calc(100% + 10px);order:0;width:auto;margin:0;padding:14px;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-radius:28px;border:1px solid var(--line);
+    background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 30px 60px -20px rgba(0,0,0,.65);
+    opacity:0;visibility:hidden;transform:translateY(-14px) scale(.97);transform-origin:top right;transition:opacity .3s,transform .45s var(--spring),visibility 0s .3s}
+  header.open #nav{opacity:1;visibility:visible;transform:none;transition:opacity .3s,transform .45s var(--spring)}
+  #nav a{display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 40%,transparent);color:var(--text);font-size:14.5px;font-weight:600;line-height:1.25;white-space:normal;
+    opacity:0;transform:translateY(10px);transition:opacity .35s,transform .5s var(--spring),border-color .25s,background .25s}
+  header.open #nav a{opacity:1;transform:none;transition-delay:calc(var(--n) * 45ms + 60ms),calc(var(--n) * 45ms + 60ms),0s,0s}
+  #nav a::after{display:none}
+  #nav a>i{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:13px;background:color-mix(in srgb,var(--cyan) 16%,transparent);color:var(--cyan)}
+  #nav a>i svg{width:20px;height:20px}
+  #nav a:hover,#nav a:active{border-color:var(--cyan)}
+  #nav a.on{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 14%,transparent)}
+  #nav a.on>i{background:var(--cyan);color:var(--on-cyan,#04222a)}
+  #nav .nav-admin{grid-column:1/-1;justify-content:center;background:var(--cyan);border-color:var(--cyan);color:var(--on-cyan,#04222a)}
+  header.open .tools .pill{display:none}
+}
+@media(max-width:360px){#nav{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#nav,#nav a,.burger i{transition:none}}
+#nav a>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){#nav{padding:12px;gap:8px}#nav a{padding:12px 10px;gap:9px;font-size:13.5px}#nav a>i{width:34px;height:34px;border-radius:11px}#nav a>i svg{width:18px;height:18px}}

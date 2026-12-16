@@ -9,7 +9,7 @@
     volume: '<path d="M4 9v6h4l5 4V5L8 9zM17 8a6 6 0 0 1 0 8"/>', mute: '<path d="M4 9v6h4l5 4V5L8 9zm13 0 5 6m0-6-5 6"/>',
     full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', theater: '<path d="M3 6h18v12H3z"/>',
     star: '<path d="m12 3 2.8 5.7 6.2.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>',
-    download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', edit: '<path d="M4 20h4L20 8l-4-4L4 16z"/>', trash: '<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13"/>',
+    home: '<path d="M4 11 12 4l8 7M6 10v10h12V10"/>', book: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zM5 17a3 3 0 0 1 3-3h10"/>', layers: '<path d="m12 3 9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/>', download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', edit: '<path d="M4 20h4L20 8l-4-4L4 16z"/>', trash: '<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13"/>',
     up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
     external: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
     replay: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/>',
