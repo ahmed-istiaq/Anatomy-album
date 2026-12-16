@@ -166,6 +166,17 @@
           }
           window.dispatchEvent(new Event('resize'));
         };
+          // Tablet and desktop: show the same gesture tutorial once when the body appears.
+          if (!phone.matches) {
+            const mouse = matchMedia('(pointer: fine)').matches;
+            const ls = coach.querySelectorAll('.lesson');
+            if (mouse) {
+              ls[0].querySelector('p').innerHTML = '<b>Click and drag</b>Spin the body';
+              ls[1].querySelector('p').innerHTML = '<b>Right-click drag</b>Move it. Scroll to zoom';
+              ls[1].querySelector('.demo').classList.add('mouse');
+            }
+            coach.hidden = false; clearTimeout(ct); ct = setTimeout(() => { coach.hidden = true; }, 4000);
+          }
           stage.addEventListener('click', e => { if (phone.matches && !stage.classList.contains('full') && !e.target.closest('button') && !e.target.closest('a')) stage._setFull(true); });
           document.addEventListener('keydown', e => { if (e.key === 'Escape' && stage.classList.contains('full')) stage._setFull(false); });
           window.addEventListener('hashchange', () => { if (stage.classList.contains('full')) stage._setFull(false); });
