@@ -68,7 +68,10 @@
         <button class="pill load" id="load3d">Load 3D body (8 MB)</button>
         <button class="pill grab nudge" id="grab" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Explore in 3D</span></button>
         <button class="fs-close" id="fsclose" type="button" aria-label="Close 3D view" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-        <div class="coach" hidden aria-hidden="true"><div class="swipe"><b>&larr;</b><span class="track"><i></i></span><b>&rarr;</b></div><p>Drag to spin. Pinch to zoom.</p></div><p></p></div>
+        <div class="coach" hidden aria-hidden="true">
+          <div class="lesson"><span class="demo one"><i></i></span><p><b>1 finger</b>Drag to spin</p></div>
+          <div class="lesson"><span class="demo two"><i></i><i></i></span><p><b>2 fingers</b>Drag to move, pinch to zoom</p></div>
+        </div><p></p></div>
       </div>
       <div class="viewbar" hidden>
         <span class="seg" role="group" aria-label="Body"><button data-sex="male" aria-pressed="${sex === 'male'}">Male</button><button data-sex="female" aria-pressed="${sex === 'female'}">Female</button></span>
@@ -156,7 +159,7 @@
           if (v.setGrab) v.setGrab(on || !phone.matches);
           if (on) {
             slots = mover.map(s => { const el = q(s), ph = document.createComment(s); el.replaceWith(ph); stage.append(el); return [el, ph]; });
-            coach.hidden = false; clearTimeout(ct); ct = setTimeout(() => { coach.hidden = true; }, 3000);
+            coach.hidden = false; clearTimeout(ct); ct = setTimeout(() => { coach.hidden = true; }, 4000);
           } else {
             slots.forEach(([el, ph]) => ph.replaceWith(el)); slots = [];
             coach.hidden = true; clearTimeout(ct);
