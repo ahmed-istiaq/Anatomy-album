@@ -188,7 +188,7 @@ Password bodlan (kompokkhe 8 okkhor). Kaj sheshe, bishesh kore onner computer-e,
 Student-der login lage na. Saved ar watch history shudhu tar nijer device-e thake.
 
 **3D body atlas:** Home-e body ta drag kore ghoran. Kono structure-e click korle tar naam, milti video ar region-er link ashe.
-**Phone-e:** Default-e body-r upor angul diye scroll korle page-i scroll hoy (3D model atke jay na). Ghorate chaile body-r niche-e boro cyan "Tap to spin 3D body" button chapun, tarpor ek angul diye ghorano ar dui angul diye pinch zoom kora jay. Kaj shesh hole "Done" chaple abar scroll mode. Tablet/desktop-e button lage na.
+**Phone-e:** Page-e body ta preview, tai upor angul diye scroll korle page-i scroll hoy. Body-r upor tap korle ba cyan "Explore in 3D" button chaple body **full screen**-e khule jay. Okhane ek angul diye ghorano, dui angul diye pinch zoom, layer chips, Male/Female ar structure search kora jay, kono scroll conflict nei. Bondho korte upor-dane ✕ chapun. Tablet/desktop-e age-r moto page-e sorasori drag kora jay.
 
 - **Layer:** Skeleton, Muscles, Organs, Vessels, Nerves.
 - **Male / Female**, rotate, zoom, Reset, ar "Find a structure" list.

@@ -130,7 +130,7 @@ export async function createViewer() {
   let onHover = () => {}, onSelect = () => {}, down = null, wait;
   canvas.addEventListener('pointerdown', e => { controls.enableZoom = e.pointerType !== 'mouse'; down = [e.clientX, e.clientY]; clearTimeout(wait); });
   canvas.addEventListener('pointerup', e => {
-    if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) onSelect(pick(e));
+    if (controls.enabled && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) onSelect(pick(e));
     down = null;
   });
   canvas.addEventListener('pointercancel', () => { down = null; });

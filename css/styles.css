@@ -498,3 +498,30 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
   .stage .grab svg{display:block;flex:none;width:20px;height:20px;position:static;max-width:none}
   .stage .coach{background:rgba(7,18,28,.92);box-shadow:0 14px 40px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12)}
 }
+
+/* phone: full-screen 3D explorer */
+@media(max-width:640px){
+  .stage .grab{left:50%;right:auto;transform:translateX(-50%);bottom:12px}
+  .stage .grab[aria-pressed]{background:var(--cyan)}
+  .stage .coach{top:50%}
+  html.fs3d{overflow:hidden}
+  .stage.full{position:fixed;inset:0;z-index:80;width:auto;height:100vh;height:100dvh;min-height:0;border-radius:0;background:var(--bg);box-shadow:none;display:flex;flex-direction:column}
+  .stage.full .flat{display:none}
+  .stage.full .three{position:absolute;inset:0}
+  .stage.full .fs-close{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:6;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+  .stage.full .fs-close[hidden]{display:none}
+  .stage.full .layers{position:relative;z-index:5;margin:calc(12px + env(safe-area-inset-top)) 70px 0 12px;align-self:flex-start;max-width:calc(100% - 82px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .stage.full .layers::-webkit-scrollbar{display:none}
+  .stage.full .viewbar{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;padding:0 12px}
+  .stage.full .viewbar .seg,.stage.full .viewbar select{background:var(--surface);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .stage.full .picked{position:absolute;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:5;max-height:34vh;overflow:auto}
+  .stage.full .picked[hidden]{display:none}
+  .stage.full .coach{z-index:7}
+}
+.fs-close{display:none}
+@media(max-width:640px){.fs-close{display:grid}.fs-close[hidden]{display:none}}
+@media(max-width:640px){
+  .stage.full .fs-close svg{width:22px;height:22px}
+  .stage.full .layers{justify-content:flex-start}
+  .stage.full .layers button{flex:none}
+}

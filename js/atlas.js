@@ -66,8 +66,9 @@
         </svg></div>
         <div class="three"></div>
         <button class="pill load" id="load3d">Load 3D body (8 MB)</button>
-        <button class="pill grab nudge" id="grab" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/><ellipse cx="12" cy="12" rx="3" ry="8" opacity=".6"/></svg><span>Tap to spin 3D body</span></button>
-        <div class="coach" hidden aria-hidden="true"><div class="swipe"><b>&larr;</b><span class="track"><i></i></span><b>&rarr;</b></div><p></p></div>
+        <button class="pill grab nudge" id="grab" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Explore in 3D</span></button>
+        <button class="fs-close" id="fsclose" type="button" aria-label="Close 3D view" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="coach" hidden aria-hidden="true"><div class="swipe"><b>&larr;</b><span class="track"><i></i></span><b>&rarr;</b></div><p>Drag to spin. Pinch to zoom.</p></div><p></p></div>
       </div>
       <div class="viewbar" hidden>
         <span class="seg" role="group" aria-label="Body"><button data-sex="male" aria-pressed="${sex === 'male'}">Male</button><button data-sex="female" aria-pressed="${sex === 'female'}">Female</button></span>
@@ -140,22 +141,37 @@
           onHover: hit => { v.highlight({ hover: hit?.key || '' }); if (picked.hidden) show(hit ? regionOf(hit.key, hit.height) : '', hit && v.info[hit.key].label); }
         });
         atlas.classList.add('is3d');
-        // Phones start in scroll mode so the page never gets stuck on the model.
-        if (v.setGrab) v.setGrab(false);
-        const gb = q('#grab'), coach = q('.coach'), stage = q('.stage'); let ct;
-        const say = (msg, ms) => { clearTimeout(ct); coach.querySelector('p').textContent = msg; coach.hidden = !msg; if (msg) ct = setTimeout(() => { coach.hidden = true; }, ms); };
-        const setMode = on => {
-          if (v.setGrab) v.setGrab(on); gb.setAttribute('aria-pressed', String(on)); stage.classList.toggle('grabbing', on);
-          gb.querySelector('span').textContent = on ? 'Done, scroll page again' : 'Tap to spin 3D body';
-          if (on) { gb.classList.remove('nudge'); say('Swipe sideways to spin. Pinch with two fingers to zoom.', 3000); } else say('');
+        // Phones: the body on the page is a preview (page scrolls normally). "Explore in 3D" opens it full screen, where dragging never scrolls.
+        const gb = q('#grab'), xb = q('#fsclose'), coach = q('.coach'), stage = q('.stage');
+        const phone = matchMedia('(max-width: 640px)');
+        let setFull = on => stage._setFull && stage._setFull(on);
+        if (!stage._setFull) {
+        var ct, full = false, slots = [];
+        const mover = ['.layers', '.viewbar', '.picked'];
+        stage._setFull = on => {
+          if (!phone.matches && on) return;
+          full = on;
+          stage.classList.toggle('full', on); document.documentElement.classList.toggle('fs3d', on);
+          xb.hidden = !on; gb.hidden = on;
+          if (v.setGrab) v.setGrab(on || !phone.matches);
+          if (on) {
+            slots = mover.map(s => { const el = q(s), ph = document.createComment(s); el.replaceWith(ph); stage.append(el); return [el, ph]; });
+            coach.hidden = false; clearTimeout(ct); ct = setTimeout(() => { coach.hidden = true; }, 3000);
+          } else {
+            slots.forEach(([el, ph]) => ph.replaceWith(el)); slots = [];
+            coach.hidden = true; clearTimeout(ct);
+          }
+          window.dispatchEvent(new Event('resize'));
         };
-        setMode(false);
-        gb.hidden = false;
-        if (matchMedia('(max-width: 640px)').matches && 'IntersectionObserver' in window) {
-          const io = new IntersectionObserver(es => { if (es[0].isIntersecting && gb.getAttribute('aria-pressed') !== 'true') { say('Want to turn the body? Tap the button below first.', 5000); io.disconnect(); } }, { threshold: 0.6 });
-          io.observe(stage);
+          stage.addEventListener('click', e => { if (phone.matches && !stage.classList.contains('full') && !e.target.closest('button') && !e.target.closest('a')) stage._setFull(true); });
+          document.addEventListener('keydown', e => { if (e.key === 'Escape' && stage.classList.contains('full')) stage._setFull(false); });
+          window.addEventListener('hashchange', () => { if (stage.classList.contains('full')) stage._setFull(false); });
         }
-        gb.onclick = () => setMode(gb.getAttribute('aria-pressed') !== 'true');
+        const isFull = stage.classList.contains('full');
+        if (v.setGrab) v.setGrab(isFull || !phone.matches);
+        gb.hidden = !phone.matches || isFull;
+        gb.onclick = () => setFull(true);
+        xb.onclick = () => setFull(false);
         q('.viewbar').hidden = false;
         button.hidden = true;
         const list = Object.values(v.info).filter(s => s.system !== 'skin' && s.system !== 'joints' && (!s.sex || s.sex === sex)).sort((a, b) => a.label.localeCompare(b.label));
