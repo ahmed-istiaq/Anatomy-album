@@ -55,7 +55,6 @@
   function markup() {
     const on = layersOn(), sex = local.get('av_sex', 'male');
     return `<div class="atlas">
-      <div class="layers" role="group" aria-label="Dissection layers">${LAYERS.map(([k, n]) => `<button data-layer="${k}" aria-pressed="${on.includes(k)}">${n}</button>`).join('')}</div>
       <div class="stage">
         <div class="flat"><svg viewBox="18 0 264 610" role="group" aria-label="Body atlas. Choose a region to see its videos.">
           <g class="skin">${skin}</g>
@@ -68,17 +67,18 @@
         <button class="pill load" id="load3d">Load 3D body (8 MB)</button>
         <button class="pill grab nudge" id="grab" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Explore in 3D</span></button>
         <button class="fs-close" id="fsclose" type="button" aria-label="Close 3D view" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="layers" role="group" aria-label="Dissection layers">${LAYERS.map(([k, n]) => `<button data-layer="${k}" aria-pressed="${on.includes(k)}"><i></i>${n}</button>`).join('')}</div>
+        <div class="viewbar" hidden>
+          <span class="seg sx" role="group" aria-label="Body"><button data-sex="male" aria-pressed="${sex === 'male'}">Male</button><button data-sex="female" aria-pressed="${sex === 'female'}">Female</button></span>
+          <span class="seg ctl"><button data-view="left" aria-label="Rotate left">⟲</button><button data-view="right" aria-label="Rotate right">⟳</button><button data-view="in" aria-label="Zoom in">+</button><button data-view="out" aria-label="Zoom out">−</button><button data-view="reset">Reset</button></span>
+          <select id="structure" aria-label="Find a structure"><option value="">Find a structure</option></select>
+        </div>
+        <div class="picked" hidden></div>
         <div class="coach" hidden aria-hidden="true">
           <div class="lesson"><span class="demo one"><i></i></span><p><b>1 finger</b>Drag to spin</p></div>
           <div class="lesson"><span class="demo two"><i></i><i></i></span><p><b>2 fingers</b>Drag to move, pinch to zoom</p></div>
-        </div><p></p></div>
+        </div>
       </div>
-      <div class="viewbar" hidden>
-        <span class="seg" role="group" aria-label="Body"><button data-sex="male" aria-pressed="${sex === 'male'}">Male</button><button data-sex="female" aria-pressed="${sex === 'female'}">Female</button></span>
-        <span class="seg"><button data-view="left" aria-label="Rotate left">⟲</button><button data-view="right" aria-label="Rotate right">⟳</button><button data-view="in" aria-label="Zoom in">+</button><button data-view="out" aria-label="Zoom out">−</button><button data-view="reset">Reset</button></span>
-        <select id="structure" aria-label="Find a structure"><option value="">Find a structure</option></select>
-      </div>
-      <div class="picked" hidden></div>
       <p class="credit">3D anatomy: <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">open-anatomy-3d</a>, adapted from BodyParts3D © DBCLS, HuBMAP Human Reference Atlas and MakeHuman. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. <a href="models/ATTRIBUTION.md" target="_blank">Details</a></p>
     </div>`;
   }

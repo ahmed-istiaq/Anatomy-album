@@ -566,3 +566,54 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 .menu[aria-expanded=true] .burger{display:none}
 .menu[aria-expanded=true] .menu-x{display:block;animation:xIn .35s var(--spring)}
 @keyframes xIn{from{transform:rotate(-90deg) scale(.5);opacity:0}to{transform:none;opacity:1}}
+
+/* ================= 3D atlas panel: one glass card, controls float on top of the model ================= */
+.stage{container-type:inline-size;border:1px solid var(--line);border-radius:28px;overflow:hidden;
+  background:radial-gradient(90% 70% at 50% 38%,color-mix(in srgb,var(--cyan) 9%,transparent),transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--surface) 70%,transparent),color-mix(in srgb,var(--bg) 40%,transparent))}
+.stage .layers,.stage .viewbar>.seg,.stage .viewbar>select,.stage .picked{background:color-mix(in srgb,var(--bg) 66%,transparent);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--line);box-shadow:0 10px 30px -14px rgba(0,0,0,.55)}
+/* layer dock */
+.stage .layers{position:absolute;z-index:3;top:12px;left:12px;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:2px;padding:6px;border-radius:20px}
+.stage .layers button{display:flex;align-items:center;gap:9px;padding:8px 14px 8px 10px;border-radius:14px;color:var(--muted);font:500 13px var(--body);text-align:left;white-space:nowrap;background:none}
+.stage .layers button i{flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--c,var(--muted));background:transparent;transition:background .25s,box-shadow .25s}
+.stage .layers [data-layer=skeleton]{--c:#e9eef2}.stage .layers [data-layer=vessels]{--c:var(--artery)}.stage .layers [data-layer=nerves]{--c:var(--nerve)}.stage .layers [data-layer=muscles]{--c:#d4766a}.stage .layers [data-layer=organs]{--c:var(--teal)}
+.stage .layers button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--text)}
+.stage .layers button[aria-pressed=true] i{background:var(--c);box-shadow:0 0 10px var(--c)}
+.stage .layers [data-layer][aria-pressed=true]{color:var(--text)}
+/* toolbar */
+.stage .viewbar{display:contents}.stage .viewbar[hidden]{display:none}
+.stage .viewbar>.seg{position:absolute;z-index:3;bottom:12px;padding:4px}
+.stage .viewbar>.sx{left:12px}.stage .viewbar>.ctl{right:12px}
+.stage .viewbar .seg button{min-width:34px;height:34px;padding:0 12px;font-size:13px;border-radius:99px;display:inline-grid;place-items:center}
+.stage .viewbar>select{position:absolute;z-index:3;top:12px;right:12px;width:auto;max-width:min(200px,45%);height:40px;padding:0 34px 0 38px;border-radius:99px;font:500 13px var(--body);color:var(--text);cursor:pointer;appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2300d4e8' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:14px center,right 13px center}
+/* selected structure card */
+.stage .picked{left:12px;right:auto;top:auto;bottom:66px;z-index:4;width:min(250px,calc(100% - 24px));max-width:none;border-radius:20px;padding:14px 16px;border-color:color-mix(in srgb,var(--nerve) 60%,var(--line))}
+.stage .picked[hidden]{display:none}
+.stage .load{z-index:3}
+/* narrow stage (iPad portrait right column, phones): compact toolbar */
+@container (max-width:430px){
+  .stage .layers{padding:5px}.stage .layers button{padding:7px 11px 7px 9px;font-size:12.5px}
+  .stage .viewbar>.seg{bottom:10px;padding:3px}.stage .viewbar .seg button{min-width:30px;height:32px;padding:0 9px;font-size:12.5px}
+  .stage .viewbar>.sx{left:10px}.stage .viewbar>.ctl{right:10px}
+  .stage .viewbar>.ctl [data-view=reset]{font-size:0;min-width:32px}.stage .viewbar>.ctl [data-view=reset]::before{content:"\21BA";font-size:16px}
+  .stage .viewbar>select{top:10px;right:10px;height:36px;max-width:42%;padding-left:34px;background-position:11px center,right 11px center}
+}
+/* phone on the page: layers become a scrolling row, toolbar lives in the full-screen view */
+@media(max-width:640px){
+  .stage:not(.full) .viewbar{display:none}
+  .stage:not(.full) .layers{top:10px;left:10px;right:10px;flex-direction:row;overflow-x:auto;scrollbar-width:none;border-radius:99px;padding:4px;gap:2px}
+  .stage:not(.full) .layers::-webkit-scrollbar{display:none}
+  .stage:not(.full) .layers button{flex:none;border-radius:99px;padding:7px 12px 7px 10px}
+  .stage:not(.full) .picked{bottom:70px}
+}
+/* phone full-screen: restore the earlier stacked layout with the new look */
+.stage.full{border:0;border-radius:0;container-type:normal}
+.stage.full .viewbar{display:flex}
+.stage.full .viewbar>*{position:static!important;bottom:auto}
+.stage.full .layers{position:relative;top:auto;flex-direction:row;border-radius:99px;padding:4px}
+.stage.full .layers button{flex:none;border-radius:99px;padding:7px 12px 7px 10px}
+.stage.full .picked{left:12px;right:12px;width:auto}
+@media(max-width:640px){.stage:not(.full) .layers{justify-content:flex-start}.stage:not(.full) .picked{bottom:84px}}
+.stage.full .viewbar{flex-wrap:wrap;justify-content:center;gap:8px}
+.stage.full .viewbar>select{width:min(260px,76vw);max-width:none;height:40px;padding:0 34px 0 38px}
