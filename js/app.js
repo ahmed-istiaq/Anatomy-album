@@ -17,19 +17,20 @@
   const row = (title, list, link) => (list.length ? `<section><div class="row between"><h2>${title}</h2>${link || ''}</div><div class="rail">${cards(list)}</div></section>` : '');
 
   function header(route) {
-    const links = [['#/', 'Home', 'home'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name, c.icon || 'scalpel']), ['#/library', 'Anatomy Library', 'layers'], ['#/manuals', 'Manuals', 'book'], ['#/saved', 'Saved', 'bookmark']];
+    const count = n => `${n} ${n === 1 ? 'video' : 'videos'}`;
+    const links = [['#/', 'Home', 'home', 'Start here'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name, c.icon || 'scalpel', count(published().filter(v => v.category_id === c.id).length)]), ['#/library', 'Anatomy Library', 'layers', count(published().length)], ['#/manuals', 'Manuals', 'book', 'Guides and PDFs'], ['#/saved', 'Saved', 'bookmark', `${saved().length} on this device`]];
     const el = document.getElementById('header');
     el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/" aria-label="Anatomy Vault by Ahmed Istiaq, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Vault</span></b></a>
-      <nav id="nav">${links.map(([h, n, ic], i) => `<a href="${esc(h)}" style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}"><i>${icon(ic)}</i><span>${esc(n)}</span></a>`).join('')}<a class="nav-admin" style="--n:${links.length}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin login'}</a></nav>
+      <nav id="nav">${links.map(([h, n, ic, sub], i) => `<a href="${esc(h)}" style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}"><i>${icon(ic)}</i><span class="t"><b>${esc(n)}</b><small>${esc(sub)}</small></span></a>`).join('')}<a class="nav-admin" style="--n:${links.length}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin login'}</a></nav>
       <div class="tools"><button class="quick" id="quick" aria-label="Quick search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
       <button class="round menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button></div></div>`;
     const menu = el.querySelector('.menu');
-    const setOpen = on => { el.classList.toggle('open', on); menu.setAttribute('aria-expanded', String(on)); };
+    const setOpen = on => { el.classList.toggle('open', on); document.documentElement.classList.toggle('menu-open', on); menu.setAttribute('aria-expanded', String(on)); };
     menu.onclick = () => setOpen(!el.classList.contains('open'));
     el.onclick = e => { if (e.target === el || e.target.closest('#nav a')) setOpen(false); };
     el.onkeydown = e => { if (e.key === 'Escape') { setOpen(false); menu.focus(); } };
-    el.classList.remove('open');
+    el.classList.remove('open'); document.documentElement.classList.remove('menu-open');
     el.querySelector('#quick').onclick = openSearch;
     el.querySelector('#theme').onclick = () => {
       const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
