@@ -356,3 +356,4 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 .flow-label{min-width:0;flex:0 1 260px;text-align:center;font-weight:600;font-size:.95rem}
 @media(max-width:900px){.field{grid-template-columns:1fr;padding:24px 18px}.flow-track{--w:150px}}
 @media(max-width:420px){.flow-track{--w:128px}}
+.field-copy h2 .vx{display:inline-block;margin:0 .1em .12em 0;padding:.02em .3em .08em;border-radius:.22em;background:#19d46b;color:#04210f;font-weight:800;letter-spacing:-.02em;transform:rotate(-2.5deg);box-shadow:0 10px 24px -10px rgba(25,212,107,.7)}

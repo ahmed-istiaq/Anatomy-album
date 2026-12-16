@@ -65,7 +65,7 @@
     const m = items[0], hs = m && (m.highlights || []);
     if (!m || !hs.length) return;
     host.hidden = false;
-    host.innerHTML = `<div class="field-copy"><h2>${esc(m.headline || m.title)}</h2><p>${esc(m.tagline || m.subtitle || '')}</p>
+    host.innerHTML = `<div class="field-copy"><h2>${m.brand ? `<span class="vx">${esc(m.brand)}</span> ` : ''}${esc(m.headline || m.title)}</h2><p>${esc(m.tagline || m.subtitle || '')}</p>
         <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} Open guide</a><a class="btn ghost" href="${esc(m.pdf)}" download>${icon('download')} PDF</a></div></div>
       <div class="flow" aria-label="Pages from ${esc(m.title)}"><div class="flow-track" tabindex="0">${hs.map(h => `<a class="flow-page" draggable="false" href="#/manual/${esc(m.id)}?page=${h.page}" data-label="${esc(h.label)}" aria-label="${esc(h.label)}, page ${h.page}">
           <img src="${esc(pageUrl(m, h.page))}" alt="" draggable="false" loading="lazy"></a>`).join('')}</div>
