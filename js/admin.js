@@ -4,7 +4,8 @@
   const ICONS = ['heart', 'scalpel', 'brain', 'bone'];
   let ctx;
 
-  const tabs = [['', 'Dashboard'], ['add', 'Add New Video'], ['videos', 'Manage Videos'], ['categories', 'Manage Categories'], ['analytics', 'Analytics'], ['settings', 'Settings']];
+  const tabs = [['', 'Dashboard', 'grid'], ['add', 'Add New Video', 'plus'], ['videos', 'Manage Videos', 'film'], ['categories', 'Manage Categories', 'layers'], ['analytics', 'Analytics', 'chart'], ['settings', 'Settings', 'gear']];
+  const head = (title, sub, actions = '') => `<header class="pagehead"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</header>`;
 
   async function run(action, message) {
     try { await action(); await ctx.reload(); if (message) toast(message); return true; }
@@ -22,9 +23,11 @@
     const [tab = '', id] = parts;
     const active = tab === 'edit' ? 'videos' : tab;
     root.innerHTML = `<div class="admin">
-      <aside class="side"><strong>Admin Portal</strong>
-        ${tabs.map(([k, n]) => `<a href="#/admin${k ? '/' + k : ''}" class="${k === active ? 'on' : ''}">${n}</a>`).join('')}
-        <button class="linklike" id="logout">${store.demo ? 'Exit admin' : 'Logout'}</button></aside>
+      <aside class="side">
+        <div class="side-brand"><span class="mark">${icon('scalpel')}</span><div><strong>Admin Portal</strong><small>Anatomy Vault</small></div></div>
+        <nav class="side-nav" aria-label="Admin">${tabs.map(([k, n, ic]) => `<a href="#/admin${k ? '/' + k : ''}" class="${k === active ? 'on' : ''}">${icon(ic)}<span>${n}</span></a>`).join('')}</nav>
+        <div class="side-foot"><span class="mode ${store.demo ? 'demo' : 'live'}">${store.demo ? 'Demo mode' : 'Live'}</span>
+          <button class="linklike" id="logout">${icon('logout')}<span>${store.demo ? 'Exit admin' : 'Logout'}</span></button></div></aside>
       <section class="panel">${store.demo ? '<p class="notice">Demo mode: there is no login, and changes stay in this browser only. Connect Supabase for a real site (see the README).</p>' : ''}<div id="panel"></div></section></div>`;
     root.querySelector('#logout').onclick = async () => { await store.signOut(); ctx.adminLoaded = false; await ctx.reload(); location.hash = '#/'; };
     const panel = root.querySelector('#panel');
@@ -32,7 +35,7 @@
   }
 
   function login(root) {
-    root.innerHTML = `<form class="box login"><h1>Admin Login</h1>
+    root.innerHTML = `<form class="box login"><span class="mark big">${icon('scalpel')}</span><h1>Admin Login</h1><p class="fine">Sign in to manage videos, categories and photo cards.</p>
       <label>Email<input name="email" type="email" required autocomplete="username"></label>
       <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
       <button class="btn">Sign in</button><p class="error" role="alert"></p></form>`;
@@ -45,16 +48,16 @@
     };
   }
 
-  const stat = (label, value) => `<div class="box stat"><span>${label}</span><b>${value}</b></div>`;
+  const stat = (label, value, ic, tone) => `<div class="box stat ${tone}"><i>${icon(ic)}</i><span>${label}</span><b>${value}</b></div>`;
   const totalViews = vs => vs.reduce((n, v) => n + Number(v.views || 0), 0);
 
   function dashboard(el) {
     const { videos, categories } = ctx.data();
     const recent = [...videos].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
-    el.innerHTML = `<h1>Dashboard</h1><div class="stats">
-      ${stat('Total videos', videos.length)}${stat('Total views', totalViews(videos))}
-      ${stat('Featured', videos.filter(v => v.is_featured).length)}${stat('Categories', categories.length)}</div>
-      <div class="box"><h2>Recently added</h2>${recent.map(v => `<a class="line" href="#/admin/edit/${encodeURIComponent(v.id)}"><span>${esc(v.title)}</span><span>${esc(v.region)}</span></a>`).join('') || '<p>No videos yet.</p>'}</div>`;
+    el.innerHTML = `${head('Dashboard', 'A quick look at your library.', `<a class="btn" href="#/admin/add">${icon('plus')} Add video</a>`)}<div class="stats">
+      ${stat('Total videos', videos.length, 'film', 't-cyan')}${stat('Total views', totalViews(videos), 'eye', 't-teal')}
+      ${stat('Featured', videos.filter(v => v.is_featured).length, 'star', 't-amber')}${stat('Categories', categories.length, 'layers', 't-rose')}</div>
+      <div class="box"><div class="box-head"><h2>Recently added</h2><a href="#/admin/videos">View all</a></div>${recent.map(v => `<a class="rec" href="#/admin/edit/${encodeURIComponent(v.id)}"><span class="th">${thumb(v)}</span><span class="rt"><b>${esc(v.title)}</b><small>${esc(v.region)} · ${Number(v.views || 0)} views</small></span><span class="chip ${v.is_published ? 'ok' : 'draft'}">${v.is_published ? 'Published' : 'Draft'}</span></a>`).join('') || '<p>No videos yet.</p>'}</div>`;
   }
 
   function analytics(el) {
@@ -63,7 +66,7 @@
       const max = Math.max(1, ...rows.map(r => r[1]));
       return `<div class="box"><h2>${title}</h2>${rows.map(([n, c]) => `<div class="hbar"><span>${esc(n)}</span><i><b style="width:${c / max * 100}%"></b></i><em>${c}</em></div>`).join('') || '<p>No data yet.</p>'}</div>`;
     };
-    el.innerHTML = `<h1>Analytics</h1>
+    el.innerHTML = `${head('Analytics', 'What students watch the most.')}
       ${bars('Most watched', [...videos].sort((a, b) => b.views - a.views).slice(0, 8).map(v => [v.title, Number(v.views)]))}
       ${bars('Views by category', categories.map(c => [c.name, totalViews(videos.filter(v => v.category_id === c.id))]))}
       ${bars('Videos by region', REGIONS.map(r => [r, videos.filter(v => v.region === r).length]))}`;
@@ -87,8 +90,9 @@
     if (!categories.length) { el.innerHTML = '<p>Create a category first. <a href="#/admin/categories">Manage Categories</a></p>'; return; }
     const d = v || { title: '', youtube_id: '', category_id: categories[0].id, region: REGIONS[0], subcategory: '', duration_seconds: 0, display_order: videos.length + 1, description: '', structures: [], clinical_note: '', is_featured: false, is_published: true, thumbnail_url: null };
     const opts = (list, sel) => list.map(([val, name]) => `<option value="${esc(val)}" ${val === sel ? 'selected' : ''}>${esc(name)}</option>`).join('');
-    el.innerHTML = `<h1>${v ? 'Edit Video' : 'Add New Video'}</h1><div class="two">
-    <form class="box grid2">
+    el.innerHTML = `${head(v ? 'Edit Video' : 'Add New Video', v ? 'Change the details, then save.' : 'Paste a YouTube link and fill in the details.')}<div class="two">
+    <form class="box grid2 vform">
+      <h3 class="sect wide"><i>${icon('film')}</i>Video</h3>
       <label class="wide">Video title<input name="title" required maxlength="200" value="${esc(d.title)}"></label>
       <label class="wide">YouTube URL or video ID<input name="url" value="${d.youtube_id ? 'https://youtu.be/' + esc(d.youtube_id) : ''}" placeholder="https://youtu.be/..."></label>
       <label>Main category<select name="category_id">${opts(categories.map(c => [c.id, c.name]), d.category_id)}</select></label>
@@ -96,19 +100,22 @@
       <label>Subcategory<input name="subcategory" maxlength="100" value="${esc(d.subcategory)}"></label>
       <label>Duration (mm:ss)<input name="duration" value="${d.duration_seconds ? time(d.duration_seconds) : ''}" placeholder="e.g. 12:34"></label>
       <label>Display order<input name="display_order" type="number" step="1" value="${Number(d.display_order)}"></label>
-      <label>Custom thumbnail<input name="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <h3 class="sect wide"><i>${icon('book')}</i>Content</h3>
+      <label class="wide">Custom thumbnail<input name="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <label class="wide">Description<textarea name="description" rows="3" maxlength="4000">${esc(d.description)}</textarea></label>
       <label class="wide">Anatomical structures (separate with commas)<input name="structures" value="${esc((d.structures || []).join(', '))}"></label>
       <label class="wide">Clinical correlation<textarea name="clinical_note" rows="2" maxlength="2000">${esc(d.clinical_note)}</textarea></label>
-      <fieldset class="wide cards-ed"><legend>Photo cards</legend>
+      <h3 class="sect wide"><i>${icon('layers')}</i>Photo cards</h3>
+      <fieldset class="wide cards-ed"><legend class="sr">Photo cards</legend>
         <p class="fine">Photo cards show under the video player. Each card is a picture with its description underneath, and students can tap it to flip. Add as many as you like. Pictures are resized automatically.</p>
         <div id="card-rows"></div><div class="row"><label class="btn ghost" for="add-pics">${icon('plus')} Add pictures<input id="add-pics" type="file" multiple accept="image/jpeg,image/png,image/webp" hidden></label><button type="button" class="btn ghost" id="add-card">${icon('plus')} Add card without picture</button></div></fieldset>
+      <h3 class="sect wide"><i>${icon('eye')}</i>Publishing</h3>
       <label class="check"><input type="checkbox" name="is_featured" ${d.is_featured ? 'checked' : ''}> Featured</label>
       <label class="check"><input type="checkbox" name="is_published" ${d.is_published ? 'checked' : ''}> Published</label>
       ${d.thumbnail_url ? '<label class="check wide"><input type="checkbox" name="clear_thumb"> Remove custom thumbnail and use the YouTube one</label>' : ''}
-      <div class="wide row"><button class="btn">Save video</button><a class="btn ghost" href="#/admin/videos">Cancel</a></div>
+      <div class="wide row savebar"><button class="btn">Save video</button><a class="btn ghost" href="#/admin/videos">Cancel</a></div>
     </form>
-    <div class="box"><h2>Live preview</h2><div id="preview"></div></div></div>`;
+    <div class="box preview-box"><h2>Live preview</h2><div id="preview"></div></div></div>`;
     const f = el.querySelector('form'), preview = el.querySelector('#preview'), field = f.elements;
     let shown, player, durationTyped = false;
     // Flashcard editor: rows hold the saved picture URL or a newly chosen file.
@@ -218,20 +225,22 @@
   }
 
   function manage(el) {
-    el.innerHTML = `<div class="row between"><h1>Manage Videos</h1><input id="q" type="search" placeholder="Search videos" aria-label="Search videos"></div><div class="box scroll" id="table"></div>`;
+    el.innerHTML = `${head('Manage Videos', 'Reorder, publish, feature or edit.', `<a class="btn" href="#/admin/add">${icon('plus')} Add video</a>`)}<div class="toolbar"><label class="search">${icon('search')}<input id="q" type="search" placeholder="Search videos" aria-label="Search videos"></label><span class="count" id="count"></span></div><div class="box scroll table-card" id="table"></div>`;
     const q = el.querySelector('#q'), box = el.querySelector('#table');
     const sorted = () => [...ctx.data().videos].sort((a, b) => a.display_order - b.display_order || a.created_at.localeCompare(b.created_at));
     const draw = () => {
       const { categories } = ctx.data();
       const term = q.value.trim().toLowerCase();
+      const countEl = el.querySelector('#count');
       const list = sorted().filter(v => `${v.title} ${v.region}`.toLowerCase().includes(term));
+      countEl.textContent = `${list.length} video${list.length === 1 ? '' : 's'}`;
       box.innerHTML = list.length ? `<table><thead><tr><th>Order</th><th>Video</th><th>Category</th><th>Region</th><th>Duration</th><th>Status</th><th>Actions</th></tr></thead><tbody>
         ${list.map(v => `<tr data-id="${esc(v.id)}">
-          <td><button data-act="up" aria-label="Move up" ${term ? 'disabled' : ''}>${icon('up')}</button><button data-act="down" aria-label="Move down" ${term ? 'disabled' : ''}>${icon('down')}</button></td>
-          <td>${esc(v.title)}${v.youtube_id ? '' : ' <small class="warn">no video link</small>'}</td>
-          <td>${esc(categories.find(c => c.id === v.category_id)?.name)}</td><td>${esc(v.region)}</td><td>${time(v.duration_seconds)}</td>
-          <td><button data-act="publish" class="pill">${v.is_published ? 'Published' : 'Draft'}</button></td>
-          <td class="nowrap"><button data-act="feature" aria-label="Toggle featured" aria-pressed="${v.is_featured}" class="${v.is_featured ? 'on' : ''}">${icon('star', v.is_featured)}</button>
+          <td data-l="Order" class="ord"><button data-act="up" aria-label="Move up" ${term ? 'disabled' : ''}>${icon('up')}</button><button data-act="down" aria-label="Move down" ${term ? 'disabled' : ''}>${icon('down')}</button></td>
+          <td data-l="Video" class="vtd"><div class="vcell"><span class="th">${thumb(v)}</span><span class="rt"><b>${esc(v.title)}</b>${v.youtube_id ? '' : ' <small class="warn">no video link</small>'}</span></div></td>
+          <td data-l="Category">${esc(categories.find(c => c.id === v.category_id)?.name)}</td><td data-l="Region">${esc(v.region)}</td><td data-l="Duration">${time(v.duration_seconds)}</td>
+          <td data-l="Status"><button data-act="publish" class="pill chip ${v.is_published ? 'ok' : 'draft'}">${v.is_published ? 'Published' : 'Draft'}</button></td>
+          <td class="nowrap acts"><button data-act="feature" aria-label="Toggle featured" aria-pressed="${v.is_featured}" class="${v.is_featured ? 'on' : ''}">${icon('star', v.is_featured)}</button>
             <a href="#/admin/edit/${encodeURIComponent(v.id)}" aria-label="Edit">${icon('edit')}</a><button data-act="delete" aria-label="Delete">${icon('trash')}</button></td></tr>`).join('')}
         </tbody></table>` : '<p>No videos found.</p>';
     };
@@ -262,9 +271,9 @@
   function categories(el, editing) {
     const { categories: cats, videos } = ctx.data();
     const c = cats.find(x => x.id === editing);
-    el.innerHTML = `<h1>Manage Categories</h1><div class="two"><div class="box">${cats.map(x => `<div class="line" style="--accent:${color(x.accent)}" data-id="${esc(x.id)}">
-        <span><i class="dot">${icon(x.icon)}</i> ${esc(x.name)} <small>${videos.filter(v => v.category_id === x.id).length} videos</small></span>
-        <span><a href="#/admin/categories/${encodeURIComponent(x.id)}" aria-label="Edit">${icon('edit')}</a><button data-del aria-label="Delete">${icon('trash')}</button></span></div>`).join('') || '<p>No categories yet.</p>'}</div>
+    el.innerHTML = `${head('Manage Categories', 'Group videos into sections students can browse.')}<div class="two"><div class="box">${cats.map(x => `<div class="line" style="--accent:${color(x.accent)}" data-id="${esc(x.id)}">
+        <span class="cat"><i class="dot">${icon(x.icon)}</i><span class="rt"><b>${esc(x.name)}</b><small>${videos.filter(v => v.category_id === x.id).length} videos</small></span></span>
+        <span class="acts"><a href="#/admin/categories/${encodeURIComponent(x.id)}" aria-label="Edit">${icon('edit')}</a><button data-del aria-label="Delete">${icon('trash')}</button></span></div>`).join('') || '<p>No categories yet.</p>'}</div>
       <form class="box grid2"><h2 class="wide">${c ? 'Edit category' : 'New category'}</h2>
         <label class="wide">Name<input name="title" required maxlength="80" value="${esc(c?.name)}"></label>
         <label class="wide">Description<textarea name="description" rows="3" maxlength="500">${esc(c?.description)}</textarea></label>
@@ -288,7 +297,7 @@
 
   function settings(el) {
     const { store } = ctx;
-    el.innerHTML = `<h1>Settings</h1>${store.demo ? `<div class="box"><p>Resetting removes the videos and categories you added in demo mode.</p><button class="btn ghost" id="reset">Reset demo data</button></div>`
+    el.innerHTML = `${head('Settings', 'Account and demo options.')}${store.demo ? `<div class="box"><p>Resetting removes the videos and categories you added in demo mode.</p><button class="btn ghost" id="reset">Reset demo data</button></div>`
       : `<form class="box login"><h2>Change password</h2><label>New password<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><button class="btn">Update</button></form>`}`;
     if (store.demo) el.querySelector('#reset').onclick = () => { if (confirm('Reset demo data?')) { local.set('av_demo_db', null); location.reload(); } };
     else el.querySelector('form').onsubmit = async e => { e.preventDefault(); const f = e.target; if (await run(() => store.changePassword(f.elements.password.value), 'Password updated.')) f.reset(); };
