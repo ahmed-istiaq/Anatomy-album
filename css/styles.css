@@ -397,11 +397,11 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 @media(max-width:640px){
   html.menu-open{overflow:hidden}
   header::before{display:none}
-  header.open .wrap{backdrop-filter:none;-webkit-backdrop-filter:none}
+  header .wrap{backdrop-filter:none;-webkit-backdrop-filter:none;background:color-mix(in srgb,var(--surface) 94%,transparent)}
   .bar-top>:not(#nav){position:relative;z-index:3}
   #nav{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;gap:0;margin:0;padding:104px 26px calc(28px + env(safe-area-inset-bottom));border:0;border-radius:0;overflow-y:auto;overscroll-behavior:contain;
     background:radial-gradient(90% 55% at 100% 0%,color-mix(in srgb,var(--cyan) 20%,transparent),transparent 65%),radial-gradient(80% 50% at 0% 100%,color-mix(in srgb,var(--teal) 14%,transparent),transparent 70%),color-mix(in srgb,var(--bg) 96%,#000);
-    box-shadow:none;transform:none;opacity:1;visibility:hidden;clip-path:circle(0 at calc(100% - 46px) 46px);transition:clip-path .75s cubic-bezier(.7,0,.2,1),visibility 0s .75s}
+    box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transform:translateZ(0);will-change:clip-path;opacity:1;visibility:hidden;clip-path:circle(0 at calc(100% - 46px) 46px);transition:clip-path .75s cubic-bezier(.7,0,.2,1),visibility 0s .75s}
   header.open #nav{visibility:visible;clip-path:circle(160% at calc(100% - 46px) 46px);transition:clip-path .8s cubic-bezier(.7,0,.2,1)}
   #nav::after{content:'';position:fixed;right:-34px;bottom:90px;width:78vw;aspect-ratio:782/523;background:var(--text);opacity:.05;-webkit-mask:url(../img/logo.png) center/contain no-repeat;mask:url(../img/logo.png) center/contain no-repeat;pointer-events:none;transform:rotate(-8deg)}
   #nav a{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:17px 0 15px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;overflow:hidden;
