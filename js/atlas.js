@@ -66,8 +66,8 @@
         </svg></div>
         <div class="three"></div>
         <button class="pill load" id="load3d">Load 3D body (8 MB)</button>
-        <button class="pill grab" id="grab" type="button" aria-pressed="false" hidden>Rotate model</button>
-        <span class="grab-hint" hidden>Drag to rotate, pinch to zoom</span>
+        <button class="pill grab nudge" id="grab" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/><ellipse cx="12" cy="12" rx="3" ry="8" opacity=".6"/></svg><span>Tap to spin 3D body</span></button>
+        <div class="coach" hidden aria-hidden="true"><div class="swipe"><b>&larr;</b><span class="track"><i></i></span><b>&rarr;</b></div><p></p></div>
       </div>
       <div class="viewbar" hidden>
         <span class="seg" role="group" aria-label="Body"><button data-sex="male" aria-pressed="${sex === 'male'}">Male</button><button data-sex="female" aria-pressed="${sex === 'female'}">Female</button></span>
@@ -142,10 +142,19 @@
         atlas.classList.add('is3d');
         // Phones start in scroll mode so the page never gets stuck on the model.
         v.setGrab(false);
-        const gb = q('#grab'), hint = q('.grab-hint'), stage = q('.stage');
-        const setMode = on => { v.setGrab(on); gb.setAttribute('aria-pressed', String(on)); gb.textContent = on ? 'Done' : 'Rotate model'; hint.hidden = !on; stage.classList.toggle('grabbing', on); };
+        const gb = q('#grab'), coach = q('.coach'), stage = q('.stage'); let ct;
+        const say = (msg, ms) => { clearTimeout(ct); coach.querySelector('p').textContent = msg; coach.hidden = !msg; if (msg) ct = setTimeout(() => { coach.hidden = true; }, ms); };
+        const setMode = on => {
+          v.setGrab(on); gb.setAttribute('aria-pressed', String(on)); stage.classList.toggle('grabbing', on);
+          gb.querySelector('span').textContent = on ? 'Done, scroll page again' : 'Tap to spin 3D body';
+          if (on) { gb.classList.remove('nudge'); say('Swipe sideways to spin. Pinch with two fingers to zoom.', 4500); } else say('');
+        };
         setMode(false);
         gb.hidden = false;
+        if (matchMedia('(max-width: 640px)').matches && 'IntersectionObserver' in window) {
+          const io = new IntersectionObserver(es => { if (es[0].isIntersecting && gb.getAttribute('aria-pressed') !== 'true') { say('Want to turn the body? Tap the button below first.', 5000); io.disconnect(); } }, { threshold: 0.6 });
+          io.observe(stage);
+        }
         gb.onclick = () => setMode(gb.getAttribute('aria-pressed') !== 'true');
         q('.viewbar').hidden = false;
         button.hidden = true;

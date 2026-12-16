@@ -188,7 +188,7 @@ Password bodlan (kompokkhe 8 okkhor). Kaj sheshe, bishesh kore onner computer-e,
 Student-der login lage na. Saved ar watch history shudhu tar nijer device-e thake.
 
 **3D body atlas:** Home-e body ta drag kore ghoran. Kono structure-e click korle tar naam, milti video ar region-er link ashe.
-**Phone-e:** Default-e body-r upor angul diye scroll korle page-i scroll hoy (3D model atke jay na). Ghorate chaile body-r niche-dane "Rotate model" button chapun, tarpor ek angul diye ghorano ar dui angul diye pinch zoom kora jay. Kaj shesh hole "Done" chaple abar scroll mode. Tablet/desktop-e button lage na.
+**Phone-e:** Default-e body-r upor angul diye scroll korle page-i scroll hoy (3D model atke jay na). Ghorate chaile body-r niche-e boro cyan "Tap to spin 3D body" button chapun, tarpor ek angul diye ghorano ar dui angul diye pinch zoom kora jay. Kaj shesh hole "Done" chaple abar scroll mode. Tablet/desktop-e button lage na.
 
 - **Layer:** Skeleton, Muscles, Organs, Vessels, Nerves.
 - **Male / Female**, rotate, zoom, Reset, ar "Find a structure" list.
