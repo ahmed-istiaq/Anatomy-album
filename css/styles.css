@@ -765,3 +765,26 @@ button.chip{cursor:pointer}
   .tools a.pill:hover{background:var(--cyan);color:var(--on-cyan,#04222a);transform:translateY(-1px);box-shadow:0 10px 24px -8px color-mix(in srgb,var(--cyan) 70%,transparent)}
 }
 @media(min-width:1121px) and (max-width:1279px){#nav a{padding:8px 9px;font-size:12.5px}.tools .quick span{display:none}.tools .quick{width:42px;padding:0;justify-content:center}.tools a.pill{padding:0 14px}}
+
+/* ===== desktop nav v2: floating text links with a gliding glass highlight ===== */
+.nav-ind{display:none}
+@media(min-width:1121px){
+  header .wrap{position:relative}
+  #nav{position:relative;z-index:1;padding:0;border:0;background:none;box-shadow:none;gap:0}
+  #nav a,#nav a.on,#nav a:hover{background:none;box-shadow:none;transform:none}
+  #nav a{padding:10px 17px;font:500 13.5px var(--body);color:var(--muted);transition:color .25s}
+  #nav a:hover,#nav a.on{color:var(--text)}
+  #nav a.on{font-weight:600}
+  #nav a.on::before{content:'';display:inline-block;flex:none;width:6px;height:6px;margin-right:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 3px color-mix(in srgb,var(--cyan) 22%,transparent),0 0 12px var(--cyan)}
+  .nav-ind{display:block;position:absolute;left:0;top:0;z-index:0;opacity:0;border-radius:99px;pointer-events:none;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--text) 11%,transparent),color-mix(in srgb,var(--text) 5%,transparent));
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 14%,transparent),0 10px 26px -12px rgba(0,0,0,.65);
+    transition:transform .55s var(--spring),width .55s var(--spring),height .3s,opacity .3s}
+  .tools .quick{background:none;border-color:color-mix(in srgb,var(--text) 16%,transparent)}
+  .tools .round:not(.menu){border-color:transparent;background:none}.tools .round:not(.menu):hover{background:color-mix(in srgb,var(--text) 9%,transparent);border-color:transparent}
+  .tools a.pill{border-color:var(--text);background:var(--text);color:var(--bg)}
+  .tools a.pill:hover{background:var(--cyan);border-color:var(--cyan);color:var(--on-cyan,#04222a)}
+}
+@media(min-width:1121px) and (max-width:1440px){#nav a{padding:10px 13px;font-size:13px}}
+@media(min-width:1121px) and (max-width:1279px){#nav a{padding:10px 9px;font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.nav-ind{transition:none}}

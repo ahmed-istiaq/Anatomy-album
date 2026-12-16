@@ -31,6 +31,23 @@
     el.onclick = e => { if (e.target === el || e.target.closest('#nav a')) setOpen(false); };
     el.onkeydown = e => { if (e.key === 'Escape') { setOpen(false); menu.focus(); } };
     el.classList.remove('open'); document.documentElement.classList.remove('menu-open');
+    // Desktop: a glass highlight that glides to the hovered link and rests on the current page.
+    const wrap = el.querySelector('.wrap'), nav = el.querySelector('#nav'), ind = document.createElement('span');
+    ind.className = 'nav-ind'; ind.setAttribute('aria-hidden', 'true'); wrap.append(ind);
+    const place = a => {
+      if (!a || innerWidth < 1121) { ind.style.opacity = '0'; return; }
+      const w = wrap.getBoundingClientRect(), r = a.getBoundingClientRect();
+      ind.style.cssText = `opacity:1;width:${r.width}px;height:${r.height}px;transform:translate(${r.left - w.left}px,${r.top - w.top}px)`;
+    };
+    const rest = () => place(nav.querySelector('a.on'));
+    nav.addEventListener('pointerover', e => { const l = e.target.closest('a'); if (l && !l.classList.contains('nav-admin')) place(l); });
+    nav.addEventListener('pointerleave', rest);
+    nav.addEventListener('focusin', e => { const l = e.target.closest('a'); if (l) place(l); });
+    nav.addEventListener('focusout', rest);
+    window._navRest = rest;
+    if (!window._navRestBound) { window._navRestBound = true; addEventListener('resize', () => window._navRest && window._navRest()); }
+    ind.style.transition = 'none'; requestAnimationFrame(() => { rest(); requestAnimationFrame(() => { ind.style.transition = ''; }); });
+    document.fonts && document.fonts.ready.then(rest);
     el.querySelector('#quick').onclick = openSearch;
     el.querySelector('#theme').onclick = () => {
       const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
