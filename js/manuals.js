@@ -27,11 +27,11 @@
       }).join('')}</div>`;
   }
 
-  async function read(app, id) {
+  async function read(app, id, start) {
     const items = await load(), m = items.find(x => x.id === id);
     if (!m) { app.innerHTML = '<p class="empty">Manual not found. <a href="#/manuals">See all manuals</a></p>'; return () => {}; }
     document.title = m.title + ' · Anatomy Vault';
-    let current = Math.min(lastPage(m.id), m.pages);
+    let current = Math.min(start > 0 ? start : lastPage(m.id), m.pages);
     const nums = Array.from({ length: m.pages }, (_, i) => i + 1);
     app.innerHTML = `<div class="man-bar"><a class="round" href="#/manuals" aria-label="Back to manuals">${icon('back')}</a>
         <div class="man-title"><b>${esc(m.title)}</b><small id="man-at">Page ${current} of ${m.pages}</small></div>
@@ -58,5 +58,25 @@
     return () => { io.disconnect(); document.removeEventListener('keydown', key); };
   }
 
-  window.AV.manuals = { list, read };
+  // Homepage feature: a fan of real pages. Tap a page to open the guide at that page.
+  async function feature(host) {
+    let items;
+    try { items = await load(); } catch { return; }
+    const m = items[0];
+    if (!m || !(m.highlights || []).length) return;
+    const hs = m.highlights.slice(0, 5), mid = (hs.length - 1) / 2;
+    host.hidden = false;
+    host.innerHTML = `<div class="field-copy"><h2>${esc(m.headline || m.title)}</h2><p>${esc(m.description)}</p>
+        <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} Open the guide</a><a class="btn ghost" href="${esc(m.pdf)}" download>${icon('download')} PDF</a></div>
+        <small>${esc(m.title)}, ${m.pages} pages. ${esc(m.credit || '')}</small></div>
+      <div class="fan" aria-label="Pages from ${esc(m.title)}">${hs.map((h, i) => `<a class="fan-page" style="--i:${(i - mid).toFixed(2)};--z:${i}" href="#/manual/${esc(m.id)}?page=${h.page}" aria-label="${esc(h.label)}, page ${h.page}">
+        <img src="${esc(pageUrl(m, h.page))}" alt="" loading="lazy" draggable="false"><span>${esc(h.label)}</span></a>`).join('')}</div>`;
+    const fan = host.querySelector('.fan');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { fan.classList.add('open'); io.disconnect(); } }, { threshold: .35 });
+      io.observe(fan);
+    } else fan.classList.add('open');
+  }
+
+  window.AV.manuals = { list, read, feature };
 })();

@@ -66,6 +66,7 @@
         const { total: n, studied: k } = stats[r];
         return `<a href="#/library?region=${encodeURIComponent(r)}" data-hot-card="${r}"><span class="ring" style="--p:${n ? Math.round(k / n * 100) : 0}"><b>${k}/${n}</b></span><span>${r}</span></a>`;
       }).join('')}</div></section>
+      <section class="field" id="home-manual" hidden></section>
       ${list.length ? '' : '<p class="empty">No videos have been published yet.</p>'}
       ${hero ? `<section class="spotlight" style="--accent:${color(catOf(hero)?.accent)}"><a class="thumb" href="#/video/${encodeURIComponent(hero.id)}" aria-label="Play ${esc(hero.title)}">${thumb(hero)}<span class="orb">${icon('play', true)}</span></a>
         <div><span class="badge">${esc(catOf(hero)?.name)}</span><h2>${esc(hero.title)}</h2><p>${esc(hero.description)}</p><p>${esc(hero.region)}${hero.duration_seconds ? ', ' + time(hero.duration_seconds) : ''}</p></div></section>` : ''}
@@ -76,6 +77,7 @@
       ${row('Recently added', [...list].sort(byRecent).slice(0, 10), '<a href="#/library">View all</a>')}
       ${row('Recently watched', watched)}
       ${REGIONS.map(r => row(r, list.filter(v => v.region === r).sort(byOrder), `<a href="#/library?region=${encodeURIComponent(r)}">View all</a>`)).join('')}`;
+    window.AV.manuals.feature(app.querySelector('#home-manual'));
     atlas.bind(app, stats, list);
     const random = app.querySelector('#random');
     if (random) random.onclick = () => {
@@ -369,7 +371,7 @@
       else if (view === 'category' && data.categories.some(c => c.slug === arg)) browse(view, params, data.categories.find(c => c.slug === arg));
       else if (view === 'video' && data.videos.some(v => v.id === arg)) { const v = data.videos.find(x => x.id === arg); document.title = v.title + ' · Anatomy Vault'; watch(v); }
       else if (view === 'manuals') { document.title = 'Manuals · Anatomy Vault'; await window.AV.manuals.list(app); }
-      else if (view === 'manual') { const off = await window.AV.manuals.read(app, arg); if (off) cleanup.push(off); }
+      else if (view === 'manual') { const off = await window.AV.manuals.read(app, arg, +params.get('page')); if (off) cleanup.push(off); }
       else if (view === 'saved') app.innerHTML = `<h1>Saved videos</h1><p class="hint">This list is kept on this device only.</p>${grid(published().filter(v => saved().includes(v.id)), 'Nothing saved yet. Open a video and choose Save for later.')}`;
       else if (view === 'admin') await window.AV.admin.render(app, parts.slice(1), context);
       else app.innerHTML = '<p class="empty">Page not found. <a href="#/">Go to home</a></p>';

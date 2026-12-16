@@ -337,3 +337,29 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 .man-page img{display:block;width:100%;height:100%;object-fit:contain}
 .man-tip{text-align:center;margin-top:18px}
 @media(max-width:640px){.man-card{grid-template-columns:96px 1fr;gap:14px;padding:14px}.man-body h2{font-size:1.1rem}.man-body p{display:none}.man-bar{top:70px;gap:8px;padding:8px 10px}.man-dl span{display:none}.man-page{border-radius:10px;scroll-margin-top:130px}}
+
+/* ---------- homepage field guide fan ---------- */
+.field{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center;padding:34px 38px;border-radius:32px;border:1px solid var(--line);overflow:hidden;
+  background:radial-gradient(120% 90% at 85% 10%,color-mix(in srgb,var(--teal) 16%,transparent),transparent 60%),linear-gradient(160deg,var(--surface),color-mix(in srgb,var(--bg) 92%,#000))}
+.field[hidden]{display:none}
+.field::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 22px,rgba(255,255,255,.025) 22px 23px);pointer-events:none}
+.field-copy{position:relative;display:grid;gap:14px;align-content:center;max-width:460px}
+.field-copy h2{margin:0;font:700 clamp(1.7rem,3.4vw,2.7rem)/1.08 var(--display);letter-spacing:-.025em}
+.field-copy p{margin:0;color:var(--muted);line-height:1.6}.field-copy .row{display:flex;flex-wrap:wrap;gap:10px}.field-copy small{color:var(--muted);line-height:1.5}
+.fan{--w:176px;--dx:58px;--rot:8.5deg;--spread:0;position:relative;height:min(380px,56vw);min-height:300px;display:flex;align-items:center;justify-content:center;perspective:1200px}
+.fan.open{--spread:1;transition:--spread .9s}
+.fan-page{position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:1157/1638;margin:calc(var(--w) * -.72) 0 0 calc(var(--w) / -2);border-radius:12px;overflow:hidden;background:#050d14;border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 22px 40px -18px rgba(0,0,0,.8);z-index:var(--z);transform-origin:50% 120%;
+  transform:translateX(calc(var(--i) * var(--dx) * var(--spread))) rotate(calc(var(--i) * var(--rot) * var(--spread)));
+  transition:transform .9s var(--spring),box-shadow .35s,z-index 0s .15s;transition-delay:calc(var(--z) * 60px / 1000 * 1s),0s,0s}
+.fan:not(.open) .fan-page{transition-delay:0s}
+.fan-page img{width:100%;height:100%;object-fit:cover;display:block}
+.fan-page span{position:absolute;left:8px;right:8px;bottom:8px;padding:5px 10px;border-radius:99px;background:rgba(7,18,28,.82);backdrop-filter:blur(8px);color:#fff;font-size:12px;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .3s var(--spring)}
+.fan.open:hover{--dx:70px;--rot:10deg}
+.fan-page:hover,.fan-page:focus-visible{z-index:20;transition-delay:0s;box-shadow:0 30px 50px -16px rgba(0,0,0,.9),0 0 0 2px var(--cyan);
+  transform:translateX(calc(var(--i) * var(--dx) * var(--spread))) translateY(-22px) rotate(calc(var(--i) * var(--rot) * var(--spread) * .4)) scale(1.07)}
+.fan-page:hover span,.fan-page:focus-visible span{opacity:1;transform:none}
+@property --spread{syntax:'<number>';inherits:true;initial-value:0}
+@media(max-width:900px){.field{grid-template-columns:1fr;padding:26px 22px}.fan{--w:132px;--dx:44px;height:300px;min-height:260px}.field-copy{max-width:none}}
+@media(max-width:420px){.fan{--w:112px;--dx:36px;--rot:8deg;height:260px}.fan-page span{font-size:11px;left:5px;right:5px;padding:4px 6px}}
+@media(prefers-reduced-motion:reduce){.fan .fan-page{transition:none}.fan{--spread:1}}
