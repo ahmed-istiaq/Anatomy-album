@@ -95,7 +95,7 @@ export async function createViewer() {
     const box = new THREE.Box3().setFromObject(body.root);
     const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const distance = Math.max(size.y / 2 / half, size.x / 2 / (half * camera.aspect)) * 1.08;
+    const distance = Math.max(size.y / 2 / half, size.x / 2 / (half * camera.aspect)) * (window.matchMedia("(max-width: 640px)").matches ? 1.3 : 1.08);
     controls.target.copy(centre);
     camera.position.set(centre.x, centre.y, centre.z + distance);
     controls.update();

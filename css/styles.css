@@ -739,3 +739,6 @@ button.chip{cursor:pointer}
 @media(max-width:720px){.admin td.vtd{grid-column:1/-1;grid-row:1;min-width:0}.admin .vcell{grid-column:auto;grid-row:auto}.vcell .th{width:96px}}
 @media(min-width:1001px){.acts button,.acts a{width:32px;height:32px}.vcell .th{width:60px}.admin td.vtd{min-width:180px}.admin td[data-l=Category]{min-width:0}.admin th,.admin td{padding-left:6px;padding-right:6px}}
 .admin .table-card{padding:8px 8px 12px}
+/* taller 3D box on phones so the whole body fits; wider 3D column on tablets */
+@media(max-width:640px){.stage:not(.full){height:min(640px,calc(100svh - 120px));min-height:540px}}
+@media(min-width:641px) and (max-width:1000px){.hero{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:20px}.hero h1{font-size:clamp(2rem,5.4vw,3rem)}}
