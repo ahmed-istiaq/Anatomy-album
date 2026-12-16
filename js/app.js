@@ -24,7 +24,7 @@
       <nav id="nav">${links.map(([h, n, ic, sub], i) => `<a href="${esc(h)}" style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}"><i>${icon(ic)}</i><span class="t"><b>${esc(n)}</b><small>${esc(sub)}</small></span></a>`).join('')}<a class="nav-admin" style="--n:${links.length}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin login'}</a></nav>
       <div class="tools"><button class="quick" id="quick" aria-label="Quick search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
-      <button class="round menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button></div></div>`;
+      <button class="round menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><svg class="menu-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>`;
     const menu = el.querySelector('.menu');
     const setOpen = on => { el.classList.toggle('open', on); document.documentElement.classList.toggle('menu-open', on); menu.setAttribute('aria-expanded', String(on)); };
     menu.onclick = () => setOpen(!el.classList.contains('open'));

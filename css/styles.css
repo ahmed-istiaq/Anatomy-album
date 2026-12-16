@@ -560,3 +560,9 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 }
 
 .coach .lesson[hidden]{display:none}
+
+/* menu button: always show a clear X while the menu is open */
+.menu .menu-x{display:none;width:18px;height:18px;flex:none}
+.menu[aria-expanded=true] .burger{display:none}
+.menu[aria-expanded=true] .menu-x{display:block;animation:xIn .35s var(--spring)}
+@keyframes xIn{from{transform:rotate(-90deg) scale(.5);opacity:0}to{transform:none;opacity:1}}
