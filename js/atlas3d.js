@@ -28,12 +28,18 @@ export async function createViewer() {
   controls.minPolarAngle = Math.PI * 0.2;
   controls.maxPolarAngle = Math.PI * 0.7;
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
-  // Phones: the body fills the width, so a vertical swipe must still scroll the page. Sideways drag rotates, two fingers pinch-zoom.
-  // Larger screens keep full drag-to-rotate in every direction.
+  // Phones: the body fills the width, so by default the page scrolls normally when you touch it.
+  // The "Rotate model" button switches the body to grab mode: one finger rotates, two fingers pinch-zoom.
+  // Larger screens are always in grab mode.
   const phone = window.matchMedia('(max-width: 640px)');
-  const setTouch = () => { canvas.style.touchAction = phone.matches ? 'pan-y' : 'none'; };
-  setTouch();
-  if (phone.addEventListener) phone.addEventListener('change', setTouch);
+  let grab = false;
+  const applyGrab = () => {
+    const on = !phone.matches || grab;
+    controls.enabled = on;
+    canvas.style.touchAction = on ? 'none' : 'pan-x pan-y';
+  };
+  applyGrab();
+  if (phone.addEventListener) phone.addEventListener('change', applyGrab);
   canvas.setAttribute('aria-label', '3D body. Drag to rotate, click a structure to see its videos.');
 
   let queued = false;
@@ -138,6 +144,7 @@ export async function createViewer() {
   let observer;
   return {
     info,
+    setGrab(on) { grab = !!on; applyGrab(); },
     attach(host, handlers) {
       ({ onHover, onSelect } = handlers);
       host.append(canvas);

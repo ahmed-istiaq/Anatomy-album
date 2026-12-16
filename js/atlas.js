@@ -66,6 +66,8 @@
         </svg></div>
         <div class="three"></div>
         <button class="pill load" id="load3d">Load 3D body (8 MB)</button>
+        <button class="pill grab" id="grab" type="button" aria-pressed="false" hidden>Rotate model</button>
+        <span class="grab-hint" hidden>Drag to rotate, pinch to zoom</span>
       </div>
       <div class="viewbar" hidden>
         <span class="seg" role="group" aria-label="Body"><button data-sex="male" aria-pressed="${sex === 'male'}">Male</button><button data-sex="female" aria-pressed="${sex === 'female'}">Female</button></span>
@@ -138,6 +140,13 @@
           onHover: hit => { v.highlight({ hover: hit?.key || '' }); if (picked.hidden) show(hit ? regionOf(hit.key, hit.height) : '', hit && v.info[hit.key].label); }
         });
         atlas.classList.add('is3d');
+        // Phones start in scroll mode so the page never gets stuck on the model.
+        v.setGrab(false);
+        const gb = q('#grab'), hint = q('.grab-hint'), stage = q('.stage');
+        const setMode = on => { v.setGrab(on); gb.setAttribute('aria-pressed', String(on)); gb.textContent = on ? 'Done' : 'Rotate model'; hint.hidden = !on; stage.classList.toggle('grabbing', on); };
+        setMode(false);
+        gb.hidden = false;
+        gb.onclick = () => setMode(gb.getAttribute('aria-pressed') !== 'true');
         q('.viewbar').hidden = false;
         button.hidden = true;
         const list = Object.values(v.info).filter(s => s.system !== 'skin' && s.system !== 'joints' && (!s.sex || s.sex === sex)).sort((a, b) => a.label.localeCompare(b.label));
