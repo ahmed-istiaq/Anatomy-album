@@ -147,7 +147,7 @@
         const setMode = on => {
           if (v.setGrab) v.setGrab(on); gb.setAttribute('aria-pressed', String(on)); stage.classList.toggle('grabbing', on);
           gb.querySelector('span').textContent = on ? 'Done, scroll page again' : 'Tap to spin 3D body';
-          if (on) { gb.classList.remove('nudge'); say('Swipe sideways to spin. Pinch with two fingers to zoom.', 4500); } else say('');
+          if (on) { gb.classList.remove('nudge'); say('Swipe sideways to spin. Pinch with two fingers to zoom.', 3000); } else say('');
         };
         setMode(false);
         gb.hidden = false;
