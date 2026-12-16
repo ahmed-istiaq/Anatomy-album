@@ -151,6 +151,31 @@
         if (!stage._setFull) {
         var ct, full = false, slots = [];
         const mover = ['.layers', '.viewbar', '.picked'];
+        // Step-by-step tutorial: step 1 teaches one-finger spin, and once the user does it, step 2 teaches two fingers. Then it disappears.
+        const lessons = coach.querySelectorAll('.lesson');
+        const pts = new Map(); let step = -1, fallback;
+        const show = n => {
+          step = n; clearTimeout(fallback);
+          if (n < 0 || n > 1) { coach.hidden = true; step = -1; return; }
+          lessons.forEach((l, i) => { l.hidden = i !== n; });
+          coach.hidden = false; coach.style.animation = 'none'; void coach.offsetWidth; coach.style.animation = '';
+          fallback = setTimeout(() => show(n + 1), 20000); // never leave it stuck on screen
+        };
+        const tut = { start() { pts.clear(); show(0); }, stop() { show(-1); } };
+        const far = (e, p) => Math.hypot(e.clientX - p.x, e.clientY - p.y) > 24;
+        stage.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: e.button }); }, true);
+        const drop = e => pts.delete(e.pointerId);
+        stage.addEventListener('pointerup', drop, true); stage.addEventListener('pointercancel', drop, true);
+        stage.addEventListener('pointermove', e => {
+          if (step < 0) return;
+          const p = pts.get(e.pointerId); if (!p || !far(e, p)) return;
+          if (e.pointerType === 'mouse') {
+            if (step === 0 && p.btn === 0) show(1);
+            else if (step === 1 && p.btn !== 0) show(2);
+          } else if (step === 0 && pts.size === 1) show(1);
+          else if (step === 1 && pts.size >= 2) show(2);
+        }, true);
+        stage.addEventListener('wheel', () => { if (step === 1) show(2); }, { capture: true, passive: true });
         stage._setFull = on => {
           if (!phone.matches && on) return;
           full = on;
@@ -159,10 +184,10 @@
           if (v.setGrab) v.setGrab(on || !phone.matches);
           if (on) {
             slots = mover.map(s => { const el = q(s), ph = document.createComment(s); el.replaceWith(ph); stage.append(el); return [el, ph]; });
-            coach.hidden = false; clearTimeout(ct); ct = setTimeout(() => { coach.hidden = true; }, 4000);
+            tut.start();
           } else {
             slots.forEach(([el, ph]) => ph.replaceWith(el)); slots = [];
-            coach.hidden = true; clearTimeout(ct);
+            tut.stop();
           }
           window.dispatchEvent(new Event('resize'));
         };
@@ -175,7 +200,7 @@
               ls[1].querySelector('p').innerHTML = '<b>Right-click drag</b>Move it. Scroll to zoom';
               ls[1].querySelector('.demo').classList.add('mouse');
             }
-            coach.hidden = false; clearTimeout(ct); ct = setTimeout(() => { coach.hidden = true; }, 4000);
+            tut.start();
           }
           stage.addEventListener('click', e => { if (phone.matches && !stage.classList.contains('full') && !e.target.closest('button') && !e.target.closest('a')) stage._setFull(true); });
           document.addEventListener('keydown', e => { if (e.key === 'Escape' && stage.classList.contains('full')) stage._setFull(false); });

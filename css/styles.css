@@ -558,3 +558,5 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
   .coach .demo.mouse i+i{display:none}
   .coach .demo.mouse i{left:36px}
 }
+
+.coach .lesson[hidden]{display:none}
