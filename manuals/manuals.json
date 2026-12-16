@@ -1,0 +1,14 @@
+[
+  {
+    "id": "visceraX-part-1",
+    "title": "VisceraX Part 1: Abdomen Edition",
+    "subtitle": "Anatomical positions of viscera",
+    "description": "How to hold and orient each abdominal and pelvic specimen for spotting exams. Real specimen photos with labels and hand-written tricks for the stomach, spleen, liver, intestines, kidney, bladder, reproductive organs, bony pelvis and the abdominal X-ray.",
+    "topics": ["Stomach", "Spleen", "Liver", "Intestines", "Kidney", "Pelvis", "X-ray"],
+    "pages": 11,
+    "folder": "manuals/visceraX-part-1",
+    "cover": "manuals/visceraX-part-1/cover.webp",
+    "pdf": "manuals/VisceraX-Part-1-Abdomen.pdf",
+    "credit": "By Md. Istiaq Ahmed Mridul. Special thanks to Rasel Ahmed Jibon, Adnan Ahmed and Mehedi Hasan."
+  }
+]

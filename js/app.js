@@ -17,10 +17,10 @@
   const row = (title, list, link) => (list.length ? `<section><div class="row between"><h2>${title}</h2>${link || ''}</div><div class="rail">${cards(list)}</div></section>` : '');
 
   function header(route) {
-    const links = [['#/', 'Home'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name]), ['#/library', 'Anatomy Library'], ['#/saved', 'Saved']];
+    const links = [['#/', 'Home'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name]), ['#/library', 'Anatomy Library'], ['#/manuals', 'Manuals'], ['#/saved', 'Saved']];
     const el = document.getElementById('header');
     el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/" aria-label="Anatomy Vault by Ahmed Istiaq, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Vault</span></b></a>
-      <nav id="nav">${links.map(([h, n]) => `<a href="${esc(h)}" class="${h === route ? 'on' : ''}">${esc(n)}</a>`).join('')}</nav>
+      <nav id="nav">${links.map(([h, n]) => `<a href="${esc(h)}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}">${esc(n)}</a>`).join('')}</nav>
       <div class="tools"><button class="quick" id="quick" aria-label="Quick search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
       <button class="round menu" aria-label="Menu" aria-expanded="false" aria-controls="nav">${icon('menu')}</button></div></div>`;
@@ -368,6 +368,8 @@
       else if (view === 'library' || view === 'search') browse(view, params);
       else if (view === 'category' && data.categories.some(c => c.slug === arg)) browse(view, params, data.categories.find(c => c.slug === arg));
       else if (view === 'video' && data.videos.some(v => v.id === arg)) { const v = data.videos.find(x => x.id === arg); document.title = v.title + ' · Anatomy Vault'; watch(v); }
+      else if (view === 'manuals') { document.title = 'Manuals · Anatomy Vault'; await window.AV.manuals.list(app); }
+      else if (view === 'manual') { const off = await window.AV.manuals.read(app, arg); if (off) cleanup.push(off); }
       else if (view === 'saved') app.innerHTML = `<h1>Saved videos</h1><p class="hint">This list is kept on this device only.</p>${grid(published().filter(v => saved().includes(v.id)), 'Nothing saved yet. Open a video and choose Save for later.')}`;
       else if (view === 'admin') await window.AV.admin.render(app, parts.slice(1), context);
       else app.innerHTML = '<p class="empty">Page not found. <a href="#/">Go to home</a></p>';

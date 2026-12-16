@@ -304,3 +304,12 @@ Prottek video-te joto iccha photo card rakha jay. Card-gula video player-er nich
 - **Admin:** Add/Edit Video form-er "Photo cards" part-e "Add pictures" chepe ekbare onek chobi select korun (prottek chobi-r jonno ekta card toiri hoy). Tarpor prottek card-e description (ar chaile title) likhun. "Hide the description until the card is flipped" tick korle description shudhu flip korle dekhabe. Up/down diye order bodlano jay. Chobi auto resize hoy.
 - **Student:** grid-e card dekhe, tap korle flip, abar tap korle ferot. "Flip all" button-e shob card ekshathe flip hoy. Keyboard-e Tab diye card-e giye Enter/Space chaple flip hoy.
 - **Supabase-e ekbar SQL chalate hobe:** `supabase/schema.sql`-er sheshe `videos.cards` column add kora ache. SQL Editor-e shei ongshota (alter table ... add column cards) run korun. Na korle card save hobe na, kintu baki shob thik cholbe.
+
+## Manuals (PDF guide)
+
+Website-er "Manuals" page-e PDF guide thake. Card-e "Read online" chaple site-er bhitore page by page pora jay (phone-e pinch kore zoom kora jay, last pora page mone thake), ar "Download PDF" diye PDF nama jay.
+
+Notun manual add korar niyom (GitHub-e):
+1. PDF-ta `manuals/` folder-e upload korun.
+2. PDF-er page-gulo chobi (webp, `p01.webp`, `p02.webp` ...) ar `cover.webp` hishebe ekta notun folder-e rakhun (jemon `manuals/my-guide/`). Ami ei chobi toiri kore dite pari.
+3. `manuals/manuals.json`-e ekta notun entry jorun (id, title, subtitle, description, topics, pages, folder, cover, pdf, credit).
