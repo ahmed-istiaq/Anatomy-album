@@ -21,25 +21,42 @@
     "highlights": [
       {
         "page": 2,
-        "label": "Stomach"
+        "label": "Stomach, duodenum and pancreas"
       },
       {
         "page": 3,
         "label": "Spleen and liver"
       },
       {
+        "page": 4,
+        "label": "Liver surfaces and peritoneum"
+      },
+      {
+        "page": 5,
+        "label": "Jejunum, ileum and large gut"
+      },
+      {
         "page": 6,
         "label": "Kidney"
+      },
+      {
+        "page": 7,
+        "label": "Bladder, prostate and testes"
       },
       {
         "page": 8,
         "label": "Uterus and vagina"
       },
       {
+        "page": 9,
+        "label": "Bony pelvis"
+      },
+      {
         "page": 10,
         "label": "Abdominal X-ray"
       }
     ],
-    "headline": "Hold every specimen the right way."
+    "headline": "Hold every specimen the right way.",
+    "tagline": "A spotting guide with real specimen photos."
   }
 ]

@@ -58,24 +58,62 @@
     return () => { io.disconnect(); document.removeEventListener('keydown', key); };
   }
 
-  // Homepage feature: a fan of real pages. Tap a page to open the guide at that page.
+  // Homepage feature: pages you can swipe or drag sideways. Tap the centred page to open the guide there.
   async function feature(host) {
     let items;
     try { items = await load(); } catch { return; }
-    const m = items[0];
-    if (!m || !(m.highlights || []).length) return;
-    const hs = m.highlights.slice(0, 5), mid = (hs.length - 1) / 2;
+    const m = items[0], hs = m && (m.highlights || []);
+    if (!m || !hs.length) return;
     host.hidden = false;
-    host.innerHTML = `<div class="field-copy"><h2>${esc(m.headline || m.title)}</h2><p>${esc(m.description)}</p>
-        <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} Open the guide</a><a class="btn ghost" href="${esc(m.pdf)}" download>${icon('download')} PDF</a></div>
-        <small>${esc(m.title)}, ${m.pages} pages. ${esc(m.credit || '')}</small></div>
-      <div class="fan" aria-label="Pages from ${esc(m.title)}">${hs.map((h, i) => `<a class="fan-page" style="--i:${(i - mid).toFixed(2)};--z:${i}" href="#/manual/${esc(m.id)}?page=${h.page}" aria-label="${esc(h.label)}, page ${h.page}">
-        <img src="${esc(pageUrl(m, h.page))}" alt="" loading="lazy" draggable="false"><span>${esc(h.label)}</span></a>`).join('')}</div>`;
-    const fan = host.querySelector('.fan');
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { fan.classList.add('open'); io.disconnect(); } }, { threshold: .35 });
-      io.observe(fan);
-    } else fan.classList.add('open');
+    host.innerHTML = `<div class="field-copy"><h2>${esc(m.headline || m.title)}</h2><p>${esc(m.tagline || m.subtitle || '')}</p>
+        <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} Open guide</a><a class="btn ghost" href="${esc(m.pdf)}" download>${icon('download')} PDF</a></div></div>
+      <div class="flow" aria-label="Pages from ${esc(m.title)}"><div class="flow-track" tabindex="0">${hs.map(h => `<a class="flow-page" draggable="false" href="#/manual/${esc(m.id)}?page=${h.page}" data-label="${esc(h.label)}" aria-label="${esc(h.label)}, page ${h.page}">
+          <img src="${esc(pageUrl(m, h.page))}" alt="" draggable="false" loading="lazy"></a>`).join('')}</div>
+        <div class="flow-bar"><button class="round" type="button" data-d="-1" aria-label="Previous page">${icon('back')}</button><span class="flow-label" aria-live="polite"></span><button class="round" type="button" data-d="1" aria-label="Next page">${icon('arrow')}</button></div></div>`;
+    const track = host.querySelector('.flow-track'), pages = [...track.children], label = host.querySelector('.flow-label');
+    let active = -1, raf = 0, dragged = false;
+    const step = () => pages[0].offsetWidth + (parseFloat(getComputedStyle(track).columnGap) || 14);
+    const center = i => pages[i].offsetLeft + pages[i].offsetWidth / 2 - track.clientWidth / 2;
+    function paint() {
+      raf = 0;
+      const mid = track.scrollLeft + track.clientWidth / 2, w = step();
+      let best = 0, bd = 1e9;
+      pages.forEach((p, i) => {
+        const d = (p.offsetLeft + p.offsetWidth / 2 - mid) / w, ad = Math.abs(d);
+        if (ad < bd) { bd = ad; best = i; }
+        p.style.transform = `perspective(900px) translateX(${(-d * 6).toFixed(1)}px) rotateY(${Math.max(-46, Math.min(46, -d * 30)).toFixed(1)}deg) scale(${(1 - Math.min(ad, 2) * 0.1).toFixed(3)})`;
+        p.style.opacity = String(Math.max(.35, 1 - ad * .28).toFixed(2));
+        p.style.zIndex = String(10 - Math.round(ad));
+      });
+      if (best !== active) { active = best; label.textContent = pages[best].dataset.label; pages.forEach((p, i) => p.classList.toggle('on', i === best)); }
+    }
+    const queue = () => { if (!raf) raf = requestAnimationFrame(paint); };
+    const to = i => track.scrollTo({ left: center(Math.max(0, Math.min(pages.length - 1, i))), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    track.addEventListener('dragstart', e => e.preventDefault());
+    track.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    host.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => to(Math.max(0, active) + +b.dataset.d); });
+    track.onkeydown = e => { if (e.key === 'ArrowRight') { e.preventDefault(); to(active + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); to(active - 1); } };
+    // Mouse drag (touch already scrolls natively).
+    let down = false, sx = 0, sl = 0;
+    track.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = true; dragged = false; sx = e.clientX; sl = track.scrollLeft; });
+    window.addEventListener('pointermove', e => {
+      if (!down) return;
+      const dx = e.clientX - sx;
+      if (Math.abs(dx) > 5 && !dragged) { dragged = true; track.classList.add('dragging'); }
+      if (dragged) track.scrollLeft = sl - dx;
+    });
+    window.addEventListener('pointerup', () => {
+      if (!down) return; down = false;
+      if (dragged) { track.classList.remove('dragging'); to(active); setTimeout(() => { dragged = false; }, 0); }
+    });
+    track.addEventListener('click', e => {
+      const a = e.target.closest('.flow-page'); if (!a) return;
+      const i = pages.indexOf(a);
+      if (dragged || i !== active) { e.preventDefault(); if (!dragged) to(i); }
+    });
+    const start = Math.floor(pages.length / 2);
+    requestAnimationFrame(() => { track.scrollLeft = center(start); paint(); });
   }
 
   window.AV.manuals = { list, read, feature };
