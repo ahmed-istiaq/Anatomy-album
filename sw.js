@@ -1,30 +1,88 @@
-// Keeps the 3D models on the device after the first download, so later visits load fast and offline-ish.
-// Cache-first for big, rarely changing files. When you replace a model or rebuild Human Atlas with a new
-// version, change CACHE below (v1 -> v2) so devices fetch the new files once.
-const CACHE = 'av-assets-v1';
+// Anatomy Vault service worker.
+// 1) Big, rarely changing files (3D models, Three.js) are cache-first, so they download once.
+// 2) The app shell (HTML, CSS, JS, images) is network-first with a cache fallback, so the site opens offline
+//    and a new deploy is always picked up when online.
+// When you replace a model, change ASSETS (v1 -> v2). When you change the shell logic, change SHELL.
+const ASSETS = 'av-assets-v1';
+const SHELL = 'av-shell-v1';
+const SHELL_MAX = 80;
+const OFFLINE = 'offline.html';
+const PRECACHE = ['./', 'index.html', OFFLINE, 'manifest.webmanifest', 'img/icon-192.png', 'img/icon-512.png', 'img/logo.png'];
+
 const CACHEABLE = [
   /\/models\/[^/]+\.(glb|json|bin|gz)$/,   // Basic models and the Human Atlas model chunks
   /\/human-atlas\/assets\//,               // Human Atlas JS/CSS (hashed file names)
   /\/vendor\/three\//                      // Three.js modules
 ];
+const SHELL_FILE = /\.(?:html|css|js|webp|png|jpe?g|svg|webmanifest)$/i;
 
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(SHELL);
+    await Promise.all(PRECACHE.map(u => c.add(u).catch(() => {})));   // one missing file must not block install
+    await self.skipWaiting();
+  })());
+});
+
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('av-assets-') && k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) {
+    if ((k.startsWith('av-assets-') && k !== ASSETS) || (k.startsWith('av-shell-') && k !== SHELL)) await caches.delete(k);
+  }
   await self.clients.claim();
 })()));
 
+async function trim(cache) {
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - SHELL_MAX; i++) await cache.delete(keys[i]);
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || req.headers.has('range')) return;
+  if (req.method !== 'GET' || req.headers.has('range')) return;   // video/PDF range requests go straight to network
   const url = new URL(req.url);
-  if (url.origin !== location.origin || !CACHEABLE.some(re => re.test(url.pathname))) return;
-  e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const hit = await cache.match(req);
-    if (hit) return hit;
-    const res = await fetch(req);
-    if (res.ok && res.status === 200) cache.put(req, res.clone()).catch(() => {});   // quota full: just skip caching
-    return res;
-  })());
+  if (url.origin !== location.origin) return;                     // Supabase, YouTube, fonts: never touched
+
+  // Big static files: cache-first
+  if (CACHEABLE.some(re => re.test(url.pathname))) {
+    e.respondWith((async () => {
+      const cache = await caches.open(ASSETS);
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok && res.status === 200) cache.put(req, res.clone()).catch(() => {});   // quota full: skip
+      return res;
+    })());
+    return;
+  }
+
+  // Page navigations: network-first, then cached index, then offline page
+  if (req.mode === 'navigate') {
+    e.respondWith((async () => {
+      const cache = await caches.open(SHELL);
+      try {
+        const res = await fetch(req);
+        if (res.ok) cache.put('index.html', res.clone()).catch(() => {});
+        return res;
+      } catch (_) {
+        return (await cache.match('index.html')) || (await cache.match(OFFLINE)) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // App shell files: network-first, cache fallback. Manuals/PDF are not cached here.
+  if (SHELL_FILE.test(url.pathname) && !/\/manuals\//.test(url.pathname)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(SHELL);
+      try {
+        const res = await fetch(req);
+        if (res.ok && res.status === 200) { cache.put(req, res.clone()).then(() => trim(cache)).catch(() => {}); }
+        return res;
+      } catch (_) {
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        throw _;
+      }
+    })());
+  }
 });
