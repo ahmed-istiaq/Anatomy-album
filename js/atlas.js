@@ -83,7 +83,6 @@
         <button type="button" data-mode="basic" aria-pressed="true">Basic model</button>
         <button type="button" data-mode="detail" aria-pressed="false">Detailed model <em>(heavy)</em></button>
         <button type="button" class="fs-open" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Full screen</span></button>
-        <p class="mode-note">Detailed model: larger download, best on desktop/Wi-Fi.</p>
       </div>
       <div class="stage">
         <div class="flat"><svg viewBox="18 0 264 610" role="group" aria-label="Body atlas. Choose a region to see its videos.">
@@ -119,9 +118,6 @@
           <div class="lesson"><span class="demo two"><i></i><i></i></span><p><b>2 fingers</b>Drag to move, pinch to zoom</p></div>
         </div>
       </div>
-      <p class="credit">3D anatomy: <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">open-anatomy-3d</a>, adapted from BodyParts3D © DBCLS, HuBMAP Human Reference Atlas and MakeHuman. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. <a href="models/ATTRIBUTION.md" target="_blank">Details</a></p>
-      <p class="credit credit-detail" hidden>Detailed model: <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noopener">Human Atlas</a> by ashemag (<a href="licenses/human-atlas-LICENSE" target="_blank">MIT license</a>). BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. <a href="human-atlas/ATTRIBUTION.md" target="_blank">Details</a></p>
-      <p class="credit">For education only, not for diagnosis.</p>
     </div>`;
   }
 
