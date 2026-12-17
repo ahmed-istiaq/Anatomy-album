@@ -40,6 +40,7 @@
     eyeOff: svg('<path d="M3 3l18 18M10.6 6a10 10 0 0 1 1.4-.1c6 0 9.5 6.1 9.5 6.1a16 16 0 0 1-2.7 3.4M6.5 6.9C4 8.6 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>')
   };
   const LAYERS = [['skeleton', 'Skeleton'], ['muscles', 'Muscles'], ['organs', 'Organs'], ['vessels', 'Vessels'], ['nerves', 'Nerves']];
+  const LAYER_COLOR = { skeleton: '#e9eef2', muscles: '#ff8f7a', organs: '#3ed6b0', vessels: '#ff6b6b', nerves: '#ffd166', joints: '#ff9a3c' };
   const DEFAULT = ['skeleton', 'organs', 'vessels'];
   const DETAIL_DEFAULT = ['skeletal', 'cardiac', 'respiratory', 'digestive', 'arterial', 'venous'];
 
@@ -106,12 +107,14 @@
         <div class="picked" hidden></div>
         <div class="notes-sheet" role="dialog" aria-label="Study notes" hidden></div>
         <div class="finder" hidden>
-          <button type="button" class="find-btn" aria-haspopup="listbox" aria-expanded="false">${ICON.search}<span>Find a structure</span>${ICON.chevron}</button>
+          <button type="button" class="find-btn" aria-haspopup="listbox" aria-expanded="false"><b class="find-ic">${ICON.search}</b><span>Find a structure</span><em class="find-n"></em>${ICON.chevron}</button>
           <button type="button" class="find-x" aria-label="Clear selection" hidden>${ICON.close}</button>
           <div class="find-pop" hidden>
             <label class="find-field">${ICON.search}<input type="search" placeholder="Search structures" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search structures" role="combobox" aria-expanded="true" aria-controls="find-list"></label>
+            <div class="find-chips" role="group" aria-label="Filter by system"></div>
             <ul class="find-list" id="find-list" role="listbox" aria-label="Structures"></ul>
             <p class="find-empty" hidden>No structure matches your search.</p>
+            <p class="find-hint" aria-hidden="true"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> move</span><span><kbd>Enter</kbd> select</span><span><kbd>Esc</kbd> close</span></p>
           </div>
         </div>
         <button type="button" class="unhide" hidden>${ICON.eye}<span></span></button>
@@ -202,22 +205,34 @@
 
     // Searchable structure finder (replaces the plain select).
     const fnd = (() => {
-      const box = q('.finder'), btn = box.querySelector('.find-btn'), text = btn.querySelector('span'), pop = box.querySelector('.find-pop');
-      const input = box.querySelector('input'), list = box.querySelector('.find-list'), empty = box.querySelector('.find-empty'), x = box.querySelector('.find-x');
-      let items = [], shown = [], active = -1, onpick = () => {};
+      const box = q('.finder'), btn = box.querySelector('.find-btn'), text = btn.querySelector('span'), pop = box.querySelector('.find-pop'), count = btn.querySelector('.find-n');
+      const input = box.querySelector('input'), list = box.querySelector('.find-list'), empty = box.querySelector('.find-empty'), x = box.querySelector('.find-x'), chips = box.querySelector('.find-chips');
+      let items = [], shown = [], active = -1, chip = '', onpick = () => {};
+      const recentKey = () => 'av_recent_' + (live && live.getMode());
+      const recent = () => { const ids = local.get(recentKey(), []); return ids.map(v => items.find(i => i.value === v)).filter(Boolean).slice(0, 4); };
       const mark = (t, k) => { const i = k ? t.toLowerCase().indexOf(k) : -1; return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<mark>${esc(t.slice(i, i + k.length))}</mark>${esc(t.slice(i + k.length))}`; };
+      const groups = () => { const g = []; items.forEach(i => { if (!g.some(x => x.name === i.group)) g.push({ name: i.group, color: i.color }); }); return g; };
+      const drawChips = () => {
+        chips.innerHTML = [{ name: '', label: 'All' }, ...groups().map(g => ({ name: g.name, label: g.name, color: g.color }))]
+          .map(c => `<button type="button" tabindex="-1" data-chip="${esc(c.name)}" aria-pressed="${c.name === chip}">${c.color ? `<i style="--c:${c.color}"></i>` : ''}${esc(c.label)}</button>`).join('');
+      };
+      const row = (it, i, k) => `<li role="option" id="fo${i}" data-i="${i}" aria-selected="${i === active}"><i class="fd" style="--c:${it.color || 'var(--cyan)'}"></i><span>${mark(it.label, k)}</span>${k && !chip ? `<em>${esc(it.group)}</em>` : ''}</li>`;
       const render = () => {
         const k = input.value.trim().toLowerCase();
-        let res = items;
-        if (k) res = items.filter(i => i.label.toLowerCase().includes(k)).sort((a, b) => (b.label.toLowerCase().startsWith(k) - a.label.toLowerCase().startsWith(k)) || a.label.localeCompare(b.label)).slice(0, 80);
-        shown = res; active = k && res.length ? 0 : -1;
-        let last = null, html = '';
-        res.forEach((it, i) => {
-          if (!k && it.group !== last) { last = it.group; html += `<li class="fg" role="presentation">${esc(it.group)}</li>`; }
-          html += `<li role="option" id="fo${i}" data-i="${i}" aria-selected="${i === active}"><span>${mark(it.label, k)}</span>${k ? `<em>${esc(it.group)}</em>` : ''}</li>`;
+        let res = chip ? items.filter(i => i.group === chip) : items, html = '';
+        if (k) res = res.filter(i => i.label.toLowerCase().includes(k)).sort((a, b) => (b.label.toLowerCase().startsWith(k) - a.label.toLowerCase().startsWith(k)) || a.label.localeCompare(b.label)).slice(0, 80);
+        const rec = !k && !chip ? recent() : [];
+        shown = [...rec, ...res];
+        active = (k || rec.length) && shown.length ? 0 : -1;
+        let last = null;
+        if (rec.length) html += `<li class="fg" role="presentation">Recent</li>` + rec.map((it, i) => row(it, i, '')).join('');
+        res.forEach((it, j) => {
+          const i = rec.length + j;
+          if (!k && !chip && it.group !== last) { last = it.group; html += `<li class="fg" role="presentation">${esc(it.group)}</li>`; }
+          html += row(it, i, k);
         });
         list.innerHTML = html; list.scrollTop = 0;
-        empty.hidden = res.length > 0;
+        empty.hidden = shown.length > 0;
       };
       const setActive = n => {
         if (!shown.length) return;
@@ -226,13 +241,19 @@
         const el = list.querySelector(`#fo${active}`); el.setAttribute('aria-selected', 'true'); el.scrollIntoView({ block: 'nearest' });
         input.setAttribute('aria-activedescendant', el.id);
       };
-      const open = () => { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); input.value = ''; render(); input.focus({ preventScroll: true }); };
+      const open = () => { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); input.value = ''; chip = ''; drawChips(); render(); input.focus({ preventScroll: true }); };
       const close = () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-      const pick = i => { const it = shown[i]; if (!it) return; close(); text.textContent = it.label; box.classList.add('has'); x.hidden = false; onpick(it.value); };
+      const pick = i => {
+        const it = shown[i]; if (!it) return;
+        local.set(recentKey(), [it.value, ...local.get(recentKey(), []).filter(v => v !== it.value)].slice(0, 6));
+        close(); text.textContent = it.label; box.classList.add('has'); x.hidden = false; onpick(it.value);
+      };
       const label = t => { text.textContent = t || 'Find a structure'; box.classList.toggle('has', !!t); x.hidden = !t; };
       btn.addEventListener('click', () => (pop.hidden ? open() : close()));
       x.addEventListener('click', () => { label(''); onpick(''); });
       input.addEventListener('input', render);
+      chips.addEventListener('click', e => { const c = e.target.closest('[data-chip]'); if (!c) return; chip = c.dataset.chip; drawChips(); render(); input.focus({ preventScroll: true }); });
+      chips.addEventListener('pointerdown', e => e.preventDefault());
       input.addEventListener('keydown', e => {
         if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
@@ -243,7 +264,7 @@
       list.addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) pick(+li.dataset.i); });
       document.addEventListener('pointerdown', e => { if (!box.isConnected) return; if (!pop.hidden && !box.contains(e.target)) close(); });
       return {
-        set(v) { items = v; label(''); close(); },
+        set(v) { items = v; count.textContent = v.length; label(''); close(); },
         label,
         show() { box.hidden = false; },
         onpick(f) { onpick = f; }
@@ -257,8 +278,8 @@
       if (button?.getAttribute('aria-pressed') === 'false') button.click();
       select({ key: k, height: d.height });
     });
-    const basicItems = sex => Object.values(live.info).filter(s => s.system !== 'skin' && s.system !== 'joints' && (!s.sex || s.sex === sex)).map(s => ({ value: s.key, label: s.label, group: (LAYERS.find(l => l[0] === s.system) || [0, s.system])[1] })).sort((a, b) => a.group.localeCompare(b.group) || a.label.localeCompare(b.label));
-    const detailItems = d => d.parts.map((p, i) => ({ value: String(i), label: p.name, group: (d.systems.find(s => s.id === p.system) || { name: p.system }).name })).filter((_, i) => d.parts[i].system !== 'integumentary').sort((a, b) => a.group.localeCompare(b.group) || a.label.localeCompare(b.label));
+    const basicItems = sex => Object.values(live.info).filter(s => s.system !== 'skin' && s.system !== 'joints' && (!s.sex || s.sex === sex)).map(s => ({ value: s.key, label: s.label, group: (LAYERS.find(l => l[0] === s.system) || [0, s.system])[1], color: LAYER_COLOR[s.system] })).sort((a, b) => a.group.localeCompare(b.group) || a.label.localeCompare(b.label));
+    const detailItems = d => d.parts.map((p, i) => ({ value: String(i), label: p.name, group: (d.systems.find(s => s.id === p.system) || { name: p.system }).name, color: (d.systems.find(s => s.id === p.system) || {}).color })).filter((_, i) => d.parts[i].system !== 'integumentary').sort((a, b) => a.group.localeCompare(b.group) || a.label.localeCompare(b.label));
 
     // Hide one structure at a time, then bring them all back.
     const unhide = q('.unhide');
