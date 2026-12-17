@@ -32,6 +32,7 @@
 
   const svg = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICON = {
+    book: svg('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/>'),
     search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
     chevron: svg('<path d="M6 9l6 6 6-6"/>'),
     close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
@@ -103,6 +104,7 @@
           <span class="seg ctl"><button data-view="left" aria-label="Rotate left">⟲</button><button data-view="right" aria-label="Rotate right">⟳</button><button data-view="in" aria-label="Zoom in">+</button><button data-view="out" aria-label="Zoom out">−</button><button data-view="reset">Reset</button></span>
         </div>
         <div class="picked" hidden></div>
+        <div class="notes-sheet" role="dialog" aria-label="Study notes" hidden></div>
         <div class="finder" hidden>
           <button type="button" class="find-btn" aria-haspopup="listbox" aria-expanded="false">${ICON.search}<span>Find a structure</span>${ICON.chevron}</button>
           <button type="button" class="find-x" aria-label="Clear selection" hidden>${ICON.close}</button>
@@ -165,15 +167,38 @@
     function select(hit) {
       live.highlight({ selected: hit?.key || '' });
       picked.hidden = !hit;
-      if (!hit) { fnd.label(''); return show(''); }
+      if (!hit) { fnd.label(''); openNotes(false); sheet.innerHTML = ''; return show(''); }
       const name = live.describe(hit.key).label, region = regionFor(hit);
       fnd.label(name);
       const term = (detailOn() ? name.replace(/\b(left|right)\b\s*/gi, '') : name).replace(/\s*\(.*\)$/, '').toLowerCase();
       const words = detailOn() ? [term, term.split(' of ')[0]] : [term, ...(SYNONYMS[hit.key.replace(/_[lr]$/, '')] || [])];
       const matches = videos.filter(v => { const text = [v.title, v.subcategory, (v.structures || []).join(' ')].join(' ').toLowerCase(); return words.some(w => text.includes(w)); }).slice(0, 3);
       show(region, name);
-      picked.innerHTML = `<b>${esc(name)}</b>${matches.map(v => `<a href="#/video/${encodeURIComponent(v.id)}">${esc(v.title)}</a>`).join('')}<a class="all" href="${link(region)}">All ${esc(region)} videos</a><button type="button" class="pk-hide" data-hide="${esc(hit.key)}">${ICON.eyeOff}Hide this structure</button>`;
+      const note = detailOn() ? AV.notes.byName(name) : AV.notes.byKey(hit.key);
+      const linksHtml = `${matches.map(v => `<a href="#/video/${encodeURIComponent(v.id)}">${esc(v.title)}</a>`).join('')}<a class="all" href="${link(region)}">All ${esc(region)} videos</a>`;
+      const hideBtn = `<button type="button" class="pk-hide" data-hide="${esc(hit.key)}">${ICON.eyeOff}Hide this structure</button>`;
+      picked.innerHTML = `<b>${esc(name)}</b>${linksHtml}<button type="button" class="pk-notes-btn" data-notes>${ICON.book}Study notes</button>${hideBtn}`;
+      sheet.dataset.name = name;
+      const ROWS = [['d', 'Description'], ['a', 'Blood supply'], ['n', 'Nerve supply'], ['k', 'Key points'], ['c', 'Clinical']];
+      sheet.innerHTML = `<div class="ns-head"><div><small>Study notes · ${esc(region)}</small><h4>${esc(name)}</h4></div><button type="button" class="ns-x" data-notes-close aria-label="Close study notes">${ICON.close}</button></div>
+        <div class="ns-body">${note ? `<dl>${ROWS.filter(([k]) => note[k]).map(([k, t]) => `<dt>${t}</dt><dd>${esc(note[k])}</dd>`).join('')}</dl>` : '<p class="ns-none">No study notes for this part yet. Notes are available for the main organs, bones, muscle groups and vessels.</p>'}
+          <p class="ns-foot">Short revision notes written for this site. Check your own textbook for exam answers.</p></div>
+        <div class="ns-acts">${linksHtml}${hideBtn}</div>`;
+      openNotes(true);
     }
+    const sheet = q('.notes-sheet'), stageEl = q('.stage');
+    function openNotes(on) {
+      sheet.hidden = !on; stageEl.classList.toggle('notes-open', on);
+      if (on) sheet.querySelector('.ns-body').scrollTop = 0;
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !stageEl.isConnected || sheet.hidden) return;
+      e.stopImmediatePropagation(); openNotes(false);
+    }, true);
+    stageEl.addEventListener('click', e => {
+      if (e.target.closest('[data-notes-close]')) openNotes(false);
+      else if (e.target.closest('[data-notes]') && sheet.innerHTML) openNotes(true);
+    });
 
     // Searchable structure finder (replaces the plain select).
     const fnd = (() => {
@@ -238,7 +263,7 @@
     // Hide one structure at a time, then bring them all back.
     const unhide = q('.unhide');
     const refreshHidden = () => { const n = live ? live.hiddenCount() : 0; unhide.hidden = !n; unhide.querySelector('span').textContent = `Show ${n} hidden`; };
-    picked.addEventListener('click', e => {
+    stageEl.addEventListener('click', e => {
       const b = e.target.closest('[data-hide]'); if (!b || !live) return;
       live.hide(b.dataset.hide); select(null); refreshHidden();
     });

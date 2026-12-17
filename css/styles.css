@@ -929,3 +929,29 @@ html:not([data-pwa]) [data-install]{display:none!important}
 }
 @media(min-width:1121px){.tools .install-btn span{display:none}.tools .install-btn{width:42px;padding:0;justify-content:center}.tools .quick kbd{display:none}}
 @media(min-width:1121px){.bar-top{gap:12px}}
+
+/* Study notes sheet */
+.stage .notes-sheet{position:absolute;z-index:9;left:10px;right:10px;bottom:10px;max-width:680px;margin:0 auto;max-height:min(54%,430px);display:flex;flex-direction:column;border:1px solid color-mix(in srgb,var(--nerve) 60%,var(--line));border-radius:24px;background:var(--surface);box-shadow:0 30px 70px -20px rgba(0,0,0,.75);overflow:hidden;animation:sheetIn .28s var(--spring)}
+.stage .notes-sheet[hidden]{display:none}
+@keyframes sheetIn{from{opacity:0;transform:translateY(16px)}}
+.stage.notes-open .picked{visibility:hidden}
+.ns-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 16px 10px 20px}
+.ns-head small{display:block;color:var(--muted);font-size:12px}
+.ns-head h4{margin-top:2px;font:700 18px/1.2 var(--display);color:var(--text)}
+.ns-x{flex:none;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text);cursor:pointer}
+.ns-x svg{width:16px;height:16px}
+.ns-body{overflow-y:auto;overscroll-behavior:contain;padding:0 20px 8px;min-height:0;flex:1}
+.ns-body dt{margin-top:12px;font:700 12.5px var(--body);color:var(--cyan)}
+.ns-body dd{margin:2px 0 0;font-size:14px;line-height:1.6;color:var(--text)}
+.ns-none{margin-top:6px;font-size:14px}
+.ns-foot{margin:16px 0 4px;font-size:11.5px;color:var(--muted)}
+.ns-acts{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 20px 14px;border-top:1px solid var(--line)}
+.ns-acts a{font-size:13px;font-weight:600}
+.ns-acts .pk-hide{margin:0 0 0 auto;padding:6px 12px}
+.picked .pk-notes-btn{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--cyan) 50%,var(--line));border-radius:99px;background:color-mix(in srgb,var(--cyan) 10%,transparent);color:var(--text);font:600 12.5px var(--body);cursor:pointer}
+.picked .pk-notes-btn svg{width:16px;height:16px;color:var(--cyan)}
+.stage .notes-sheet svg{position:static;flex:none}
+@media(max-width:640px){.stage.full .notes-sheet{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-height:62%}}
+.ns-acts .pk-hide{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;background:none;color:var(--muted);font:600 12.5px var(--body);cursor:pointer}
+.ns-acts .pk-hide:hover{color:var(--text);border-color:var(--cyan)}
+.ns-acts .pk-hide svg{width:16px;height:16px}
