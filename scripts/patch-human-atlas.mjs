@@ -9,6 +9,8 @@ if (!dir) { console.error('Usage: node patch-human-atlas.mjs <human-atlas-folder
 
 const patches = [
   ['app/page.tsx', "fetch('/models/atlas.json'", "fetch(import.meta.env.BASE_URL+'models/atlas.json'"],
+  // Hide the camera buttons (¾ F S B, auto-rotate, reset) so only the model controls from our site remain.
+  ['web/index.html', '</head>', '<style>.view-controls{display:none!important}</style></head>'],
   ['app/scene.tsx', 'fetch(compressed?chunk.gzip!:chunk.url,', "fetch(import.meta.env.BASE_URL+(compressed?chunk.gzip!:chunk.url).replace(/^\\//,''),"]
 ];
 
