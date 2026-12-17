@@ -19,6 +19,22 @@
   function header(route) {
     const count = n => `${n} ${n === 1 ? 'video' : 'videos'}`;
     const links = [['#/', 'Home', 'home', 'Start here'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name, c.icon || 'scalpel', count(published().filter(v => v.category_id === c.id).length)]), ['#/library', 'Anatomy Library', 'layers', count(published().length)], ['#/manuals', 'Manuals', 'book', 'Guides and PDFs'], ['#/saved', 'Saved', 'bookmark', `${saved().length} on this device`]];
+    const foot = document.getElementById('footer');
+    if (foot) foot.innerHTML = `<div class="foot-card">
+      <div class="foot-top">
+        <div class="foot-brand"><a class="logo" href="#/" aria-label="Anatomy Vault, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Vault</span></b></a>
+          <p>Visceral anatomy and cadaver dissection, in video and interactive 3D.</p></div>
+        <nav class="foot-col" aria-label="Footer: explore"><h4>Explore</h4>${links.filter(l => !l[0].startsWith('#/saved')).map(([h, n]) => `<a href="${esc(h)}">${esc(n)}</a>`).join('')}</nav>
+        <nav class="foot-col" aria-label="Footer: your space"><h4>Your space</h4><a href="#/saved">Saved videos</a><a href="#/admin">Admin login</a><button type="button" class="foot-top-btn" onclick="scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})">Back to top <span aria-hidden="true">&uarr;</span></button></nav>
+      </div>
+      <div class="foot-bottom">
+        <p>For education only, not for diagnosis.</p>
+        <details class="foot-credits"><summary>Credits and licenses</summary>
+          <div><p><b>Basic 3D model</b> <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">open-anatomy-3d</a>, adapted from BodyParts3D &copy; DBCLS, HuBMAP Human Reference Atlas and MakeHuman. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> &middot; <a href="models/ATTRIBUTION.md" target="_blank">Details</a></p>
+          <p><b>Detailed 3D model</b> <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noopener">Human Atlas</a> by ashemag (<a href="licenses/human-atlas-LICENSE" target="_blank">MIT license</a>). BodyParts3D, &copy; The Database Center for Life Science, licensed under CC Attribution 4.0 International. <a href="human-atlas/ATTRIBUTION.md" target="_blank">Details</a></p></div>
+        </details>
+      </div>
+    </div>`;
     const el = document.getElementById('header');
     el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/" aria-label="Anatomy Vault by Ahmed Istiaq, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Vault</span></b></a>
       <nav id="nav">${links.map(([h, n, ic, sub], i) => `<a href="${esc(h)}" style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}"><i>${icon(ic)}</i><span class="t"><b>${esc(n)}</b><small>${esc(sub)}</small></span></a>`).join('')}<a class="nav-admin" style="--n:${links.length}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin login'}</a></nav>
