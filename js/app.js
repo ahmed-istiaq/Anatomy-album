@@ -424,3 +424,11 @@
     render();
   })();
 })();
+
+// Remember the 3D models on this device (see sw.js).
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  });
+}

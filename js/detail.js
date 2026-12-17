@@ -39,6 +39,7 @@
       mode = next;
       buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === next)));
       host.hidden = next !== 'detail';
+      stage.classList.toggle('detail-on', next === 'detail');
       sw.dataset.mode = next;
       if (credit) credit.hidden = next !== 'detail';
       if (next === 'basic') { destroy(); window.dispatchEvent(new Event('resize')); }
@@ -73,18 +74,52 @@
     async function load() {
       const mine = ++run;
       progress(0, 'Starting…');
-      let total = 0;
+      let atlas;
       try {
         const r = await fetch(BASE + 'models/atlas.json');
         if (!r.ok) throw new Error('missing');
-        const atlas = await r.json();
-        total = atlas.chunks.reduce((n, c) => n + (c.gzipBytes || c.bytes || 0), 0);
+        atlas = await r.json();
       } catch {
         if (mine === run) fail('The detailed model files are not on this site yet, or your connection dropped. Check your internet and try again.');
         return;
       }
       if (mine !== run || mode !== 'detail') return;
 
+      // Download the model files here so we can show real progress. They are stored on the device (see sw.js),
+      // so the next visit skips the download and the iframe below finds every file ready.
+      const gz = 'DecompressionStream' in window;      // same choice Human Atlas makes
+      const urls = atlas.chunks.map(c => BASE + (gz && c.gzip ? c.gzip : c.url).replace(/^\//, ''));
+      const total = atlas.chunks.reduce((n, c) => n + ((gz && c.gzipBytes) || c.bytes || 0), 0) || 1;
+      const got = urls.map(() => 0);
+      let lastChange = Date.now(), failed = false;
+      const stall = setInterval(() => {
+        if (mine !== run) return clearInterval(stall);
+        if (Date.now() - lastChange > 60000) { clearInterval(stall); failed = true; fail('The download stalled. Check your connection and try again.'); }
+      }, 2000);
+      const paint = () => { const sum = got.reduce((n, x) => n + x, 0); progress(Math.min(100, sum / total * 100), `${MB(sum)} MB of ${MB(total)} MB`); };
+      let next = 0;
+      const worker = async () => {
+        while (next < urls.length && !failed && mine === run) {
+          const i = next++;
+          const r = await fetch(urls[i]);
+          if (!r.ok) throw new Error('chunk');
+          const reader = r.body && r.body.getReader();
+          if (!reader) { got[i] = (await r.arrayBuffer()).byteLength; lastChange = Date.now(); paint(); continue; }
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            got[i] += value.length; lastChange = Date.now();
+            if (failed || mine !== run) { reader.cancel(); return; }
+            paint();
+          }
+        }
+      };
+      try { await Promise.all([worker(), worker(), worker()]); }
+      catch { clearInterval(stall); if (mine === run && !failed) fail('Some model files could not be downloaded. Check your connection and try again.'); return; }
+      clearInterval(stall);
+      if (failed || mine !== run || mode !== 'detail') return;
+
+      progress(100, 'Preparing the 3D scene…');
       frame = document.createElement('iframe');
       frame.className = 'dh-frame';
       frame.title = 'Human Atlas: detailed 3D anatomy model';
@@ -92,31 +127,9 @@
       frame.setAttribute('allow', 'fullscreen');
       frame.setAttribute('allowfullscreen', '');
       frame.referrerPolicy = 'no-referrer';
+      frame.addEventListener('load', () => { setTimeout(() => { if (mine === run) clear(); }, 600); });
       frame.src = BASE + 'index.html';
       body.append(frame);
-
-      // The iframe is same-origin, so its own resource timings tell us how much of the model has arrived.
-      let lastBytes = -1, lastChange = Date.now(), doneAt = 0;
-      timer = setInterval(() => {
-        if (!host.isConnected) { destroy(); return; }   // page changed while loading
-        if (mine !== run || !frame) return;
-        let got = 0;
-        try {
-          for (const e of frame.contentWindow.performance.getEntriesByType('resource')) {
-            if (/\/models\/body-\d+\.bin/.test(e.name)) got += e.encodedBodySize || e.decodedBodySize || 0;
-          }
-        } catch { /* frame still navigating */ }
-        const pct = total ? Math.min(100, got / total * 100) : 0;
-        if (got !== lastBytes) { lastBytes = got; lastChange = Date.now(); }
-        if (pct >= 99.5) {
-          if (!doneAt) doneAt = Date.now();
-          if (Date.now() - doneAt > 700) { clearInterval(timer); timer = 0; clear(); }
-          else progress(100, 'Preparing the 3D scene…');
-          return;
-        }
-        progress(pct, `${MB(got)} MB of ${MB(total)} MB`);
-        if (Date.now() - lastChange > 60000) fail('The download stalled. Check your connection and try again.');
-      }, 400);
     }
 
     buttons.forEach(b => b.addEventListener('click', () => {

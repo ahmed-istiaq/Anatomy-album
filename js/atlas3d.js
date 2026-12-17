@@ -143,6 +143,20 @@ export async function createViewer() {
   canvas.addEventListener('pointerleave', () => { clearTimeout(wait); onHover(null); });
 
   let observer;
+
+  // Idle spin: the body turns slowly until the user touches or uses it, then it stays put.
+  // It only runs while the model is on screen, the tab is visible and the Detailed model is not covering it.
+  let idle = !window.matchMedia('(prefers-reduced-motion: reduce)').matches, ticking = false, onScreen = false, io;
+  controls.autoRotateSpeed = 1.4;
+  const stopIdle = () => { idle = false; controls.autoRotate = false; io?.disconnect(); };
+  const tick = () => {
+    if (!idle || !onScreen) { ticking = false; return; }
+    if (!document.hidden && !canvas.closest('.stage')?.classList.contains('detail-on')) controls.update();
+    requestAnimationFrame(tick);
+  };
+  const wake = () => { if (idle && onScreen && !ticking) { ticking = true; controls.autoRotate = true; requestAnimationFrame(tick); } };
+  controls.addEventListener('start', stopIdle);
+
   return {
     info,
     setGrab(on) { grab = !!on; applyGrab(); },
@@ -159,19 +173,23 @@ export async function createViewer() {
         body ? home() : draw();
       });
       observer.observe(host);
+      io?.disconnect();
+      if (idle && 'IntersectionObserver' in window) { io = new IntersectionObserver(es => { onScreen = es[0].isIntersecting; wake(); }); io.observe(host); }
     },
     setSex,
     setLayers(next) { layers = new Set(next); applyLayers(); },
     highlight(next) { Object.assign(lit, next); paint(); },
     rotate(angle) {
+      stopIdle();
       const offset = camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), angle);
       camera.position.copy(controls.target).add(offset); controls.update(); draw();
     },
     zoom(factor) {
+      stopIdle();
       const offset = camera.position.clone().sub(controls.target).multiplyScalar(factor);
       offset.setLength(THREE.MathUtils.clamp(offset.length(), 0.6, 8));
       camera.position.copy(controls.target).add(offset); controls.update(); draw();
     },
-    reset: () => body && home()
+    reset: () => { stopIdle(); if (body) home(); }
   };
 }

@@ -325,3 +325,11 @@ Basic model default thake (open-anatomy-3d). 3D box-er upore "Basic model | Deta
 - **Patch:** Human Atlas model URL `/models/...` hishebe likhe, subfolder-e kaj korena. `scripts/patch-human-atlas.mjs` build-er age URL thik kore. Upstream code bodlale patch fail kore build thamiye dey.
 - **Phone:** phone ba kom memory-r device-e Detailed chaple age warning dekhay (Load anyway / Cancel).
 - **License:** Human Atlas MIT license `licenses/human-atlas-LICENSE` ar build-er `human-atlas/LICENSE`-e thake. Credit 3D box-er niche dekhay.
+
+## Model cache (device-e save thake)
+
+Prothom bar 3D model download hole browser/phone-e `sw.js` (service worker) seta device-e rekhe dey. Porer bar theke Basic ar Detailed duto-i druto load hoy, abar download hoy na. Model theke jabe na jotokkhon browser cache clear na kore.
+
+- Model file (`models/*.glb`) ba Human Atlas version bodlale `sw.js`-er prothom line-e `CACHE = 'av-assets-v1'` ke `v2`, `v3`... koro. Tahole sobar device-e notun file ekbar download hobe.
+- iPhone/iPad-er Safari kichu din (~7 din) site na khulle cache nije theke muche dite pare; tokhon abar ekbar download hobe.
+- Basic model prothom user touch korar age dhire ghure, touch korle ghora thame.
