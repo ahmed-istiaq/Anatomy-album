@@ -30,6 +30,14 @@
     ['Lower Limb', '<path d="M112 334l34 12-8 108-4 134h-30l6-134zM188 334l-34 12 8 108 4 134h30l-6-134z"/>']
   ];
 
+  const svg = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON = {
+    search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+    chevron: svg('<path d="M6 9l6 6 6-6"/>'),
+    close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+    eye: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
+    eyeOff: svg('<path d="M3 3l18 18M10.6 6a10 10 0 0 1 1.4-.1c6 0 9.5 6.1 9.5 6.1a16 16 0 0 1-2.7 3.4M6.5 6.9C4 8.6 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>')
+  };
   const LAYERS = [['skeleton', 'Skeleton'], ['muscles', 'Muscles'], ['organs', 'Organs'], ['vessels', 'Vessels'], ['nerves', 'Nerves']];
   const DEFAULT = ['skeleton', 'organs', 'vessels'];
   const DETAIL_DEFAULT = ['skeletal', 'cardiac', 'respiratory', 'digestive', 'arterial', 'venous'];
@@ -94,9 +102,18 @@
         <div class="viewbar" hidden>
           <span class="seg sx" role="group" aria-label="Body"><button data-sex="male" aria-pressed="${sex === 'male'}">Male</button><button data-sex="female" aria-pressed="${sex === 'female'}">Female</button></span>
           <span class="seg ctl"><button data-view="left" aria-label="Rotate left">⟲</button><button data-view="right" aria-label="Rotate right">⟳</button><button data-view="in" aria-label="Zoom in">+</button><button data-view="out" aria-label="Zoom out">−</button><button data-view="reset">Reset</button></span>
-          <select id="structure" aria-label="Find a structure"><option value="">Find a structure</option></select>
         </div>
         <div class="picked" hidden></div>
+        <div class="finder" hidden>
+          <button type="button" class="find-btn" aria-haspopup="listbox" aria-expanded="false">${ICON.search}<span>Find a structure</span>${ICON.chevron}</button>
+          <button type="button" class="find-x" aria-label="Clear selection" hidden>${ICON.close}</button>
+          <div class="find-pop" hidden>
+            <label class="find-field">${ICON.search}<input type="search" placeholder="Search structures" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search structures" role="combobox" aria-expanded="true" aria-controls="find-list"></label>
+            <ul class="find-list" id="find-list" role="listbox" aria-label="Structures"></ul>
+            <p class="find-empty" hidden>No structure matches your search.</p>
+          </div>
+        </div>
+        <button type="button" class="unhide" hidden>${ICON.eye}<span></span></button>
         <div class="coach" hidden aria-hidden="true">
           <div class="lesson"><span class="demo one"><i></i></span><p><b>1 finger</b>Drag to spin</p></div>
           <div class="lesson"><span class="demo two"><i></i><i></i></span><p><b>2 fingers</b>Drag to move, pinch to zoom</p></div>
@@ -152,38 +169,102 @@
     function select(hit) {
       live.highlight({ selected: hit?.key || '' });
       picked.hidden = !hit;
-      if (!hit) return show('');
+      if (!hit) { fnd.label(''); return show(''); }
       const name = live.describe(hit.key).label, region = regionFor(hit);
+      fnd.label(name);
       const term = (detailOn() ? name.replace(/\b(left|right)\b\s*/gi, '') : name).replace(/\s*\(.*\)$/, '').toLowerCase();
       const words = detailOn() ? [term, term.split(' of ')[0]] : [term, ...(SYNONYMS[hit.key.replace(/_[lr]$/, '')] || [])];
       const matches = videos.filter(v => { const text = [v.title, v.subcategory, (v.structures || []).join(' ')].join(' ').toLowerCase(); return words.some(w => text.includes(w)); }).slice(0, 3);
       show(region, name);
-      picked.innerHTML = `<b>${esc(name)}</b>${matches.map(v => `<a href="#/video/${encodeURIComponent(v.id)}">${esc(v.title)}</a>`).join('')}<a class="all" href="${link(region)}">All ${esc(region)} videos</a>`;
+      picked.innerHTML = `<b>${esc(name)}</b>${matches.map(v => `<a href="#/video/${encodeURIComponent(v.id)}">${esc(v.title)}</a>`).join('')}<a class="all" href="${link(region)}">All ${esc(region)} videos</a><button type="button" class="pk-hide" data-hide="${esc(hit.key)}">${ICON.eyeOff}Hide this structure</button>`;
     }
+
+    // Searchable structure finder (replaces the plain select).
+    const fnd = (() => {
+      const box = q('.finder'), btn = box.querySelector('.find-btn'), text = btn.querySelector('span'), pop = box.querySelector('.find-pop');
+      const input = box.querySelector('input'), list = box.querySelector('.find-list'), empty = box.querySelector('.find-empty'), x = box.querySelector('.find-x');
+      let items = [], shown = [], active = -1, onpick = () => {};
+      const mark = (t, k) => { const i = k ? t.toLowerCase().indexOf(k) : -1; return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<mark>${esc(t.slice(i, i + k.length))}</mark>${esc(t.slice(i + k.length))}`; };
+      const render = () => {
+        const k = input.value.trim().toLowerCase();
+        let res = items;
+        if (k) res = items.filter(i => i.label.toLowerCase().includes(k)).sort((a, b) => (b.label.toLowerCase().startsWith(k) - a.label.toLowerCase().startsWith(k)) || a.label.localeCompare(b.label)).slice(0, 80);
+        shown = res; active = k && res.length ? 0 : -1;
+        let last = null, html = '';
+        res.forEach((it, i) => {
+          if (!k && it.group !== last) { last = it.group; html += `<li class="fg" role="presentation">${esc(it.group)}</li>`; }
+          html += `<li role="option" id="fo${i}" data-i="${i}" aria-selected="${i === active}"><span>${mark(it.label, k)}</span>${k ? `<em>${esc(it.group)}</em>` : ''}</li>`;
+        });
+        list.innerHTML = html; list.scrollTop = 0;
+        empty.hidden = res.length > 0;
+      };
+      const setActive = n => {
+        if (!shown.length) return;
+        active = Math.max(0, Math.min(shown.length - 1, n));
+        list.querySelectorAll('[aria-selected=true]').forEach(e => e.setAttribute('aria-selected', 'false'));
+        const el = list.querySelector(`#fo${active}`); el.setAttribute('aria-selected', 'true'); el.scrollIntoView({ block: 'nearest' });
+        input.setAttribute('aria-activedescendant', el.id);
+      };
+      const open = () => { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); input.value = ''; render(); input.focus({ preventScroll: true }); };
+      const close = () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+      const pick = i => { const it = shown[i]; if (!it) return; close(); text.textContent = it.label; box.classList.add('has'); x.hidden = false; onpick(it.value); };
+      const label = t => { text.textContent = t || 'Find a structure'; box.classList.toggle('has', !!t); x.hidden = !t; };
+      btn.addEventListener('click', () => (pop.hidden ? open() : close()));
+      x.addEventListener('click', () => { label(''); onpick(''); });
+      input.addEventListener('input', render);
+      input.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+        else if (e.key === 'Enter') { e.preventDefault(); pick(Math.max(active, 0)); }
+        else if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); }
+      });
+      list.addEventListener('pointerdown', e => e.preventDefault());   // keep the keyboard open on phones
+      list.addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) pick(+li.dataset.i); });
+      document.addEventListener('pointerdown', e => { if (!box.isConnected) return; if (!pop.hidden && !box.contains(e.target)) close(); });
+      return {
+        set(v) { items = v; label(''); close(); },
+        label,
+        show() { box.hidden = false; },
+        onpick(f) { onpick = f; }
+      };
+    })();
+    fnd.onpick(k => {
+      if (!k) return select(null);
+      const d = live.describe(k);
+      // Turn the layer on so the chosen structure is visible.
+      const button = q(detailOn() ? `[data-dlayer="${d.system}"]` : `[data-layer="${d.system}"]`);
+      if (button?.getAttribute('aria-pressed') === 'false') button.click();
+      select({ key: k, height: d.height });
+    });
+    const basicItems = sex => Object.values(live.info).filter(s => s.system !== 'skin' && s.system !== 'joints' && (!s.sex || s.sex === sex)).map(s => ({ value: s.key, label: s.label, group: (LAYERS.find(l => l[0] === s.system) || [0, s.system])[1] })).sort((a, b) => a.group.localeCompare(b.group) || a.label.localeCompare(b.label));
+    const detailItems = d => d.parts.map((p, i) => ({ value: String(i), label: p.name, group: (d.systems.find(s => s.id === p.system) || { name: p.system }).name })).filter((_, i) => d.parts[i].system !== 'integumentary').sort((a, b) => a.group.localeCompare(b.group) || a.label.localeCompare(b.label));
+
+    // Hide one structure at a time, then bring them all back.
+    const unhide = q('.unhide');
+    const refreshHidden = () => { const n = live ? live.hiddenCount() : 0; unhide.hidden = !n; unhide.querySelector('span').textContent = `Show ${n} hidden`; };
+    picked.addEventListener('click', e => {
+      const b = e.target.closest('[data-hide]'); if (!b || !live) return;
+      live.hide(b.dataset.hide); select(null); refreshHidden();
+    });
+    unhide.addEventListener('click', () => { live.showAll(); refreshHidden(); });
 
     // Detailed model: the viewer draws it (see detail.js for the loading screen).
     let liveResolve; const liveReady = new Promise(r => { liveResolve = r; });
     const dlOn = () => local.get('av_dlayers', DETAIL_DEFAULT);
-    const basicOptions = sex => '<option value="">Find a structure</option>' + Object.values(live.info).filter(s => s.system !== 'skin' && s.system !== 'joints' && (!s.sex || s.sex === sex)).sort((a, b) => a.label.localeCompare(b.label)).map(s => `<option value="${esc(s.key)}">${esc(s.label)}</option>`).join('');
-    const detailOptions = d => {
-      const by = new Map();
-      d.parts.forEach((p, i) => { if (p.system !== 'integumentary') (by.get(p.system) || by.set(p.system, []).get(p.system)).push([i, p.name]); });
-      return '<option value="">Find a structure</option>' + d.systems.filter(s => by.has(s.id)).map(s => `<optgroup label="${esc(s.name)}">${by.get(s.id).sort((a, b) => a[1].localeCompare(b[1])).map(([i, n]) => `<option value="${i}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
-    };
     if (window.AV.detail) window.AV.detail.bind(root, {
       viewer: () => liveReady,
       apply(mode) {
         if (!live) return;
         q('.stage').classList.toggle('detail-on', mode === 'detail');
         live.setMode(mode);
-        picked.hidden = true; show('');
+        picked.hidden = true; show(''); refreshHidden();
         if (mode === 'detail') {
           const d = live.detailInfo(), on = dlOn(), box = q('.dlayers');
           box.innerHTML = d.systems.map(s => `<button type="button" data-dlayer="${s.id}" style="--c:${s.color}" aria-pressed="${on.includes(s.id)}"><i></i>${esc(s.name)}</button>`).join('');
           live.setLayers(on);
-          q('#structure').innerHTML = detailOptions(d);
+          fnd.set(detailItems(d));
         } else {
-          q('#structure').innerHTML = basicOptions(local.get('av_sex', 'male'));
+          fnd.set(basicItems(local.get('av_sex', 'male')));
         }
       },
       free: () => live && live.disposeDetail()
@@ -283,8 +364,7 @@
         xb.onclick = () => setFull(false);
         q('.viewbar').hidden = false;
         button.hidden = true;
-        const list = Object.values(v.info).filter(s => s.system !== 'skin' && s.system !== 'joints' && (!s.sex || s.sex === sex)).sort((a, b) => a.label.localeCompare(b.label));
-        q('#structure').innerHTML = '<option value="">Find a structure</option>' + list.map(s => `<option value="${esc(s.key)}">${esc(s.label)}</option>`).join('');
+        fnd.set(basicItems(sex)); fnd.show(); refreshHidden();
         root.querySelectorAll('[data-sex]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sex === sex));
         local.set('av_sex', sex);
         picked.hidden = true; show('');
@@ -301,14 +381,6 @@
     root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => ({
       left: () => live.rotate(-Math.PI / 4), right: () => live.rotate(Math.PI / 4), in: () => live.zoom(0.8), out: () => live.zoom(1.25), reset: () => live.reset()
     })[b.dataset.view]());
-    q('#structure').onchange = e => {
-      const k = e.target.value;
-      if (!k) return select(null);
-      // Turn the layer on so the chosen structure is visible.
-      const button = q(detailOn() ? `[data-dlayer="${live.describe(k).system}"]` : `[data-layer="${live.info[k].system}"]`);
-      if (button?.getAttribute('aria-pressed') === 'false') button.click();
-      select({ key: k });
-    };
 
     // The 3D body loads on its own on every screen; the button only appears if loading fails.
     q('#load3d').hidden = true;

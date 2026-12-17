@@ -136,7 +136,7 @@ export async function createViewer() {
     if (!body) return null;
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((event.clientX - r.left) / r.width * 2 - 1, -(event.clientY - r.top) / r.height * 2 + 1), camera);
-    const meshes = Object.values(body.parts).flat().filter(m => layers.has(info[m.userData.key].system));
+    const meshes = Object.values(body.parts).flat().filter(m => m.visible && layers.has(info[m.userData.key].system));
     const hits = ray.intersectObjects(meshes, false);
     // An organ behind the ribs is what someone pointing at the chest means.
     const hit = hits.find(h => info[h.object.userData.key].system === 'organs') || hits[0];
@@ -150,10 +150,25 @@ export async function createViewer() {
   const pickScene = new THREE.Scene();
   const pickTarget = new THREE.WebGLRenderTarget(1, 1);
   const pixel = new Uint8Array(4);
+  // Hidden parts: one texel per part (red = 255 means hidden). The shaders look it up through the part index attribute.
+  const hideUniforms = { hideTex: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, hideW: { value: 1 } };
+  hideUniforms.hideTex.value.needsUpdate = true;
+  const HIDE_LOOKUP = 'texture2D(hideTex, vec2((partIndex + 0.5) / hideW, 0.5)).r';
+  const patchHide = mat => {
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.hideTex = hideUniforms.hideTex; sh.uniforms.hideW = hideUniforms.hideW;
+      sh.vertexShader = 'attribute float partIndex; uniform sampler2D hideTex; uniform float hideW; varying float vHide;\n'
+        + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHide = ' + HIDE_LOOKUP + ';');
+      sh.fragmentShader = 'varying float vHide;\n'
+        + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vHide > 0.5) discard;');
+    };
+    return mat;
+  };
   const pickMaterial = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    vertexShader: 'attribute float partIndex; varying float id; void main(){ id = partIndex; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying float id; void main(){ float v = floor(id + 0.5); gl_FragColor = vec4(mod(v, 256.0) / 255.0, floor(v / 256.0) / 255.0, 0.0, 1.0); }'
+    uniforms: { hideTex: hideUniforms.hideTex, hideW: hideUniforms.hideW },
+    vertexShader: 'attribute float partIndex; uniform sampler2D hideTex; uniform float hideW; varying float id; varying float vHide; void main(){ id = partIndex; vHide = ' + HIDE_LOOKUP + '; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying float id; varying float vHide; void main(){ if (vHide > 0.5) discard; float v = floor(id + 0.5); gl_FragColor = vec4(mod(v, 256.0) / 255.0, floor(v / 256.0) / 255.0, 0.0, 1.0); }'
   });
   const overlay = (intensity) => {
     const m = new THREE.Mesh(EMPTY, new THREE.MeshStandardMaterial({ color: '#ffd166', emissive: '#ffd166', emissiveIntensity: intensity, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
@@ -239,7 +254,7 @@ export async function createViewer() {
       g.computeBoundingSphere(); g.computeBoundingBox();
       for (const i of list) ranges[i].geo = g;
       const skin = id === 'integumentary';
-      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, metalness: 0.08, roughness: 0.55, side: THREE.DoubleSide, transparent: skin, opacity: skin ? 0.1 : 1, depthWrite: !skin }));
+      const mesh = new THREE.Mesh(g, patchHide(new THREE.MeshStandardMaterial({ color, metalness: 0.08, roughness: 0.55, side: THREE.DoubleSide, transparent: skin, opacity: skin ? 0.1 : 1, depthWrite: !skin })));
       if (skin) mesh.renderOrder = 10;
       root.add(mesh); meshes.set(id, mesh);
       if (!skin) { const pm = new THREE.Mesh(g, pickMaterial); pm.frustumCulled = false; pickScene.add(pm); pickMeshes.set(id, pm); }
@@ -249,7 +264,11 @@ export async function createViewer() {
     const hoverMesh = overlay(0.55), selectMesh = overlay(0.95);
     root.add(hoverMesh, selectMesh);
     scene.add(root);
-    det = { root, meshes, pickMeshes, ranges, systems, parts: atlas.parts, hoverMesh, selectMesh };
+    const hideW = THREE.MathUtils.ceilPowerOfTwo(atlas.parts.length), hideData = new Uint8Array(hideW * 4);
+    const hideTex = new THREE.DataTexture(hideData, hideW, 1);
+    hideTex.needsUpdate = true;
+    hideUniforms.hideTex.value = hideTex; hideUniforms.hideW.value = hideW;
+    det = { root, meshes, pickMeshes, ranges, systems, parts: atlas.parts, hoverMesh, selectMesh, hidden: new Set(), hideData, hideTex };
     return det;
   }
 
@@ -259,6 +278,7 @@ export async function createViewer() {
     det.meshes.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
     pickScene.clear();
     for (const o of [det.hoverMesh, det.selectMesh]) { if (o.geometry !== EMPTY) o.geometry.dispose(); o.material.dispose(); }
+    det.hideTex.dispose(); hideUniforms.hideTex.value = new THREE.DataTexture(new Uint8Array(4), 1, 1); hideUniforms.hideTex.value.needsUpdate = true; hideUniforms.hideW.value = 1;
     det = null; detPromise = null; draw();
   }
 
@@ -281,7 +301,7 @@ export async function createViewer() {
   function paintDetail() {
     if (!det) return;
     for (const [mesh, key] of [[det.hoverMesh, lit.hover], [det.selectMesh, lit.selected]]) {
-      const show = key !== '' && key != null && det.parts[+key] && dlayers.has(det.parts[+key].system);
+      const show = key !== '' && key != null && det.parts[+key] && dlayers.has(det.parts[+key].system) && !det.hidden.has(+key);
       const want = show ? String(key) : '';
       if (mesh.userData.key !== want) {
         if (mesh.geometry !== EMPTY) mesh.geometry.dispose();
@@ -366,7 +386,21 @@ export async function createViewer() {
     loadDetail(opts) { return detPromise ||= buildDetail(opts).catch(e => { detPromise = null; throw e; }); },
     disposeDetail() { if (mode === 'detail') api.setMode('basic'); disposeDetail(); },
     detailInfo: () => det && { systems: det.systems, parts: det.parts },
-    describe: key => mode === 'detail' && det ? { label: det.parts[+key].name, system: det.parts[+key].system } : { label: info[key].label, system: info[key].system },
+    describe: key => {
+      if (mode === 'detail' && det) { const p = det.parts[+key]; return { label: p.name, system: p.system, height: (p.bounds[0][1] + p.bounds[1][1]) / 2 }; }
+      return { label: info[key].label, system: info[key].system };
+    },
+    hide(key) {
+      if (mode === 'detail') { if (!det) return; det.hidden.add(+key); det.hideData[+key * 4] = 255; det.hideTex.needsUpdate = true; }
+      else if (body) { (body.hidden ||= new Set()).add(key); (body.parts[key] || []).forEach(m => { m.visible = false; }); }
+      lit.hover = ''; lit.selected = ''; paint();
+    },
+    showAll() {
+      if (mode === 'detail') { if (!det) return; det.hidden.clear(); det.hideData.fill(0); det.hideTex.needsUpdate = true; }
+      else if (body?.hidden) { for (const k of body.hidden) (body.parts[k] || []).forEach(m => { m.visible = true; }); body.hidden.clear(); }
+      paint();
+    },
+    hiddenCount: () => (mode === 'detail' ? det?.hidden.size : body?.hidden?.size) || 0,
     setMode(m) {
       if (m === 'detail' && !det) return;
       mode = m; lit.hover = ''; lit.selected = '';
