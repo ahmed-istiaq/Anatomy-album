@@ -749,7 +749,7 @@ button.chip{cursor:pointer}
   .tools{gap:8px}
   .tools .quick,.tools .icon-btn,.tools .btn{height:42px}
 }
-@media(min-width:1121px) and (max-width:1440px){#nav a{padding:9px 13px;font-size:13px}}
+@media(min-width:1121px){#nav a{padding:9px 13px;font-size:13px}.tools .quick kbd{display:none}}
 @media(min-width:1121px){
   .tools .quick{height:42px;padding:0 10px 0 16px;border-radius:99px;background:color-mix(in srgb,var(--bg) 55%,transparent);transition:border-color .2s,color .2s,box-shadow .2s}
   .tools .quick:hover{border-color:var(--cyan);color:var(--text);box-shadow:0 0 0 4px color-mix(in srgb,var(--cyan) 14%,transparent)}
@@ -778,7 +778,7 @@ button.chip{cursor:pointer}
   .tools a.pill{border-color:var(--text);background:var(--text);color:var(--bg)}
   .tools a.pill:hover{background:var(--cyan);border-color:var(--cyan);color:var(--on-cyan,#04222a)}
 }
-@media(min-width:1121px) and (max-width:1440px){#nav a{padding:10px 13px;font-size:13px}}
+@media(min-width:1121px){#nav a{padding:10px 13px;font-size:13px}}
 @media(min-width:1121px) and (max-width:1279px){#nav a{padding:10px 9px;font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){.nav-ind{transition:none}}
 
@@ -917,3 +917,15 @@ button.chip{cursor:pointer}
   .foot-bottom{flex-direction:column}
 }
 @media(max-width:340px){.foot-top{grid-template-columns:1fr}}
+
+/* Install button (shown only when the browser can install the app) */
+html:not([data-pwa]) [data-install]{display:none!important}
+.install-btn{display:none}
+@media(min-width:1121px){
+  #nav a.nav-install{display:none}
+  .tools .install-btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 13px;border:1px solid color-mix(in srgb,var(--cyan) 50%,var(--line));border-radius:99px;background:color-mix(in srgb,var(--cyan) 10%,transparent);color:var(--text);font:600 13.5px var(--body);cursor:pointer;transition:background .2s,transform .25s var(--spring),border-color .2s}
+  .tools .install-btn:hover{background:color-mix(in srgb,var(--cyan) 20%,transparent);border-color:var(--cyan);transform:translateY(-1px)}
+  .tools .install-btn svg{width:17px;height:17px;color:var(--cyan)}
+}
+@media(min-width:1121px){.tools .install-btn span{display:none}.tools .install-btn{width:42px;padding:0;justify-content:center}.tools .quick kbd{display:none}}
+@media(min-width:1121px){.bar-top{gap:12px}}
