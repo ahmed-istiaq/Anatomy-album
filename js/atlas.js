@@ -55,6 +55,11 @@
   function markup() {
     const on = layersOn(), sex = local.get('av_sex', 'male');
     return `<div class="atlas">
+      <div class="mode-switch" data-mode="basic" role="group" aria-label="3D model detail">
+        <button type="button" data-mode="basic" aria-pressed="true">Basic model</button>
+        <button type="button" data-mode="detail" aria-pressed="false">Detailed model <em>(heavy)</em></button>
+        <p class="mode-note">Detailed model: larger download, best on desktop/Wi-Fi.</p>
+      </div>
       <div class="stage">
         <div class="flat"><svg viewBox="18 0 264 610" role="group" aria-label="Body atlas. Choose a region to see its videos.">
           <g class="skin">${skin}</g>
@@ -80,6 +85,8 @@
         </div>
       </div>
       <p class="credit">3D anatomy: <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">open-anatomy-3d</a>, adapted from BodyParts3D © DBCLS, HuBMAP Human Reference Atlas and MakeHuman. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. <a href="models/ATTRIBUTION.md" target="_blank">Details</a></p>
+      <p class="credit credit-detail" hidden>Detailed model: <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noopener">Human Atlas</a> by ashemag (<a href="licenses/human-atlas-LICENSE" target="_blank">MIT license</a>). BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. <a href="human-atlas/ATTRIBUTION.md" target="_blank">Details</a></p>
+      <p class="credit">For education only, not for diagnosis.</p>
     </div>`;
   }
 
@@ -89,6 +96,7 @@
   // stats: { region: { total, studied } }, videos: published list
   function bind(root, stats, videos) {
     const q = s => root.querySelector(s);
+    if (window.AV.detail) window.AV.detail.bind(root);
     const atlas = q('.atlas'), info = q('#region-info'), picked = q('.picked'), idle = info.innerHTML;
     let live = null;
 
