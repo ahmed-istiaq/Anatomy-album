@@ -58,6 +58,7 @@
       <div class="mode-switch" data-mode="basic" role="group" aria-label="3D model detail">
         <button type="button" data-mode="basic" aria-pressed="true">Basic model</button>
         <button type="button" data-mode="detail" aria-pressed="false">Detailed model <em>(heavy)</em></button>
+        <button type="button" class="fs-open" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Full screen</span></button>
         <p class="mode-note">Detailed model: larger download, best on desktop/Wi-Fi.</p>
       </div>
       <div class="stage">
@@ -97,6 +98,14 @@
   function bind(root, stats, videos) {
     const q = s => root.querySelector(s);
     if (window.AV.detail) window.AV.detail.bind(root);
+    {
+      const fsb = root.querySelector('.fs-open'), s = root.querySelector('.stage');
+      fsb.addEventListener('click', () => {
+        if (s._setFull) return s._setFull(!s.classList.contains('full'));
+        const on = s.classList.toggle('full'), x = root.querySelector('#fsclose');   // 3D not ready yet: plain toggle
+        document.documentElement.classList.toggle('fs3d', on); x.hidden = !on; x.onclick = () => fsb.click();
+      });
+    }
     const atlas = q('.atlas'), info = q('#region-info'), picked = q('.picked'), idle = info.innerHTML;
     let live = null;
 
@@ -185,14 +194,13 @@
         }, true);
         stage.addEventListener('wheel', () => { if (step === 1) show(2); }, { capture: true, passive: true });
         stage._setFull = on => {
-          if (!phone.matches && on) return;
           full = on;
           stage.classList.toggle('full', on); document.documentElement.classList.toggle('fs3d', on);
           xb.hidden = !on; gb.hidden = on;
           if (v.setGrab) v.setGrab(on || !phone.matches);
           if (on) {
-            slots = mover.map(s => { const el = q(s), ph = document.createComment(s); el.replaceWith(ph); stage.append(el); return [el, ph]; });
-            tut.start();
+            if (phone.matches) slots = mover.map(s => { const el = q(s), ph = document.createComment(s); el.replaceWith(ph); stage.append(el); return [el, ph]; });
+            if (phone.matches) tut.start();
           } else {
             slots.forEach(([el, ph]) => ph.replaceWith(el)); slots = [];
             tut.stop();

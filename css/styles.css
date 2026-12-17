@@ -609,14 +609,7 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 }
 /* phone full-screen: restore the earlier stacked layout with the new look */
 .stage.full{border:0;border-radius:0;container-type:normal}
-.stage.full .viewbar{display:flex}
-.stage.full .viewbar>*{position:static!important;bottom:auto}
-.stage.full .layers{position:relative;top:auto;flex-direction:row;border-radius:99px;padding:4px}
-.stage.full .layers button{flex:none;border-radius:99px;padding:7px 12px 7px 10px}
-.stage.full .picked{left:12px;right:12px;width:auto}
 @media(max-width:640px){.stage:not(.full) .layers{justify-content:flex-start}.stage:not(.full) .picked{bottom:84px}}
-.stage.full .viewbar{flex-wrap:wrap;justify-content:center;gap:8px}
-.stage.full .viewbar>select{width:min(260px,76vw);max-width:none;height:40px;padding:0 34px 0 38px}
 
 /* ================= Admin portal, modern console ================= */
 .admin{grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
@@ -807,3 +800,32 @@ button.chip{cursor:pointer}
 .dh-bar{height:10px;border-radius:10px;overflow:hidden;background:var(--line)}.dh-bar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--teal),var(--cyan));transition:width .4s}
 .dh-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}.dh-actions .btn{padding:10px 18px}
 @media(max-width:640px){.mode-switch button{flex-basis:120px;font-size:13px;padding:0 10px}}
+
+@media(max-width:640px){
+.stage.full .viewbar{display:flex}
+.stage.full .viewbar>*{position:static!important;bottom:auto}
+.stage.full .layers{position:relative;top:auto;flex-direction:row;border-radius:99px;padding:4px}
+.stage.full .layers button{flex:none;border-radius:99px;padding:7px 12px 7px 10px}
+.stage.full .picked{left:12px;right:12px;width:auto}
+.stage.full .viewbar{flex-wrap:wrap;justify-content:center;gap:8px}
+.stage.full .viewbar>select{width:min(260px,76vw);max-width:none;height:40px;padding:0 34px 0 38px}
+}
+
+/* full screen for both models on every screen size */
+.stage .fs-close{display:none}
+.stage .fs-close:not([hidden]){display:grid;place-items:center;position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:40;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;box-shadow:0 10px 26px -10px rgba(0,0,0,.6);transition:transform .3s var(--spring)}
+.stage .fs-close:not([hidden]):hover{transform:rotate(90deg)}
+.stage.full .fs-close{z-index:40}
+@media(min-width:641px){
+  html.fs3d{overflow:hidden}
+  .stage.full{position:fixed;inset:0;z-index:80;width:auto;height:100vh;height:100dvh;min-height:0;border-radius:0;border:0;box-shadow:none;background:var(--bg)}
+  .stage.full .layers{top:calc(14px + env(safe-area-inset-top));left:14px}
+  .stage.full .viewbar>select{top:calc(14px + env(safe-area-inset-top));right:72px}
+  .stage.full .viewbar>.seg{bottom:calc(16px + env(safe-area-inset-bottom))}.stage.full .viewbar>.sx{left:14px}.stage.full .viewbar>.ctl{right:14px}
+  .stage.full .picked{bottom:calc(76px + env(safe-area-inset-bottom));left:14px}
+}
+.mode-switch .fs-open{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;min-width:44px;padding:0 16px;border:1px solid var(--line);background:none}
+.mode-switch .fs-open svg{flex:none;width:18px;height:18px}
+.mode-switch .fs-open:hover{border-color:var(--cyan);color:var(--text)}
+@media(max-width:420px){.mode-switch .fs-open span{display:none}.mode-switch .fs-open{padding:0 12px}}
+.stage .fs-close svg{width:22px;height:22px;display:block}
