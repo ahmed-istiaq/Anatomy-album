@@ -317,12 +317,11 @@ Notun manual add korar niyom (GitHub-e):
 
 ## Detailed 3D model (Human Atlas)
 
-Basic model default thake (open-anatomy-3d). 3D box-er upore "Basic model | Detailed model (heavy)" toggle ache. **Detailed** chaple tokhon-i Human Atlas (2,234-ta structure, proay 33 MB) ekta iframe-e load hoy. Page khulle ei file gulo **download hoy na**. Basic-e fire gele iframe DOM theke muche jay, tai ek shomoy shudhu ekta 3D scene chole.
+Basic model default thake (open-anatomy-3d). 3D box-er upore "Basic model | Detailed model (heavy)" toggle ache. **Detailed** chaple tokhon-i Human Atlas-er data (2,234-ta structure, proay 33 MB) download hoy ar **site-er nijer 3D viewer-er moddhei** (iframe chara) dekhay, tai layer dock, search, structure card ar full screen Basic-er moto-i kaj kore. Page khulle ei file gulo **download hoy na**.
 
-- **Build:** Human Atlas er build GitHub Actions deploy-er shomoy nijei hoy (`scripts/build-human-atlas.sh`, Node 22). Output `human-atlas/` folder-e jay, repo-te commit hoy na (`.gitignore`-e ache). Build fail korle baki site thik thake, Detailed-e error state dekhay.
-- **Local-e build korte chaile:** `BASE=/human-atlas/ ./scripts/build-human-atlas.sh && python3 serve.py` (Node 22.13+ lage).
+- **Build:** deploy-er shomoy GitHub Actions `scripts/build-human-atlas.sh` chalay. Eta shudhu Human Atlas-er model data `human-atlas/` folder-e copy kore (Node/npm lage na). Folder repo-te commit hoy na (`.gitignore`-e ache). Fail korle baki site thik thake, Detailed-e error state dekhay.
+- **Local-e chalate chaile:** `./scripts/build-human-atlas.sh && python3 serve.py`
 - **Version:** `HUMAN_ATLAS_COMMIT` pin kora ache (`scripts/build-human-atlas.sh`). Notun version nite oi commit id bodlan.
-- **Patch:** Human Atlas model URL `/models/...` hishebe likhe, subfolder-e kaj korena. `scripts/patch-human-atlas.mjs` build-er age URL thik kore. Upstream code bodlale patch fail kore build thamiye dey.
 - **Phone:** phone ba kom memory-r device-e Detailed chaple age warning dekhay (Load anyway / Cancel).
 - **License:** Human Atlas MIT license `licenses/human-atlas-LICENSE` ar build-er `human-atlas/LICENSE`-e thake. Credit 3D box-er niche dekhay.
 

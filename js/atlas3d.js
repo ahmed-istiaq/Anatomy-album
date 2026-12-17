@@ -6,6 +6,16 @@ import { MeshoptDecoder } from '../vendor/three/addons/libs/meshopt_decoder.modu
 
 const SHOWN = ['skeleton', 'muscles', 'organs', 'vessels', 'nerves'];
 
+// Detailed model: Human Atlas data (MIT code, BodyParts3D CC BY 4.0), see human-atlas/ATTRIBUTION.md.
+const DETAIL_BASE = 'human-atlas/';
+const DETAIL_SYSTEMS = [
+  ['skeletal', 'Skeleton', '#e2d9ba'], ['muscular', 'Muscles', '#a85b50'], ['cardiac', 'Heart', '#b96760'], ['sensory', 'Sensory organs', '#b0c8ce'],
+  ['arterial', 'Arteries', '#c05245'], ['venous', 'Veins', '#527c9f'], ['nervous', 'Nervous system', '#d8b565'], ['respiratory', 'Respiratory', '#b98991'],
+  ['digestive', 'Digestive', '#b8916b'], ['urinary', 'Urinary', '#b47961'], ['lymphatic', 'Lymphatic', '#879f7c'], ['endocrine', 'Endocrine', '#c5a09a'],
+  ['reproductive', 'Reproductive', '#bda098'], ['integumentary', 'Body surface', '#ba9b7d'], ['connective', 'Connective tissue', '#aec3bb']
+];
+const DETAIL_DEFAULT = ['skeletal', 'cardiac', 'respiratory', 'digestive', 'arterial', 'venous'];
+
 export async function createViewer() {
   const catalog = await fetch('models/catalog.json').then(r => { if (!r.ok) throw new Error('catalog'); return r.json(); });
   const info = Object.fromEntries(catalog.map(s => [s.key, s]));
@@ -58,6 +68,7 @@ export async function createViewer() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const cache = {};
   let body = null, layers = new Set(['skeleton', 'organs', 'vessels']), lit = { hover: '', selected: '' };
+  let mode = 'basic', det = null, detPromise = null, dlayers = new Set(DETAIL_DEFAULT);
 
   function prepare(root) {
     const parts = {}, groups = {};
@@ -78,6 +89,7 @@ export async function createViewer() {
   }
 
   function paint() {
+    if (mode === 'detail') { paintDetail(); return; }
     if (!body) return;
     for (const [k, meshes] of Object.entries(body.parts)) {
       const on = k === lit.selected ? 0.9 : k === lit.hover ? 0.55 : 0;
@@ -86,13 +98,14 @@ export async function createViewer() {
     draw();
   }
   function applyLayers() {
+    if (mode === 'detail') { applyDetailLayers(); return; }
     if (!body) return;
     for (const name of SHOWN) if (body.groups[name]) body.groups[name].visible = layers.has(name);
     draw();
   }
 
   function home() {
-    const box = new THREE.Box3().setFromObject(body.root);
+    const box = new THREE.Box3().setFromObject(mode === 'detail' && det ? det.root : body.root);
     const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const distance = Math.max(size.y / 2 / half, size.x / 2 / (half * camera.aspect)) * (window.matchMedia("(max-width: 640px)").matches ? 1.3 : 1.08);
@@ -112,12 +125,14 @@ export async function createViewer() {
     if (body) scene.remove(body.root);
     body = next;
     scene.add(body.root);
+    body.root.visible = mode === 'basic';
     applyLayers(); paint(); home();
   }
 
   // Raycasting a million triangles is slow, so only visible layers are tested.
   const ray = new THREE.Raycaster();
   function pick(event) {
+    if (mode === 'detail') return pickDetail(event);
     if (!body) return null;
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((event.clientX - r.left) / r.width * 2 - 1, -(event.clientY - r.top) / r.height * 2 + 1), camera);
@@ -126,6 +141,175 @@ export async function createViewer() {
     // An organ behind the ribs is what someone pointing at the chest means.
     const hit = hits.find(h => info[h.object.userData.key].system === 'organs') || hits[0];
     return hit ? { key: hit.object.userData.key, height: hit.point.y } : null;
+  }
+
+
+  // ---------- Detailed model (drawn inside this same viewer, no iframe) ----------
+  // One merged mesh per body system keeps the draw calls low. A part's triangles are found again through `ranges`.
+  const EMPTY = new THREE.BufferGeometry();
+  const pickScene = new THREE.Scene();
+  const pickTarget = new THREE.WebGLRenderTarget(1, 1);
+  const pixel = new Uint8Array(4);
+  const pickMaterial = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    vertexShader: 'attribute float partIndex; varying float id; void main(){ id = partIndex; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying float id; void main(){ float v = floor(id + 0.5); gl_FragColor = vec4(mod(v, 256.0) / 255.0, floor(v / 256.0) / 255.0, 0.0, 1.0); }'
+  });
+  const overlay = (intensity) => {
+    const m = new THREE.Mesh(EMPTY, new THREE.MeshStandardMaterial({ color: '#ffd166', emissive: '#ffd166', emissiveIntensity: intensity, roughness: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.visible = false; m.frustumCulled = false; m.userData.key = ''; m.renderOrder = 5;
+    return m;
+  };
+
+  async function fetchBytes(url, signal, onBytes) {
+    const res = await fetch(url, { signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.body) { const b = new Uint8Array(await res.arrayBuffer()); onBytes(b.length); return b; }
+    const reader = res.body.getReader(), pieces = []; let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      pieces.push(value); size += value.length; onBytes(value.length);
+    }
+    const out = new Uint8Array(size); let at = 0;
+    for (const p of pieces) { out.set(p, at); at += p.length; }
+    return out;
+  }
+
+  async function buildDetail({ onProgress = () => {}, onStage = () => {}, signal } = {}) {
+    const base = new URL(DETAIL_BASE, document.baseURI).href;
+    const res = await fetch(base + 'models/atlas.json', { signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const atlas = await res.json();
+    const gz = 'DecompressionStream' in window;                       // older browsers fall back to the plain files
+    const total = atlas.chunks.reduce((n, c) => n + ((gz && c.gzipBytes) || c.bytes || 0), 0) || 1;
+    let got = 0;
+    const byChunk = atlas.chunks.map(() => []);
+    atlas.parts.forEach((p, i) => byChunk[p.chunk].push(i));
+    const slices = new Array(atlas.parts.length);
+
+    let next = 0;
+    const worker = async () => {
+      while (next < atlas.chunks.length) {
+        const ci = next++, c = atlas.chunks[ci], zipped = gz && !!c.gzip;
+        let bytes = await fetchBytes(base + (zipped ? c.gzip : c.url).replace(/^\//, ''), signal, n => { got += n; onProgress(got, total); });
+        if (zipped && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+          bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+        }
+        const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        for (const i of byChunk[ci]) {
+          const p = atlas.parts[i];
+          slices[i] = {
+            pos: new Float32Array(buf, p.positions, p.vertexCount * 3).slice(),
+            nor: new Int16Array(buf, p.normals, p.vertexCount * 3).slice(),
+            idx: new Uint32Array(buf, p.indices, p.indexCount).slice()
+          };
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+
+    onStage('Building the 3D body…');
+    await new Promise(r => setTimeout(r, 30));
+    const known = new Set(DETAIL_SYSTEMS.map(s => s[0]));
+    const groups = new Map(DETAIL_SYSTEMS.map(s => [s[0], []]));
+    atlas.parts.forEach((p, i) => groups.get(known.has(p.system) ? p.system : 'connective').push(i));
+    const root = new THREE.Group(), meshes = new Map(), pickMeshes = new Map(), ranges = new Array(atlas.parts.length), systems = [];
+    root.visible = false;
+    for (const [id, name, color] of DETAIL_SYSTEMS) {
+      const list = groups.get(id);
+      if (!list.length) continue;
+      let vt = 0, it = 0;
+      for (const i of list) { vt += atlas.parts[i].vertexCount; it += atlas.parts[i].indexCount; }
+      const pos = new Float32Array(vt * 3), nor = new Int16Array(vt * 3), idx = new Uint32Array(it), pid = new Float32Array(vt);
+      let v = 0, k = 0;
+      for (const i of list) {
+        const s = slices[i], n = atlas.parts[i].vertexCount;
+        pos.set(s.pos, v * 3); nor.set(s.nor, v * 3); pid.fill(i, v, v + n);
+        for (let j = 0; j < s.idx.length; j++) idx[k + j] = s.idx[j] + v;
+        ranges[i] = { v0: v, vn: n, i0: k, n: s.idx.length };
+        v += n; k += s.idx.length; slices[i] = null;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
+      g.setAttribute('partIndex', new THREE.BufferAttribute(pid, 1));
+      g.setIndex(new THREE.BufferAttribute(idx, 1));
+      g.computeBoundingSphere(); g.computeBoundingBox();
+      for (const i of list) ranges[i].geo = g;
+      const skin = id === 'integumentary';
+      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, metalness: 0.08, roughness: 0.55, side: THREE.DoubleSide, transparent: skin, opacity: skin ? 0.1 : 1, depthWrite: !skin }));
+      if (skin) mesh.renderOrder = 10;
+      root.add(mesh); meshes.set(id, mesh);
+      if (!skin) { const pm = new THREE.Mesh(g, pickMaterial); pm.frustumCulled = false; pickScene.add(pm); pickMeshes.set(id, pm); }
+      systems.push({ id, name, color, count: list.length });
+      await new Promise(r => setTimeout(r, 0));
+    }
+    const hoverMesh = overlay(0.55), selectMesh = overlay(0.95);
+    root.add(hoverMesh, selectMesh);
+    scene.add(root);
+    det = { root, meshes, pickMeshes, ranges, systems, parts: atlas.parts, hoverMesh, selectMesh };
+    return det;
+  }
+
+  function disposeDetail() {
+    if (!det) return;
+    scene.remove(det.root);
+    det.meshes.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
+    pickScene.clear();
+    for (const o of [det.hoverMesh, det.selectMesh]) { if (o.geometry !== EMPTY) o.geometry.dispose(); o.material.dispose(); }
+    det = null; detPromise = null; draw();
+  }
+
+  function applyDetailLayers() {
+    if (!det) return;
+    det.meshes.forEach((m, id) => { m.visible = dlayers.has(id); });
+    paintDetail();
+  }
+
+  function partGeometry(i) {
+    const r = det.ranges[i], g = r.geo, pa = g.attributes.position.array, na = g.attributes.normal.array, ia = g.index.array;
+    const out = new THREE.BufferGeometry(), a = r.v0 * 3, b = (r.v0 + r.vn) * 3, local = new Uint32Array(r.n);
+    for (let j = 0; j < r.n; j++) local[j] = ia[r.i0 + j] - r.v0;
+    out.setAttribute('position', new THREE.BufferAttribute(pa.subarray(a, b), 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(na.subarray(a, b), 3, true));
+    out.setIndex(new THREE.BufferAttribute(local, 1));
+    return out;
+  }
+
+  function paintDetail() {
+    if (!det) return;
+    for (const [mesh, key] of [[det.hoverMesh, lit.hover], [det.selectMesh, lit.selected]]) {
+      const show = key !== '' && key != null && det.parts[+key] && dlayers.has(det.parts[+key].system);
+      const want = show ? String(key) : '';
+      if (mesh.userData.key !== want) {
+        if (mesh.geometry !== EMPTY) mesh.geometry.dispose();
+        mesh.geometry = show ? partGeometry(+key) : EMPTY;
+        mesh.userData.key = want;
+      }
+      mesh.visible = show;
+    }
+    draw();
+  }
+
+  // Picking draws every visible part in its own colour into a 1 pixel target under the pointer, so it stays fast with 2 million triangles.
+  function pickDetail(event) {
+    if (!det) return null;
+    const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top;
+    if (x < 0 || y < 0 || x >= r.width || y >= r.height) return null;
+    det.pickMeshes.forEach((m, id) => { m.visible = dlayers.has(id); });
+    camera.updateMatrixWorld();
+    camera.setViewOffset(r.width, r.height, Math.floor(x), Math.floor(y), 1, 1);
+    renderer.setRenderTarget(pickTarget);
+    renderer.clear();
+    renderer.render(pickScene, camera);
+    renderer.readRenderTargetPixels(pickTarget, 0, 0, 1, 1, pixel);
+    renderer.setRenderTarget(null);
+    camera.clearViewOffset();
+    if (!pixel[3]) return null;
+    const i = pixel[0] + pixel[1] * 256, p = det.parts[i];
+    return p ? { key: String(i), height: (p.bounds[0][1] + p.bounds[1][1]) / 2 } : null;
   }
 
   let onHover = () => {}, onSelect = () => {}, down = null, wait;
@@ -151,13 +335,13 @@ export async function createViewer() {
   const stopIdle = () => { idle = false; controls.autoRotate = false; io?.disconnect(); };
   const tick = () => {
     if (!idle || !onScreen) { ticking = false; return; }
-    if (!document.hidden && !canvas.closest('.stage')?.classList.contains('detail-on')) controls.update();
+    if (!document.hidden) controls.update();
     requestAnimationFrame(tick);
   };
   const wake = () => { if (idle && onScreen && !ticking) { ticking = true; controls.autoRotate = true; requestAnimationFrame(tick); } };
   controls.addEventListener('start', stopIdle);
 
-  return {
+  const api = {
     info,
     setGrab(on) { grab = !!on; applyGrab(); },
     attach(host, handlers) {
@@ -177,7 +361,21 @@ export async function createViewer() {
       if (idle && 'IntersectionObserver' in window) { io = new IntersectionObserver(es => { onScreen = es[0].isIntersecting; wake(); }); io.observe(host); }
     },
     setSex,
-    setLayers(next) { layers = new Set(next); applyLayers(); },
+    setLayers(next) { if (mode === 'detail') dlayers = new Set(next); else layers = new Set(next); applyLayers(); },
+    getMode: () => mode,
+    loadDetail(opts) { return detPromise ||= buildDetail(opts).catch(e => { detPromise = null; throw e; }); },
+    disposeDetail() { if (mode === 'detail') api.setMode('basic'); disposeDetail(); },
+    detailInfo: () => det && { systems: det.systems, parts: det.parts },
+    describe: key => mode === 'detail' && det ? { label: det.parts[+key].name, system: det.parts[+key].system } : { label: info[key].label, system: info[key].system },
+    setMode(m) {
+      if (m === 'detail' && !det) return;
+      mode = m; lit.hover = ''; lit.selected = '';
+      controls.minDistance = m === 'detail' ? 0.25 : 0.6;
+      if (body) body.root.visible = m === 'basic';
+      if (det) det.root.visible = m === 'detail';
+      applyLayers(); paint();
+      if (body || det) home();
+    },
     highlight(next) { Object.assign(lit, next); paint(); },
     rotate(angle) {
       stopIdle();
@@ -187,9 +385,10 @@ export async function createViewer() {
     zoom(factor) {
       stopIdle();
       const offset = camera.position.clone().sub(controls.target).multiplyScalar(factor);
-      offset.setLength(THREE.MathUtils.clamp(offset.length(), 0.6, 8));
+      offset.setLength(THREE.MathUtils.clamp(offset.length(), controls.minDistance, 8));
       camera.position.copy(controls.target).add(offset); controls.update(); draw();
     },
     reset: () => { stopIdle(); if (body) home(); }
   };
+  return api;
 }

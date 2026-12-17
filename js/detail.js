@@ -1,8 +1,7 @@
-// "Detailed model" mode: Human Atlas (MIT) in a lazily created, sandboxed iframe.
+// "Detailed model" switch: Human Atlas data (MIT code, BodyParts3D CC BY 4.0) drawn inside our own 3D viewer.
 // Nothing from human-atlas/ is requested until the user clicks "Detailed model".
-// Switching back to Basic removes the iframe, so only one 3D scene uses the GPU at a time.
+// This file only handles the switch, the heavy-device warning and the loading screen; atlas3d.js does the drawing.
 (function () {
-  const BASE = 'human-atlas/';            // built by scripts/build-human-atlas.sh
   const MB = n => (n / 1048576).toFixed(n >= 10485760 ? 0 : 1);
 
   const looksHeavy = () => {
@@ -12,37 +11,35 @@
       || !!c.saveData;
   };
 
-  function bind(root) {
+  // api: { viewer(): Promise<viewer>, apply('basic'|'detail'), free() }
+  function bind(root, api) {
     const sw = root.querySelector('.mode-switch'), stage = root.querySelector('.stage');
     if (!sw || !stage) return;
     const credit = root.querySelector('.credit-detail');
-    const host = document.createElement('div');
-    host.className = 'detail-host'; host.hidden = true;
-    host.innerHTML = '<div class="dh-body"></div><div class="dh-state" role="status" aria-live="polite"></div>';
-    stage.append(host);
-    host.addEventListener('click', e => e.stopPropagation());   // phones: don't open the Basic full-screen view
-    const body = host.querySelector('.dh-body'), state = host.querySelector('.dh-state');
-    const buttons = [...sw.querySelectorAll('[data-mode]')];
+    const state = document.createElement('div');
+    state.className = 'dh-state'; state.hidden = true;
+    state.setAttribute('role', 'status'); state.setAttribute('aria-live', 'polite');
+    stage.append(state);
+    state.addEventListener('click', e => e.stopPropagation());   // phones: don't open the full-screen view
+    const buttons = [...sw.querySelectorAll('button[data-mode]')];
 
-    let mode = 'basic', frame = null, timer = 0, run = 0;
+    let mode = 'basic', run = 0, ctl = null, watch = 0;
 
     const card = html => { state.hidden = false; state.innerHTML = `<div class="dh-card">${html}</div>`; };
     const clear = () => { state.hidden = true; state.innerHTML = ''; };
 
-    function destroy() {
-      run++; clearInterval(timer); timer = 0;
-      if (frame) { frame.src = 'about:blank'; frame.remove(); frame = null; }   // stops downloads and frees the WebGL context
-      body.textContent = ''; clear();
-    }
+    function stop() { run++; clearInterval(watch); watch = 0; if (ctl) ctl.abort(); ctl = null; clear(); }
 
     function setMode(next) {
       mode = next;
       buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === next)));
-      host.hidden = next !== 'detail';
-      stage.classList.toggle('detail-on', next === 'detail');
       sw.dataset.mode = next;
       if (credit) credit.hidden = next !== 'detail';
-      if (next === 'basic') { destroy(); window.dispatchEvent(new Event('resize')); }
+      if (next === 'basic') {
+        stop();
+        api.apply('basic');
+        if (looksHeavy()) api.free();      // small devices give the memory back; the files stay in the device cache
+      }
     }
 
     const back = () => setMode('basic');
@@ -56,80 +53,58 @@
     }
 
     function fail(message) {
-      destroy();
+      stop();
       card(`<h3>Could not load the detailed model</h3><p>${message}</p>
         <div class="dh-actions"><button type="button" class="btn" data-back>Back to basic model</button><button type="button" class="btn ghost" data-retry>Try again</button></div>`);
       state.querySelector('[data-back]').onclick = back;
-      state.querySelector('[data-retry]').onclick = () => { destroy(); looksHeavy() ? warn() : load(); };
+      state.querySelector('[data-retry]').onclick = () => { looksHeavy() ? warn() : load(); };
     }
 
+    // Draws the card once, then only updates the bar and the numbers.
     function progress(pct, text) {
-      card(`<h3>Loading detailed model</h3>
-        <div class="dh-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><i style="width:${pct}%"></i></div>
-        <p class="dh-meta">${text}</p>
-        <div class="dh-actions"><button type="button" class="btn ghost" data-back>Back to basic model</button></div>`);
-      state.querySelector('[data-back]').onclick = back;
+      let bar = state.querySelector('.dh-bar');
+      if (!bar) {
+        card(`<h3>Loading detailed model</h3>
+          <div class="dh-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+          <p class="dh-meta"></p>
+          <div class="dh-actions"><button type="button" class="btn ghost" data-back>Back to basic model</button></div>`);
+        state.querySelector('[data-back]').onclick = back;
+        bar = state.querySelector('.dh-bar');
+      }
+      bar.setAttribute('aria-valuenow', Math.round(pct));
+      bar.firstElementChild.style.width = pct + '%';
+      state.querySelector('.dh-meta').textContent = text;
     }
 
     async function load() {
-      const mine = ++run;
+      stop();
+      const mine = run;
+      ctl = new AbortController();
       progress(0, 'Starting…');
-      let atlas;
+      let last = Date.now();
+      watch = setInterval(() => { if (Date.now() - last > 60000) fail('The download stalled. Check your connection and try again.'); }, 2000);
+      let lastPaint = 0;
       try {
-        const r = await fetch(BASE + 'models/atlas.json');
-        if (!r.ok) throw new Error('missing');
-        atlas = await r.json();
-      } catch {
-        if (mine === run) fail('The detailed model files are not on this site yet, or your connection dropped. Check your internet and try again.');
-        return;
+        const v = await api.viewer();
+        if (mine !== run) return;
+        await v.loadDetail({
+          signal: ctl.signal,
+          onProgress: (got, total) => {
+            last = Date.now();
+            const now = performance.now();
+            if (mine === run && (now - lastPaint > 120 || got >= total)) { lastPaint = now; progress(Math.min(100, got / total * 100), `${MB(got)} MB of ${MB(total)} MB`); }
+          },
+          onStage: text => { last = Date.now(); if (mine === run) progress(100, text); }
+        });
+        if (mine !== run || mode !== 'detail') return;
+        clearInterval(watch); watch = 0; ctl = null;
+        clear();
+        api.apply('detail');
+      } catch (e) {
+        if (mine !== run || (e && e.name === 'AbortError')) return;
+        console.error(e);
+        fail(/HTTP 404/.test(e && e.message) ? 'The detailed model files are not on this site yet.' : 'The detailed model could not be loaded. Check your internet and try again.');
       }
-      if (mine !== run || mode !== 'detail') return;
-
-      // Download the model files here so we can show real progress. They are stored on the device (see sw.js),
-      // so the next visit skips the download and the iframe below finds every file ready.
-      const gz = 'DecompressionStream' in window;      // same choice Human Atlas makes
-      const urls = atlas.chunks.map(c => BASE + (gz && c.gzip ? c.gzip : c.url).replace(/^\//, ''));
-      const total = atlas.chunks.reduce((n, c) => n + ((gz && c.gzipBytes) || c.bytes || 0), 0) || 1;
-      const got = urls.map(() => 0);
-      let lastChange = Date.now(), failed = false;
-      const stall = setInterval(() => {
-        if (mine !== run) return clearInterval(stall);
-        if (Date.now() - lastChange > 60000) { clearInterval(stall); failed = true; fail('The download stalled. Check your connection and try again.'); }
-      }, 2000);
-      const paint = () => { const sum = got.reduce((n, x) => n + x, 0); progress(Math.min(100, sum / total * 100), `${MB(sum)} MB of ${MB(total)} MB`); };
-      let next = 0;
-      const worker = async () => {
-        while (next < urls.length && !failed && mine === run) {
-          const i = next++;
-          const r = await fetch(urls[i]);
-          if (!r.ok) throw new Error('chunk');
-          const reader = r.body && r.body.getReader();
-          if (!reader) { got[i] = (await r.arrayBuffer()).byteLength; lastChange = Date.now(); paint(); continue; }
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            got[i] += value.length; lastChange = Date.now();
-            if (failed || mine !== run) { reader.cancel(); return; }
-            paint();
-          }
-        }
-      };
-      try { await Promise.all([worker(), worker(), worker()]); }
-      catch { clearInterval(stall); if (mine === run && !failed) fail('Some model files could not be downloaded. Check your connection and try again.'); return; }
-      clearInterval(stall);
-      if (failed || mine !== run || mode !== 'detail') return;
-
-      progress(100, 'Preparing the 3D scene…');
-      frame = document.createElement('iframe');
-      frame.className = 'dh-frame';
-      frame.title = 'Human Atlas: detailed 3D anatomy model';
-      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-      frame.setAttribute('allow', 'fullscreen');
-      frame.setAttribute('allowfullscreen', '');
-      frame.referrerPolicy = 'no-referrer';
-      frame.addEventListener('load', () => { setTimeout(() => { if (mine === run) clear(); }, 600); });
-      frame.src = BASE + 'index.html';
-      body.append(frame);
     }
 
     buttons.forEach(b => b.addEventListener('click', () => {

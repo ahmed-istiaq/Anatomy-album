@@ -32,6 +32,22 @@
 
   const LAYERS = [['skeleton', 'Skeleton'], ['muscles', 'Muscles'], ['organs', 'Organs'], ['vessels', 'Vessels'], ['nerves', 'Nerves']];
   const DEFAULT = ['skeleton', 'organs', 'vessels'];
+  const DETAIL_DEFAULT = ['skeletal', 'cardiac', 'respiratory', 'digestive', 'arterial', 'venous'];
+
+  // Detailed model: the study region of a part, from its name and height above the feet (approximate).
+  function regionOfDetail(name, system, height) {
+    const n = name.toLowerCase(), h = height || 1;
+    if (/brain|cerebr|cerebell|spinal cord|pituitary|meninge|thalam|ventricle of/.test(n)) return 'Neuroanatomy';
+    if (/hand|finger|thumb|forearm|radius|ulna|humer|arm\b|shoulder|clavic|scapul|deltoid|biceps|triceps|carpal|wrist|elbow/.test(n) && !/forearm.*vessel/.test(n) && h > 0.75) return 'Upper Limb';
+    if (/foot|toe|leg\b|thigh|femur|femoral|tibi|fibul|patell|knee|calf|ankle|tarsal|gluteus|hamstring|quadriceps|gastrocnem|soleus/.test(n) || h < 0.7) return 'Lower Limb';
+    if (/pelvi|bladder|prostate|testis|penis|scrotum|rectum|anal canal|anus|ureter|urethra|sacr|coccy|ilium|ischi|pubi/.test(n)) return 'Pelvis and Perineum';
+    if (/\brib\b|sternum|thoracic|clavic|costal|heart|lung|bronch|trache|esophag|thymus|diaphragm|pericard|pleura/.test(n)) return 'Thorax';
+    if (h > 1.45) return 'Head and Neck';
+    if (/stomach|liver|intestin|colon|kidney|spleen|pancrea|gall|duoden|jejun|ileum|ileal|cecum|appendix|adrenal|lumbar|abdomin|mesent/.test(n)) return 'Abdomen';
+    if (h < 0.95) return 'Pelvis and Perineum';
+    if (h < 1.15) return 'Abdomen';
+    return 'Thorax';
+  }
   const layersOn = () => local.get('av_layers3d', DEFAULT);
 
   // Which study region a 3D structure belongs to. `height` is metres above the feet.
@@ -74,6 +90,7 @@
         <button class="pill grab nudge" id="grab" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Explore in 3D</span></button>
         <button class="fs-close" id="fsclose" type="button" aria-label="Close 3D view" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div class="layers" role="group" aria-label="Dissection layers">${LAYERS.map(([k, n]) => `<button data-layer="${k}" aria-pressed="${on.includes(k)}"><i></i>${n}</button>`).join('')}</div>
+        <div class="layers dlayers" role="group" aria-label="Body systems"></div>
         <div class="viewbar" hidden>
           <span class="seg sx" role="group" aria-label="Body"><button data-sex="male" aria-pressed="${sex === 'male'}">Male</button><button data-sex="female" aria-pressed="${sex === 'female'}">Female</button></span>
           <span class="seg ctl"><button data-view="left" aria-label="Rotate left">⟲</button><button data-view="right" aria-label="Rotate right">⟳</button><button data-view="in" aria-label="Zoom in">+</button><button data-view="out" aria-label="Zoom out">−</button><button data-view="reset">Reset</button></span>
@@ -97,7 +114,6 @@
   // stats: { region: { total, studied } }, videos: published list
   function bind(root, stats, videos) {
     const q = s => root.querySelector(s);
-    if (window.AV.detail) window.AV.detail.bind(root);
     {
       const fsb = root.querySelector('.fs-open'), s = root.querySelector('.stage');
       fsb.addEventListener('click', () => {
@@ -130,17 +146,55 @@
       live?.setLayers(all);
     });
 
+    const detailOn = () => live && live.getMode() === 'detail';
+    const regionFor = hit => { const d = live.describe(hit.key); return detailOn() ? regionOfDetail(d.label, d.system, hit.height) : regionOf(hit.key, hit.height); };
+
     function select(hit) {
       live.highlight({ selected: hit?.key || '' });
       picked.hidden = !hit;
       if (!hit) return show('');
-      const name = live.info[hit.key].label, region = regionOf(hit.key, hit.height);
-      const term = name.replace(/\s*\(.*\)$/, '').toLowerCase();
-      const words = [term, ...(SYNONYMS[hit.key.replace(/_[lr]$/, '')] || [])];
+      const name = live.describe(hit.key).label, region = regionFor(hit);
+      const term = (detailOn() ? name.replace(/\b(left|right)\b\s*/gi, '') : name).replace(/\s*\(.*\)$/, '').toLowerCase();
+      const words = detailOn() ? [term, term.split(' of ')[0]] : [term, ...(SYNONYMS[hit.key.replace(/_[lr]$/, '')] || [])];
       const matches = videos.filter(v => { const text = [v.title, v.subcategory, (v.structures || []).join(' ')].join(' ').toLowerCase(); return words.some(w => text.includes(w)); }).slice(0, 3);
       show(region, name);
       picked.innerHTML = `<b>${esc(name)}</b>${matches.map(v => `<a href="#/video/${encodeURIComponent(v.id)}">${esc(v.title)}</a>`).join('')}<a class="all" href="${link(region)}">All ${esc(region)} videos</a>`;
     }
+
+    // Detailed model: the viewer draws it (see detail.js for the loading screen).
+    let liveResolve; const liveReady = new Promise(r => { liveResolve = r; });
+    const dlOn = () => local.get('av_dlayers', DETAIL_DEFAULT);
+    const basicOptions = sex => '<option value="">Find a structure</option>' + Object.values(live.info).filter(s => s.system !== 'skin' && s.system !== 'joints' && (!s.sex || s.sex === sex)).sort((a, b) => a.label.localeCompare(b.label)).map(s => `<option value="${esc(s.key)}">${esc(s.label)}</option>`).join('');
+    const detailOptions = d => {
+      const by = new Map();
+      d.parts.forEach((p, i) => { if (p.system !== 'integumentary') (by.get(p.system) || by.set(p.system, []).get(p.system)).push([i, p.name]); });
+      return '<option value="">Find a structure</option>' + d.systems.filter(s => by.has(s.id)).map(s => `<optgroup label="${esc(s.name)}">${by.get(s.id).sort((a, b) => a[1].localeCompare(b[1])).map(([i, n]) => `<option value="${i}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
+    };
+    if (window.AV.detail) window.AV.detail.bind(root, {
+      viewer: () => liveReady,
+      apply(mode) {
+        if (!live) return;
+        q('.stage').classList.toggle('detail-on', mode === 'detail');
+        live.setMode(mode);
+        picked.hidden = true; show('');
+        if (mode === 'detail') {
+          const d = live.detailInfo(), on = dlOn(), box = q('.dlayers');
+          box.innerHTML = d.systems.map(s => `<button type="button" data-dlayer="${s.id}" style="--c:${s.color}" aria-pressed="${on.includes(s.id)}"><i></i>${esc(s.name)}</button>`).join('');
+          live.setLayers(on);
+          q('#structure').innerHTML = detailOptions(d);
+        } else {
+          q('#structure').innerHTML = basicOptions(local.get('av_sex', 'male'));
+        }
+      },
+      free: () => live && live.disposeDetail()
+    });
+    q('.dlayers').addEventListener('click', e => {
+      const b = e.target.closest('[data-dlayer]'); if (!b) return;
+      b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+      const all = [...q('.dlayers').querySelectorAll('[aria-pressed=true]')].map(x => x.dataset.dlayer);
+      local.set('av_dlayers', all);
+      live?.setLayers(all);
+    });
 
     let loading = false;
     async function load(sex) {
@@ -153,12 +207,12 @@
         if (!atlas.isConnected) return;
         await v.setSex(sex, p => { if (p !== null) button.textContent = `Loading 3D body ${p}%`; });
         if (!atlas.isConnected) return;
-        live = v;
+        live = v; liveResolve(v);
         v.setLayers(layersOn());
         v.highlight({ hover: '', selected: '' });
         v.attach(q('.three'), {
           onSelect: select,
-          onHover: hit => { v.highlight({ hover: hit?.key || '' }); if (picked.hidden) show(hit ? regionOf(hit.key, hit.height) : '', hit && v.info[hit.key].label); }
+          onHover: hit => { v.highlight({ hover: hit?.key || '' }); if (picked.hidden) show(hit ? regionFor(hit) : '', hit && v.describe(hit.key).label); }
         });
         atlas.classList.add('is3d');
         // Phones: the body on the page is a preview (page scrolls normally). "Explore in 3D" opens it full screen, where dragging never scrolls.
@@ -167,7 +221,7 @@
         let setFull = on => stage._setFull && stage._setFull(on);
         if (!stage._setFull) {
         var ct, full = false, slots = [];
-        const mover = ['.layers', '.viewbar', '.picked'];
+        const mover = ['.layers', '.dlayers', '.viewbar', '.picked'];
         // Step-by-step tutorial: step 1 teaches one-finger spin, and once the user does it, step 2 teaches two fingers. Then it disappears.
         const lessons = coach.querySelectorAll('.lesson');
         const pts = new Map(); let step = -1, fallback;
@@ -251,7 +305,7 @@
       const k = e.target.value;
       if (!k) return select(null);
       // Turn the layer on so the chosen structure is visible.
-      const button = q(`[data-layer="${live.info[k].system}"]`);
+      const button = q(detailOn() ? `[data-dlayer="${live.describe(k).system}"]` : `[data-layer="${live.info[k].system}"]`);
       if (button?.getAttribute('aria-pressed') === 'false') button.click();
       select({ key: k });
     };
