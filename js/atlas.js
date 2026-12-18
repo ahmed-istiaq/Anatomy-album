@@ -38,6 +38,9 @@
     close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
     eye: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
     iso: svg('<circle cx="12" cy="12" r="3.2"/><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>'),
+    pin: svg('<path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>'),
+    flag: svg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+    route: svg('<circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7 6h7a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h7"/>'),
     play: svg('<path d="M8 5.5v13l11-6.5z"/>'),
     drop: svg('<path d="M12 3.2s6 6.3 6 10.3a6 6 0 0 1-12 0c0-4 6-10.3 6-10.3z"/>'),
     bolt: svg('<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>'),
@@ -198,12 +201,14 @@
       const d = live.describe(hit.key), color = detailOn() ? ((live.detailInfo().systems.find(x => x.id === d.system) || {}).color) : LAYER_COLOR[d.system];
       sheet.style.setProperty('--c', color || 'var(--cyan)');
       sheet.dataset.name = name;
-      const CARDS = [['d', 'Description', 'book', 'wide'], ['a', 'Blood supply', 'drop', ''], ['n', 'Nerve supply', 'bolt', ''], ['k', 'Key points', 'spark', 'wide'], ['c', 'Clinical', 'alert', 'wide warn']];
+      const CARDS = note && note.muscle
+        ? [['d', 'Muscle group', 'book', 'wide'], ['o', note.ol || 'Origin', 'pin', note.i ? '' : 'wide'], ['i', 'Insertion', 'flag', ''], ['act', 'Action', 'spark', 'wide'], ['n', 'Nerve supply', 'bolt', ''], ['a', 'Blood supply', 'drop', ''], ['c', 'Clinical', 'alert', 'wide warn']]
+        : [['d', 'Description', 'book', 'wide'], ['p', note && note.pk === 'vein' ? 'Route to the heart' : 'Route from the heart', 'route', 'wide route'], ['a', 'Blood supply', 'drop', ''], ['n', 'Nerve supply', 'bolt', ''], ['k', 'Key points', 'spark', 'wide'], ['c', 'Clinical', 'alert', 'wide warn']];
       const sysName = detailOn() ? ((live.detailInfo().systems.find(x => x.id === d.system) || {}).name || '') : (LAYERS.find(l => l[0] === d.system) || [0, ''])[1];
       const chips = matches.map(v => `<a class="ns-chip" href="#/video/${encodeURIComponent(v.id)}">${ICON.play}<span>${esc(v.title)}</span></a>`).join('') + `<a class="ns-chip all" href="${link(region)}"><span>All ${esc(region)} videos</span></a>`;
       sheet.innerHTML = `<button type="button" class="ns-grip" data-notes-close aria-label="Close study notes"><i></i></button>
         <div class="ns-head"><div><div class="ns-tags">${sysName ? `<em class="ns-sys"><i></i>${esc(sysName)}</em>` : ''}<em class="ns-reg">${esc(region)}</em></div><h4>${esc(name)}</h4></div><button type="button" class="ns-x" data-notes-close aria-label="Close study notes">${ICON.close}</button></div>
-        <div class="ns-body">${note ? `<div class="ns-grid">${CARDS.filter(([k]) => note[k]).map(([k, t, ic, cls], i) => `<section class="ns-card ${cls}" style="--i:${i}"><h5>${ICON[ic]}${t}</h5><p>${esc(note[k])}</p></section>`).join('')}</div>` : '<p class="ns-none">No study notes for this part yet. Notes are available for the main organs, bones, muscle groups and vessels.</p>'}
+        <div class="ns-body">${note ? `<div class="ns-grid">${CARDS.filter(([k]) => note[k]).map(([k, t, ic, cls], i) => `<section class="ns-card ${cls}" style="--i:${i}"><h5>${ICON[ic]}${t}</h5>${k === 'p' ? `<ol class="ns-route">${note.p.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p>${esc(note[k])}</p>`}</section>`).join('')}</div>` : '<p class="ns-none">No study notes for this part yet. Notes are available for the main organs, bones, muscle groups and vessels.</p>'}
           <div class="ns-chips">${chips}</div>
           <p class="ns-foot">${note && note.auto ? 'Short revision notes written for this site. Some lines are general for this type of structure.' : 'Short revision notes written for this site.'} Check your own textbook for exam answers.</p></div>
         <div class="ns-acts">${isoBtn.replace('pk-iso', 'pk-iso main')}${hideBtn}</div>`;

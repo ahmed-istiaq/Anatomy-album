@@ -191,10 +191,12 @@
     const tail = (lower.match(/(?:part|head|belly) of (.+)$/) || [])[1];
     const hit = (tail && MUSCLE.find(m => at(tail, m.key))) || MUSCLE.find(m => at(lower, m.key));
     if (!hit) return null;
-    const note = { d: hit.d, n: hit.n, k: hit.act };
+    const note = { n: hit.n, act: hit.act, muscle: true };
+    const parts = hit.d.split(' → ');
+    if (parts.length > 1) { note.o = cap(parts[0]); note.i = cap(parts.slice(1).join(' → ')); } else { note.o = hit.d; note.ol = 'Attachments'; }
     if (hit.a) note.a = hit.a;
     if (hit.c) note.c = hit.c;
-    if (lower.replace(/ muscle$/, '') !== hit.key) note.d = `${cap(name)}: a part, head or member of this group. ${note.d}`;
+    note.d = lower.replace(/ muscle$/, '') !== hit.key ? `A part or head of ${hit.key}. The origin, insertion and action below are for the whole muscle.` : '';
     return note;
   }
 
@@ -744,6 +746,113 @@
     return o;
   }
 
+
+  // ---------- Route to or from the heart ----------
+  // [pattern, parent, parent if left]. Arteries: parent = the vessel it comes from. Veins: parent = the vessel it drains into.
+  const ART = [
+    [/^ascending aorta$/, 'left ventricle'], [/^arch of aorta$/, 'ascending aorta'], [/^descending (thoracic )?aorta$/, 'arch of aorta'], [/^abdominal aorta$/, 'descending thoracic aorta'],
+    [/^brachiocephalic artery$/, 'arch of aorta'], [/^(common carotid|subclavian) artery$/, 'brachiocephalic artery', 'arch of aorta'],
+    [/^internal carotid artery$/, 'common carotid artery'], [/^vertebral artery$/, 'subclavian artery'], [/^basilar artery$/, 'vertebral artery'],
+    [/^internal thoracic artery$/, 'subclavian artery'], [/^(thyrocervical|costocervical) trunk$/, 'subclavian artery'],
+    [/^(inferior thyroid|suprascapular|transverse cervical|superficial cervical) artery$/, 'thyrocervical trunk'], [/^dorsal scapular artery$/, 'transverse cervical artery'],
+    [/^(deep cervical|superior intercostal) artery$/, 'costocervical trunk'],
+    [/^(first|second) posterior intercostal artery$/, 'superior intercostal artery'], [/^(posterior intercostal arteries|posterior intercostal artery|bronchial artery|esophageal artery|subcostal artery)$/, 'descending thoracic aorta'],
+    [/^(superior epigastric|musculophrenic) artery$/, 'internal thoracic artery'],
+    [/^axillary artery$/, 'subclavian artery'], [/^brachial artery$/, 'axillary artery'], [/^deep brachial artery$/, 'brachial artery'],
+    [/^(radial|ulnar) artery$/, 'brachial artery'], [/^(superior|inferior) ulnar collateral artery$/, 'brachial artery'],
+    [/^common interosseous artery$/, 'ulnar artery'], [/^(anterior|posterior|recurrent) interosseous artery$/, 'common interosseous artery'],
+    [/^radial recurrent artery$/, 'radial artery'], [/^(anterior|posterior) ulnar recurrent artery$/, 'ulnar artery'],
+    [/^(arteria princeps pollicis|arteria radialis indicis)$/, 'radial artery'], [/^deep palmar arch$/, 'radial artery'], [/^superficial palmar arterial arch$/, 'ulnar artery'],
+    [/^palmar metacarpal artery$/, 'deep palmar arch'], [/^(first|second|third|fourth) common palmar digital artery$/, 'superficial palmar arterial arch'],
+    [/^(lateral|medial) proper palmar digital artery of .+$/, 'superficial palmar arterial arch'],
+    [/^(subscapular|lateral thoracic|thoraco-acromial|anterior circumflex humeral|posterior circumflex humeral) artery$/, 'axillary artery'], [/^(circumflex scapular|thoracodorsal) artery$/, 'subscapular artery'],
+    [/^(celiac artery|celiac trunk)$/, 'abdominal aorta'], [/^(common hepatic|splenic) artery$/, 'celiac trunk'], [/^gastric artery$/, 'celiac trunk'], [/^hepatic artery proper$/, 'common hepatic artery'],
+    [/^(gastroduodenal|trunk of gastroduodenal) artery$/, 'common hepatic artery'], [/^gastro-epiploic artery$/, 'gastroduodenal artery', 'splenic artery'],
+    [/^(dorsal pancreatic|great pancreatic|caudal pancreatic|inferior pancreatic) artery$/, 'splenic artery'], [/^(anterior|posterior) superior pancreaticoduodenal artery$/, 'gastroduodenal artery'],
+    [/^(anterior|posterior)? ?inferior pancreaticoduodenal artery$/, 'superior mesenteric artery'], [/^(superior mesenteric artery)$/, 'abdominal aorta'], [/^inferior mesenteric artery$/, 'abdominal aorta'],
+    [/^(trunk of superior mesenteric artery)$/, 'abdominal aorta'],
+    [/^(ileocolic|middle colic|ileal) artery$/, 'superior mesenteric artery'], [/^colic artery$/, 'superior mesenteric artery'], [/^marginal (colic )?artery( of colon)?$/, 'superior mesenteric artery'],
+    [/^(anterior cecal|posterior cecal|appendicular) artery$/, 'ileocolic artery'], [/^(sigmoid|superior rectal) artery$/, 'inferior mesenteric artery'],
+    [/^renal artery$/, 'abdominal aorta'], [/^trunk of renal artery$/, 'abdominal aorta'], [/^(anterior|posterior) division of renal artery$/, 'renal artery'], [/^arcuate artery$/, 'renal artery'],
+    [/^(middle suprarenal|testicular|lumbar|inferior phrenic) artery$/, 'abdominal aorta'], [/^inferior suprarenal artery$/, 'renal artery'],
+    [/^common iliac artery$/, 'abdominal aorta'], [/^(internal|external) iliac artery$/, 'common iliac artery'], [/^inferior epigastric artery$/, 'external iliac artery'],
+    [/^femoral artery$/, 'external iliac artery'], [/^superficial epigastric artery$/, 'femoral artery'], [/^(lateral|medial) circumflex femoral artery$/, 'deep femoral artery'], [/^descending genicular artery$/, 'femoral artery'],
+    [/^popliteal artery$/, 'femoral artery'], [/^(superior|inferior)? ?(lateral|medial) genicular artery$/, 'popliteal artery'], [/^(middle genicular) artery$/, 'popliteal artery'],
+    [/^(anterior|posterior) tibial artery$/, 'popliteal artery'], [/^anterior tibial recurrent artery$/, 'anterior tibial artery'], [/^dorsalis pedis artery$/, 'anterior tibial artery'],
+    [/^(deep plantar|lateral tarsal|dorsal digital) artery( of foot)?$/, 'dorsalis pedis artery'], [/^(medial|lateral) plantar artery$/, 'posterior tibial artery'], [/^superficial medial plantar artery$/, 'medial plantar artery'],
+    [/^plantar arch$/, 'lateral plantar artery'], [/^(plantar metatarsal|distal perforating) artery$/, 'plantar arch'],
+    [/^pulmonary trunk$/, 'right ventricle'], [/^pulmonary artery$/, 'pulmonary trunk'], [/^(upper lobar|superior lingular|inferior lingular) artery$/, 'pulmonary artery'],
+    [/^anterior cerebral artery$/, 'internal carotid artery'], [/^middle cerebral artery$/, 'internal carotid artery'], [/^posterior communicating artery$/, 'internal carotid artery'], [/^anterior choroidal artery$/, 'internal carotid artery'],
+    [/^ophthalmic artery$/, 'internal carotid artery'], [/^anterior communicating artery$/, 'anterior cerebral artery'], [/^posterior cerebral artery$/, 'basilar artery'],
+    [/^(anterior inferior cerebellar|superior cerebellar) artery$/, 'basilar artery'], [/^(posterior inferior cerebellar|anterior spinal) artery$/, 'vertebral artery'],
+    [/^(pericallosal|callosomarginal|medial frontobasal|prefrontal) artery$/, 'anterior cerebral artery'],
+    [/^(polar temporal|anterior temporal|lateral frontobasal|artery of (central|postcentral|precentral) sulcus|anterior parietal|posterior parietal) artery$/, 'middle cerebral artery'], [/^artery of (central|postcentral|precentral) sulcus$/, 'middle cerebral artery'],
+    [/^(medial occipital|lateral occipital|splenial|posterior medial choroidal|thalamogeniculate|thalamoperforating) artery$/, 'posterior cerebral artery'],
+    [/^(?:trunk of )?(right |left )?hepatic artery$/, 'hepatic artery proper'], [/^(anterior|posterior) (superior|inferior) segmental hepatic artery$/, 'right hepatic artery'], [/^(medial|lateral) (superior|inferior) segmental hepatic artery$/, 'left hepatic artery'],
+    [/^pontine artery$/, 'basilar artery'], [/^(lateral|medial) (superior|inferior) genicular artery$/, 'popliteal artery'], [/^deep femoral artery$/, 'femoral artery'], [/^set of perforating arteries$/, 'deep femoral artery'],
+    [/^set of common plantar digital arteries$/, 'plantar metatarsal artery'], [/^set of plantar digital arteries proper$/, 'set of common plantar digital arteries'],
+    [/^anterior interventricular (branch|artery)$/, 'left coronary artery'], [/^posterior interventricular (branch|artery)$/, 'right coronary artery'], [/^coronary artery$/, 'ascending aorta'], [/^conus artery$/, 'coronary artery'], [/^branch of (.+)$/, null]
+  ];
+  const VEN = [
+    [/^superior vena cava$/, 'right atrium'], [/^inferior vena cava$/, 'right atrium'], [/^coronary sinus$/, 'right atrium'], [/^anterior cardiac vein$/, 'right atrium'],
+    [/^(great|middle|small) cardiac vein$/, 'coronary sinus'], [/^(anterior interventricular|marginal) vein$/, 'great cardiac vein'], [/^posterior vein of ventricle$/, 'coronary sinus'],
+    [/^(superior|inferior) pulmonary vein$/, 'left atrium'], [/^(superior|inferior) lingular vein$/, 'superior pulmonary vein'],
+    [/^brachiocephalic vein$/, 'superior vena cava'], [/^(internal jugular|subclavian|internal thoracic) vein$/, 'brachiocephalic vein'], [/^axillary vein$/, 'subclavian vein'],
+    [/^(cephalic|brachial|suprascapular|subscapular|lateral thoracic|anterior circumflex humeral) vein$/, 'axillary vein'], [/^basilic vein$/, 'axillary vein'], [/^(circumflex scapular|thoracodorsal) vein$/, 'subscapular vein'],
+    [/^median cubital vein$/, 'basilic vein'], [/^median antebrachial vein$/, 'basilic vein'], [/^(radial|ulnar|medial brachial) vein$/, 'brachial vein'],
+    [/^deep palmar venous arch$/, 'radial vein'], [/^superficial palmar venous arch$/, 'basilic vein'], [/^(common palmar digital|palmar metacarpal) vein$/, 'superficial palmar venous arch'], [/^proper palmar digital vein of .+$/, 'common palmar digital vein'],
+    [/^dorsal venous network of hand$/, 'cephalic vein'], [/^dorsal metacarpal vein$/, 'dorsal venous network of hand'],
+    [/^azygos vein$/, 'superior vena cava'], [/^(hemiazygos|accessory hemiazygos|subcostal) vein$/, 'azygos vein'], [/^superior intercostal vein$/, 'azygos vein'], [/^ascending lumbar vein$/, 'azygos vein'],
+    [/^(musculophrenic|superior epigastric) vein$/, 'internal thoracic vein'], [/^(lumbar|inferior phrenic|renal|suprarenal|testicular|superior phrenic) vein$/, 'inferior vena cava'], [/^(hepatic|middle hepatic) vein$/, 'inferior vena cava'],
+    [/^common iliac vein$/, 'inferior vena cava'], [/^median sacral vein$/, 'common iliac vein'], [/^(external|internal) iliac vein$/, 'common iliac vein'],
+    [/^(internal pudendal|obturator|superior gluteal|inferior gluteal|lateral sacral|iliolumbar) vein$/, 'internal iliac vein'], [/^inferior epigastric vein$/, 'external iliac vein'], [/^superficial epigastric vein$/, 'great saphenous vein'],
+    [/^femoral vein$/, 'external iliac vein'], [/^great saphenous vein$/, 'femoral vein'], [/^small saphenous vein$/, 'popliteal vein'], [/^popliteal vein$/, 'femoral vein'], [/^(anterior tibial|posterior tibial|fibular|genicular) vein$/, 'popliteal vein'],
+    [/^(deep femoral|lateral circumflex femoral|medial circumflex femoral) vein$/, 'femoral vein'], [/^dorsal venous arch of foot$/, 'great saphenous vein'], [/^plantar venous arch of foot$/, 'posterior tibial vein'], [/^plantar metatarsal vein$/, 'plantar venous arch of foot'],
+    [/^(deep dorsal vein of penis)$/, 'internal pudendal vein'], [/^superficial dorsal vein of penis$/, 'great saphenous vein'],
+    [/^(hepatic portal vein|portal vein|pre-hepatic portal vein|trunk of portal vein)$/, 'liver'], [/^(splenic|superior mesenteric) vein$/, 'hepatic portal vein'], [/^inferior mesenteric vein$/, 'splenic vein'], [/^gastric vein$/, 'hepatic portal vein'],
+    [/^gastroepiploic vein$/, 'superior mesenteric vein', 'splenic vein'], [/^(ileocolic|ileal|middle colic|colic|pancreaticoduodenal) vein$/, 'superior mesenteric vein'], [/^(sigmoid|superior rectal) vein$/, 'inferior mesenteric vein'],
+    [/^liver$/, 'hepatic vein'], [/^set of anterior intercostal veins$/, 'internal thoracic vein'], [/^set of plantar digital veins$/, 'plantar metatarsal vein'], [/^tributary of .+$/, null]
+  ];
+  const TERMINAL = /^(left|right) (ventricle|atrium)$/;
+  const MIDLINE = /aorta|trunk|celiac|mesenteric|vena cava|azygos|portal|basilar|ventricle|atrium|coronary sinus|^liver|brachiocephalic artery|splenic|hepatic|gastroduodenal|gastric|sacral|cardiac|sinus|plantar arch|palmar arch|superficial palmar/;
+  function parentOf(label, isVein, side) {
+    const t = label.toLowerCase().replace(/\b(left|right)\b\s*/g, '').replace(/\s+/g, ' ').trim();
+    const nl = label.toLowerCase().replace(/\s+/g, ' ').trim();
+    // pulmonary segmental vessels
+    if (/(segmental|lingular|basal).*(artery|vein)$/.test(t) && !/renal|hepatic|portal|ureteric|pancrea|cerebr|cardiac|colic|ileal|tributary|interventricular|pulmonary trunk/.test(t) && /^(?:(?:apical|anterior|posterior|lateral|medial|superior|inferior|first|second|lingular|basal|part) ?)+/.test(t)) {
+      return isVein ? (/basal|^superior segmental/.test(t) ? 'inferior pulmonary vein' : 'superior pulmonary vein') : 'pulmonary artery';
+    }
+    let m = nl.match(/^branch of (.+?) to .+$/); if (m) return m[1];
+    m = nl.match(/^(?:tributary|branch) of (.+)$/); if (m) return m[1];
+    m = nl.match(/^(?:set of )?(.+?) (?:branch(?:es)?|tributar(?:y|ies)) (?:of|to) (.+)$/); if (m) return m[2];
+    m = t.match(/^trunk of (.+)$/); if (m) return null;
+    m = nl.match(/^(.+?) (?:part|segment|division) of (.+?(?:artery|vein|aorta))$/); if (m) return m[2];
+    const tbl = isVein ? VEN : ART;
+    for (const row of tbl) if (row[1] !== null && row[0].test(t)) return side === 'left' && row[2] ? row[2] : row[1];
+    return null;
+  }
+  function route(name, system) {
+    const isVein = system === 'venous' || /\bvein|vena|sinus\b/i.test(name);
+    const side = (name.match(/\b(left|right)\b/i) || [''])[0].toLowerCase();
+    const withSide = lbl => (side && !/\b(left|right)\b/i.test(lbl) && !MIDLINE.test(lbl)) ? `${side} ${lbl}` : lbl;
+    const chain = [name];
+    let cur = name.replace(/^trunk of /i, '');
+    for (let i = 0; i < 14; i++) {
+      const par = parentOf(cur, isVein, (cur.match(/\b(left|right)\b/i) || [side])[0].toLowerCase());
+      if (!par) break;
+      const lbl = withSide(par.replace(/^(?:the )/, ''));
+      chain.push(lbl);
+      if (/^(left |right )?(ventricle|atrium)$/i.test(par)) break;
+      cur = lbl;
+    }
+    const last = chain[chain.length - 1].toLowerCase();
+    if (!/ventricle|atrium/.test(last)) { if (chain.length < 2 || !/liver/.test(last)) return null; }
+    const names = chain.map(cap);
+    if (/^(liver)$/i.test(chain[chain.length - 1])) { /* portal route continues through the liver to the hepatic veins */ return { p: finishPortal(names), pk: 'vein' }; }
+    return isVein ? { p: names, pk: 'vein' } : { p: names.reverse(), pk: 'artery' };
+  }
+  function finishPortal(names) { return names.concat(['Hepatic vein', 'Inferior vena cava', 'Right atrium']); }
+
   const TYPE_FALLBACK = {
     arterial: 'An artery of the body, carrying blood away from the heart.',
     venous: 'A vein of the body, returning blood toward the heart.',
@@ -778,6 +887,8 @@
     if (n.n) out.n = n.n;
     if (n.c) out.c = n.c;
     if (n.extra) out.d += ' ' + n.extra;
+    if (n.muscle) { out.muscle = true; out.o = n.o; out.i = n.i; out.ol = n.ol; out.act = n.act; if (!out.d) delete out.d; delete out.k; }
+    if (system === 'arterial' || system === 'venous') { const r = route(name, system); if (r) { out.p = r.p; out.pk = r.pk; } }
     return out;
   }
 

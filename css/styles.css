@@ -1026,3 +1026,10 @@ html:not([data-pwa]) [data-install]{display:none!important}
 .stage.isolated .layers{opacity:.35;pointer-events:none;filter:saturate(.4)}
 @media(max-width:640px){.stage:not(.full) .iso-chip{top:10px;max-width:calc(100% - 130px)}.stage.full .iso-chip{top:calc(166px + env(safe-area-inset-top));max-width:calc(100% - 28px)}}
 @media(prefers-reduced-motion:reduce){.ns-card{animation:none}}
+
+/* Route to or from the heart */
+.ns-route{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}
+.ns-route li{display:inline-flex;align-items:center;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:color-mix(in srgb,var(--text) 5%,transparent);font:600 12px var(--body);color:var(--text)}
+.ns-route li:not(:last-child)::after{content:"›";margin-left:10px;margin-right:-6px;color:var(--c);font-weight:800}
+.ns-route li:first-child,.ns-route li:last-child{border-color:color-mix(in srgb,var(--c) 60%,var(--line));background:color-mix(in srgb,var(--c) 14%,transparent)}
+.ns-card.route{grid-column:1/-1}
