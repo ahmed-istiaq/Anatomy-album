@@ -185,7 +185,11 @@
       const words = detailOn() ? [term, term.split(' of ')[0]] : [term, ...(SYNONYMS[hit.key.replace(/_[lr]$/, '')] || [])];
       const matches = videos.filter(v => { const text = [v.title, v.subcategory, (v.structures || []).join(' ')].join(' ').toLowerCase(); return words.some(w => text.includes(w)); }).slice(0, 3);
       show(region, name);
-      const note = detailOn() ? AV.notes.byName(name) : AV.notes.byKey(hit.key);
+      let note;
+      if (detailOn()) {
+        const w = AV.notes.byName(name), a = AV.notes.auto ? AV.notes.auto(name, live.describe(hit.key).system) : null;
+        note = (w && name.trim().split(/\s+/).length <= 3 && !/\b(artery|vein|duct|nerve|lobe|muscle)\b/i.test(name)) ? w : (a && !a.generic ? a : (w || a));
+      } else note = AV.notes.byKey(hit.key);
       const linksHtml = `${matches.map(v => `<a href="#/video/${encodeURIComponent(v.id)}">${esc(v.title)}</a>`).join('')}<a class="all" href="${link(region)}">All ${esc(region)} videos</a>`;
       const hideBtn = `<button type="button" class="pk-hide" data-hide="${esc(hit.key)}">${ICON.eyeOff}Hide</button>`;
       const isoOn = live.isolated() === String(hit.key);
@@ -201,7 +205,7 @@
         <div class="ns-head"><div><div class="ns-tags">${sysName ? `<em class="ns-sys"><i></i>${esc(sysName)}</em>` : ''}<em class="ns-reg">${esc(region)}</em></div><h4>${esc(name)}</h4></div><button type="button" class="ns-x" data-notes-close aria-label="Close study notes">${ICON.close}</button></div>
         <div class="ns-body">${note ? `<div class="ns-grid">${CARDS.filter(([k]) => note[k]).map(([k, t, ic, cls], i) => `<section class="ns-card ${cls}" style="--i:${i}"><h5>${ICON[ic]}${t}</h5><p>${esc(note[k])}</p></section>`).join('')}</div>` : '<p class="ns-none">No study notes for this part yet. Notes are available for the main organs, bones, muscle groups and vessels.</p>'}
           <div class="ns-chips">${chips}</div>
-          <p class="ns-foot">Short revision notes written for this site. Check your own textbook for exam answers.</p></div>
+          <p class="ns-foot">${note && note.auto ? 'Short revision notes written for this site. Some lines are general for this type of structure.' : 'Short revision notes written for this site.'} Check your own textbook for exam answers.</p></div>
         <div class="ns-acts">${isoBtn.replace('pk-iso', 'pk-iso main')}${hideBtn}</div>`;
       if (live.isolated() != null && !isoOn) { live.isolate(hit.key); refreshIso(); }
       openNotes(true);
