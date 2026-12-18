@@ -68,6 +68,7 @@ export async function createViewer() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const cache = {};
   let body = null, layers = new Set(['skeleton', 'organs', 'vessels']), lit = { hover: '', selected: '' };
+  let iso = null, isoView = null, tween = 0;
   let mode = 'basic', det = null, detPromise = null, dlayers = new Set(DETAIL_DEFAULT);
 
   function prepare(root) {
@@ -92,7 +93,7 @@ export async function createViewer() {
     if (mode === 'detail') { paintDetail(); return; }
     if (!body) return;
     for (const [k, meshes] of Object.entries(body.parts)) {
-      const on = k === lit.selected ? 0.9 : k === lit.hover ? 0.55 : 0;
+      const on = k === lit.selected ? (iso ? 0 : 0.9) : k === lit.hover ? 0.55 : 0;
       for (const m of meshes) { m.material.emissive.set('#ffd166'); m.material.emissiveIntensity = on; }
     }
     draw();
@@ -100,11 +101,21 @@ export async function createViewer() {
   function applyLayers() {
     if (mode === 'detail') { applyDetailLayers(); return; }
     if (!body) return;
-    for (const name of SHOWN) if (body.groups[name]) body.groups[name].visible = layers.has(name);
+    refreshBasic();
+  }
+  // One place decides what is visible: layers, hidden structures and the isolated structure.
+  function refreshBasic() {
+    if (!body) return;
+    for (const [k, ms] of Object.entries(body.parts)) {
+      const vis = !(body.hidden && body.hidden.has(k)) && (!iso || k === iso);
+      for (const m of ms) m.visible = vis;
+    }
+    for (const name of SHOWN) if (body.groups[name]) body.groups[name].visible = iso ? name === info[iso]?.system : layers.has(name);
     draw();
   }
 
   function home() {
+    if (iso && frameIso(false)) return;
     const box = new THREE.Box3().setFromObject(mode === 'detail' && det ? det.root : body.root);
     const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -126,6 +137,7 @@ export async function createViewer() {
     body = next;
     scene.add(body.root);
     body.root.visible = mode === 'basic';
+    iso = null; isoView = null;
     applyLayers(); paint(); home();
   }
 
@@ -136,7 +148,7 @@ export async function createViewer() {
     if (!body) return null;
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((event.clientX - r.left) / r.width * 2 - 1, -(event.clientY - r.top) / r.height * 2 + 1), camera);
-    const meshes = Object.values(body.parts).flat().filter(m => m.visible && layers.has(info[m.userData.key].system));
+    const meshes = Object.values(body.parts).flat().filter(m => m.visible && (iso ? info[m.userData.key].system === info[iso]?.system : layers.has(info[m.userData.key].system)));
     const hits = ray.intersectObjects(meshes, false);
     // An organ behind the ribs is what someone pointing at the chest means.
     const hit = hits.find(h => info[h.object.userData.key].system === 'organs') || hits[0];
@@ -278,13 +290,16 @@ export async function createViewer() {
     det.meshes.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
     pickScene.clear();
     for (const o of [det.hoverMesh, det.selectMesh]) { if (o.geometry !== EMPTY) o.geometry.dispose(); o.material.dispose(); }
-    det.hideTex.dispose(); hideUniforms.hideTex.value = new THREE.DataTexture(new Uint8Array(4), 1, 1); hideUniforms.hideTex.value.needsUpdate = true; hideUniforms.hideW.value = 1;
+    iso = null; det.hideTex.dispose(); hideUniforms.hideTex.value = new THREE.DataTexture(new Uint8Array(4), 1, 1); hideUniforms.hideTex.value.needsUpdate = true; hideUniforms.hideW.value = 1;
     det = null; detPromise = null; draw();
   }
 
   function applyDetailLayers() {
     if (!det) return;
-    det.meshes.forEach((m, id) => { m.visible = dlayers.has(id); });
+    const isoSys = iso != null ? det.parts[+iso].system : null;
+    det.meshes.forEach((m, id) => { m.visible = iso != null ? id === isoSys : dlayers.has(id); });
+    for (let i = 0; i < det.parts.length; i++) det.hideData[i * 4] = det.hidden.has(i) || (iso != null && i !== +iso) ? 255 : 0;
+    det.hideTex.needsUpdate = true;
     paintDetail();
   }
 
@@ -300,7 +315,7 @@ export async function createViewer() {
 
   function paintDetail() {
     if (!det) return;
-    for (const [mesh, key] of [[det.hoverMesh, lit.hover], [det.selectMesh, lit.selected]]) {
+    for (const [mesh, key] of [[det.hoverMesh, lit.hover], [det.selectMesh, iso != null ? '' : lit.selected]]) {
       const show = key !== '' && key != null && det.parts[+key] && dlayers.has(det.parts[+key].system) && !det.hidden.has(+key);
       const want = show ? String(key) : '';
       if (mesh.userData.key !== want) {
@@ -318,7 +333,8 @@ export async function createViewer() {
     if (!det) return null;
     const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top;
     if (x < 0 || y < 0 || x >= r.width || y >= r.height) return null;
-    det.pickMeshes.forEach((m, id) => { m.visible = dlayers.has(id); });
+    const isoSys = iso != null ? det.parts[+iso].system : null;
+    det.pickMeshes.forEach((m, id) => { m.visible = iso != null ? id === isoSys : dlayers.has(id); });
     camera.updateMatrixWorld();
     camera.setViewOffset(r.width, r.height, Math.floor(x), Math.floor(y), 1, 1);
     renderer.setRenderTarget(pickTarget);
@@ -330,6 +346,54 @@ export async function createViewer() {
     if (!pixel[3]) return null;
     const i = pixel[0] + pixel[1] * 256, p = det.parts[i];
     return p ? { key: String(i), height: (p.bounds[0][1] + p.bounds[1][1]) / 2 } : null;
+  }
+
+
+  // ---------- Isolate one structure ----------
+  function isoBox() {
+    if (iso == null) return null;
+    if (mode === 'detail' && det) { const b = det.parts[+iso].bounds; return new THREE.Box3(new THREE.Vector3(...b[0]), new THREE.Vector3(...b[1])); }
+    if (body && body.parts[iso]) { const box = new THREE.Box3(); body.parts[iso].forEach(m => box.expandByObject(m)); return box; }
+    return null;
+  }
+  function flyTo(target, position, done) {
+    cancelAnimationFrame(tween);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { controls.target.copy(target); camera.position.copy(position); controls.update(); draw(); done && done(); return; }
+    const t0 = controls.target.clone(), p0 = camera.position.clone(), start = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - start) / 550), e = 1 - Math.pow(1 - k, 3);
+      controls.target.lerpVectors(t0, target, e); camera.position.lerpVectors(p0, position, e);
+      controls.update(); draw();
+      if (k < 1) tween = requestAnimationFrame(step); else done && done();
+    };
+    tween = requestAnimationFrame(step);
+  }
+  function frameIso(animate) {
+    const box = isoBox(); if (!box || box.isEmpty()) return false;
+    const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const distance = THREE.MathUtils.clamp(Math.max(size.y / 2 / half, size.x / 2 / (half * camera.aspect), size.z / 2 / half) * 1.7, controls.minDistance, 8);
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    const position = centre.clone().add(dir.multiplyScalar(distance));
+    if (animate) flyTo(centre, position); else { controls.target.copy(centre); camera.position.copy(position); controls.update(); draw(); }
+    return true;
+  }
+  function setIsolate(key) {
+    if (key == null || key === '') return clearIsolate();
+    if (iso == null) isoView = { target: controls.target.clone(), position: camera.position.clone() };
+    iso = String(key);
+    controls.minDistance = 0.12;
+    stopIdle();
+    applyLayers(); paint();
+    frameIso(true);
+  }
+  function clearIsolate(keepView) {
+    if (iso == null) return;
+    iso = null;
+    controls.minDistance = mode === 'detail' ? 0.25 : 0.6;
+    applyLayers(); paint();
+    if (isoView && !keepView) flyTo(isoView.target, isoView.position);
+    isoView = null;
   }
 
   let onHover = () => {}, onSelect = () => {}, down = null, wait;
@@ -391,19 +455,22 @@ export async function createViewer() {
       return { label: info[key].label, system: info[key].system };
     },
     hide(key) {
-      if (mode === 'detail') { if (!det) return; det.hidden.add(+key); det.hideData[+key * 4] = 255; det.hideTex.needsUpdate = true; }
-      else if (body) { (body.hidden ||= new Set()).add(key); (body.parts[key] || []).forEach(m => { m.visible = false; }); }
+      if (mode === 'detail') { if (!det) return; det.hidden.add(+key); applyDetailLayers(); }
+      else if (body) { (body.hidden ||= new Set()).add(key); refreshBasic(); }
       lit.hover = ''; lit.selected = ''; paint();
     },
     showAll() {
-      if (mode === 'detail') { if (!det) return; det.hidden.clear(); det.hideData.fill(0); det.hideTex.needsUpdate = true; }
-      else if (body?.hidden) { for (const k of body.hidden) (body.parts[k] || []).forEach(m => { m.visible = true; }); body.hidden.clear(); }
+      if (mode === 'detail') { if (!det) return; det.hidden.clear(); applyDetailLayers(); }
+      else if (body?.hidden) { body.hidden.clear(); refreshBasic(); }
       paint();
     },
+    isolate(key) { setIsolate(key); },
+    clearIsolate() { clearIsolate(); },
+    isolated: () => iso,
     hiddenCount: () => (mode === 'detail' ? det?.hidden.size : body?.hidden?.size) || 0,
     setMode(m) {
       if (m === 'detail' && !det) return;
-      mode = m; lit.hover = ''; lit.selected = '';
+      iso = null; isoView = null; mode = m; lit.hover = ''; lit.selected = '';
       controls.minDistance = m === 'detail' ? 0.25 : 0.6;
       if (body) body.root.visible = m === 'basic';
       if (det) det.root.visible = m === 'detail';

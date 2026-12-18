@@ -37,6 +37,12 @@
     chevron: svg('<path d="M6 9l6 6 6-6"/>'),
     close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
     eye: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
+    iso: svg('<circle cx="12" cy="12" r="3.2"/><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>'),
+    play: svg('<path d="M8 5.5v13l11-6.5z"/>'),
+    drop: svg('<path d="M12 3.2s6 6.3 6 10.3a6 6 0 0 1-12 0c0-4 6-10.3 6-10.3z"/>'),
+    bolt: svg('<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>'),
+    spark: svg('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
+    alert: svg('<path d="M12 3.5 2.8 19.5h18.4zM12 10v4.5M12 17.2v.1"/>'),
     eyeOff: svg('<path d="M3 3l18 18M10.6 6a10 10 0 0 1 1.4-.1c6 0 9.5 6.1 9.5 6.1a16 16 0 0 1-2.7 3.4M6.5 6.9C4 8.6 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>')
   };
   const LAYERS = [['skeleton', 'Skeleton'], ['muscles', 'Muscles'], ['organs', 'Organs'], ['vessels', 'Vessels'], ['nerves', 'Nerves']];
@@ -118,6 +124,7 @@
           </div>
         </div>
         <button type="button" class="unhide" hidden>${ICON.eye}<span></span></button>
+        <button type="button" class="iso-chip" hidden aria-label="Exit isolate">${ICON.iso}<span></span><b>${ICON.close}</b></button>
         <div class="coach" hidden aria-hidden="true">
           <div class="lesson"><span class="demo one"><i></i></span><p><b>1 finger</b>Drag to spin</p></div>
           <div class="lesson"><span class="demo two"><i></i><i></i></span><p><b>2 fingers</b>Drag to move, pinch to zoom</p></div>
@@ -170,7 +177,7 @@
     function select(hit) {
       live.highlight({ selected: hit?.key || '' });
       picked.hidden = !hit;
-      if (!hit) { fnd.label(''); openNotes(false); sheet.innerHTML = ''; return show(''); }
+      if (!hit) { fnd.label(''); openNotes(false); sheet.innerHTML = ''; refreshIso(); return show(''); }
       const name = live.describe(hit.key).label, region = regionFor(hit);
       fnd.label(name);
       const term = (detailOn() ? name.replace(/\b(left|right)\b\s*/gi, '') : name).replace(/\s*\(.*\)$/, '').toLowerCase();
@@ -179,14 +186,23 @@
       show(region, name);
       const note = detailOn() ? AV.notes.byName(name) : AV.notes.byKey(hit.key);
       const linksHtml = `${matches.map(v => `<a href="#/video/${encodeURIComponent(v.id)}">${esc(v.title)}</a>`).join('')}<a class="all" href="${link(region)}">All ${esc(region)} videos</a>`;
-      const hideBtn = `<button type="button" class="pk-hide" data-hide="${esc(hit.key)}">${ICON.eyeOff}Hide this structure</button>`;
-      picked.innerHTML = `<b>${esc(name)}</b>${linksHtml}<button type="button" class="pk-notes-btn" data-notes>${ICON.book}Study notes</button>${hideBtn}`;
+      const hideBtn = `<button type="button" class="pk-hide" data-hide="${esc(hit.key)}">${ICON.eyeOff}Hide</button>`;
+      const isoOn = live.isolated() === String(hit.key);
+      const isoBtn = `<button type="button" class="pk-iso" data-iso="${esc(hit.key)}" aria-pressed="${isoOn}">${ICON.iso}<span>${isoOn ? 'Exit isolate' : 'Isolate'}</span></button>`;
+      picked.innerHTML = `<b>${esc(name)}</b>${linksHtml}<div class="pk-row"><button type="button" class="pk-notes-btn" data-notes>${ICON.book}Study notes</button>${isoBtn}</div>${hideBtn}`;
+      const d = live.describe(hit.key), color = detailOn() ? ((live.detailInfo().systems.find(x => x.id === d.system) || {}).color) : LAYER_COLOR[d.system];
+      sheet.style.setProperty('--c', color || 'var(--cyan)');
       sheet.dataset.name = name;
-      const ROWS = [['d', 'Description'], ['a', 'Blood supply'], ['n', 'Nerve supply'], ['k', 'Key points'], ['c', 'Clinical']];
-      sheet.innerHTML = `<div class="ns-head"><div><small>Study notes · ${esc(region)}</small><h4>${esc(name)}</h4></div><button type="button" class="ns-x" data-notes-close aria-label="Close study notes">${ICON.close}</button></div>
-        <div class="ns-body">${note ? `<dl>${ROWS.filter(([k]) => note[k]).map(([k, t]) => `<dt>${t}</dt><dd>${esc(note[k])}</dd>`).join('')}</dl>` : '<p class="ns-none">No study notes for this part yet. Notes are available for the main organs, bones, muscle groups and vessels.</p>'}
+      const CARDS = [['d', 'Description', 'book', 'wide'], ['a', 'Blood supply', 'drop', ''], ['n', 'Nerve supply', 'bolt', ''], ['k', 'Key points', 'spark', 'wide'], ['c', 'Clinical', 'alert', 'wide warn']];
+      const sysName = detailOn() ? ((live.detailInfo().systems.find(x => x.id === d.system) || {}).name || '') : (LAYERS.find(l => l[0] === d.system) || [0, ''])[1];
+      const chips = matches.map(v => `<a class="ns-chip" href="#/video/${encodeURIComponent(v.id)}">${ICON.play}<span>${esc(v.title)}</span></a>`).join('') + `<a class="ns-chip all" href="${link(region)}"><span>All ${esc(region)} videos</span></a>`;
+      sheet.innerHTML = `<button type="button" class="ns-grip" data-notes-close aria-label="Close study notes"><i></i></button>
+        <div class="ns-head"><div><div class="ns-tags">${sysName ? `<em class="ns-sys"><i></i>${esc(sysName)}</em>` : ''}<em class="ns-reg">${esc(region)}</em></div><h4>${esc(name)}</h4></div><button type="button" class="ns-x" data-notes-close aria-label="Close study notes">${ICON.close}</button></div>
+        <div class="ns-body">${note ? `<div class="ns-grid">${CARDS.filter(([k]) => note[k]).map(([k, t, ic, cls], i) => `<section class="ns-card ${cls}" style="--i:${i}"><h5>${ICON[ic]}${t}</h5><p>${esc(note[k])}</p></section>`).join('')}</div>` : '<p class="ns-none">No study notes for this part yet. Notes are available for the main organs, bones, muscle groups and vessels.</p>'}
+          <div class="ns-chips">${chips}</div>
           <p class="ns-foot">Short revision notes written for this site. Check your own textbook for exam answers.</p></div>
-        <div class="ns-acts">${linksHtml}${hideBtn}</div>`;
+        <div class="ns-acts">${isoBtn.replace('pk-iso', 'pk-iso main')}${hideBtn}</div>`;
+      if (live.isolated() != null && !isoOn) { live.isolate(hit.key); refreshIso(); }
       openNotes(true);
     }
     const sheet = q('.notes-sheet'), stageEl = q('.stage');
@@ -198,6 +214,14 @@
       if (e.key !== 'Escape' || !stageEl.isConnected || sheet.hidden) return;
       e.stopImmediatePropagation(); openNotes(false);
     }, true);
+    // Swipe the sheet down from its handle or header to close it.
+    (() => {
+      let y0 = null, dy = 0;
+      sheet.addEventListener('pointerdown', e => { if (e.target.closest('.ns-grip,.ns-head') && !e.target.closest('.ns-x')) { y0 = e.clientY; dy = 0; sheet.style.transition = 'none'; } });
+      window.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sheet.style.transform = `translateY(${dy}px)`; });
+      const end = () => { if (y0 === null) return; y0 = null; sheet.style.transition = ''; sheet.style.transform = ''; if (dy > 70) openNotes(false); };
+      window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    })();
     stageEl.addEventListener('click', e => {
       if (e.target.closest('[data-notes-close]')) openNotes(false);
       else if (e.target.closest('[data-notes]') && sheet.innerHTML) openNotes(true);
@@ -282,11 +306,25 @@
     const detailItems = d => d.parts.map((p, i) => ({ value: String(i), label: p.name, group: (d.systems.find(s => s.id === p.system) || { name: p.system }).name, color: (d.systems.find(s => s.id === p.system) || {}).color })).filter((_, i) => d.parts[i].system !== 'integumentary').sort((a, b) => a.group.localeCompare(b.group) || a.label.localeCompare(b.label));
 
     // Hide one structure at a time, then bring them all back.
-    const unhide = q('.unhide');
+    const unhide = q('.unhide'), isochip = q('.iso-chip');
+    function refreshIso() {
+      const k = live ? live.isolated() : null;
+      stageEl.classList.toggle('isolated', k != null);
+      isochip.hidden = k == null;
+      if (k != null) isochip.querySelector('span').textContent = `Isolated: ${live.describe(k).label}`;
+      stageEl.querySelectorAll('[data-iso]').forEach(b => { const on = String(b.dataset.iso) === String(k); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Exit isolate' : 'Isolate'; });
+    }
+    stageEl.addEventListener('click', e => {
+      const b = e.target.closest('[data-iso]'); if (!b || !live) return;
+      if (String(live.isolated()) === String(b.dataset.iso)) live.clearIsolate(); else live.isolate(b.dataset.iso);
+      refreshIso(); if (!b.closest('.notes-sheet')) return; openNotes(false);
+    });
+    isochip.addEventListener('click', () => { live.clearIsolate(); refreshIso(); });
     const refreshHidden = () => { const n = live ? live.hiddenCount() : 0; unhide.hidden = !n; unhide.querySelector('span').textContent = `Show ${n} hidden`; };
     stageEl.addEventListener('click', e => {
       const b = e.target.closest('[data-hide]'); if (!b || !live) return;
-      live.hide(b.dataset.hide); select(null); refreshHidden();
+      if (live.isolated() != null) live.clearIsolate();
+      live.hide(b.dataset.hide); select(null); refreshHidden(); refreshIso();
     });
     unhide.addEventListener('click', () => { live.showAll(); refreshHidden(); });
 
@@ -299,7 +337,7 @@
         if (!live) return;
         q('.stage').classList.toggle('detail-on', mode === 'detail');
         live.setMode(mode);
-        picked.hidden = true; show(''); refreshHidden();
+        picked.hidden = true; show(''); refreshHidden(); refreshIso();
         if (mode === 'detail') {
           const d = live.detailInfo(), on = dlOn(), box = q('.dlayers');
           box.innerHTML = d.systems.map(s => `<button type="button" data-dlayer="${s.id}" style="--c:${s.color}" aria-pressed="${on.includes(s.id)}"><i></i>${esc(s.name)}</button>`).join('');
@@ -406,7 +444,7 @@
         xb.onclick = () => setFull(false);
         q('.viewbar').hidden = false;
         button.hidden = true;
-        fnd.set(basicItems(sex)); fnd.show(); refreshHidden();
+        fnd.set(basicItems(sex)); fnd.show(); refreshHidden(); refreshIso();
         root.querySelectorAll('[data-sex]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sex === sex));
         local.set('av_sex', sex);
         picked.hidden = true; show('');
