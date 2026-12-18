@@ -174,6 +174,7 @@
     const detailOn = () => live && live.getMode() === 'detail';
     const regionFor = hit => { const d = live.describe(hit.key); return detailOn() ? regionOfDetail(d.label, d.system, hit.height) : regionOf(hit.key, hit.height); };
 
+    const isoLabel = k => { const w = live && live.wholeOf ? live.wholeOf(k) : ''; return w ? `Isolate ${w.toLowerCase()}` : 'Isolate'; };
     function select(hit) {
       live.highlight({ selected: hit?.key || '' });
       picked.hidden = !hit;
@@ -188,7 +189,7 @@
       const linksHtml = `${matches.map(v => `<a href="#/video/${encodeURIComponent(v.id)}">${esc(v.title)}</a>`).join('')}<a class="all" href="${link(region)}">All ${esc(region)} videos</a>`;
       const hideBtn = `<button type="button" class="pk-hide" data-hide="${esc(hit.key)}">${ICON.eyeOff}Hide</button>`;
       const isoOn = live.isolated() === String(hit.key);
-      const isoBtn = `<button type="button" class="pk-iso" data-iso="${esc(hit.key)}" aria-pressed="${isoOn}">${ICON.iso}<span>${isoOn ? 'Exit isolate' : 'Isolate'}</span></button>`;
+      const isoBtn = `<button type="button" class="pk-iso" data-iso="${esc(hit.key)}" aria-pressed="${isoOn}">${ICON.iso}<span>${isoOn ? 'Exit isolate' : isoLabel(hit.key)}</span></button>`;
       picked.innerHTML = `<b>${esc(name)}</b>${linksHtml}<div class="pk-row"><button type="button" class="pk-notes-btn" data-notes>${ICON.book}Study notes</button>${isoBtn}</div>${hideBtn}`;
       const d = live.describe(hit.key), color = detailOn() ? ((live.detailInfo().systems.find(x => x.id === d.system) || {}).color) : LAYER_COLOR[d.system];
       sheet.style.setProperty('--c', color || 'var(--cyan)');
@@ -311,8 +312,8 @@
       const k = live ? live.isolated() : null;
       stageEl.classList.toggle('isolated', k != null);
       isochip.hidden = k == null;
-      if (k != null) isochip.querySelector('span').textContent = `Isolated: ${live.describe(k).label}`;
-      stageEl.querySelectorAll('[data-iso]').forEach(b => { const on = String(b.dataset.iso) === String(k); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Exit isolate' : 'Isolate'; });
+      if (k != null) isochip.querySelector('span').textContent = `Isolated: ${live.isolatedName() || live.describe(k).label}`;
+      stageEl.querySelectorAll('[data-iso]').forEach(b => { const on = String(b.dataset.iso) === String(k); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Exit isolate' : isoLabel(b.dataset.iso); });
     }
     stageEl.addEventListener('click', e => {
       const b = e.target.closest('[data-iso]'); if (!b || !live) return;
