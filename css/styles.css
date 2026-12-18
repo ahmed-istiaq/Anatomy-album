@@ -1033,3 +1033,13 @@ html:not([data-pwa]) [data-install]{display:none!important}
 .ns-route li:not(:last-child)::after{content:"›";margin-left:10px;margin-right:-6px;color:var(--c);font-weight:800}
 .ns-route li:first-child,.ns-route li:last-child{border-color:color-mix(in srgb,var(--c) 60%,var(--line));background:color-mix(in srgb,var(--c) 14%,transparent)}
 .ns-card.route{grid-column:1/-1}
+
+/* Open stage: no box border. The model floats in a soft light that fades into the page. */
+.stage:not(.full){border:0;border-radius:0;background:none;box-shadow:none;isolation:isolate}
+.stage:not(.full)::before{content:"";position:absolute;inset:-6% -8%;z-index:-1;pointer-events:none;
+  background:radial-gradient(46% 52% at 50% 44%,color-mix(in srgb,var(--cyan) 17%,transparent),transparent 72%),radial-gradient(30% 34% at 76% 18%,color-mix(in srgb,#6b8cff 12%,transparent),transparent 70%),radial-gradient(28% 30% at 18% 82%,color-mix(in srgb,var(--teal,#2dd4bf) 10%,transparent),transparent 70%)}
+.stage:not(.full)::after{content:"";position:absolute;left:50%;bottom:7%;width:62%;height:9%;transform:translateX(-50%);z-index:-1;pointer-events:none;border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--cyan) 32%,transparent),transparent);filter:blur(6px)}
+.stage:not(.full) .three{-webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 48%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 72% 70% at 50% 48%,#000 58%,transparent 100%)}
+.stage:not(.full) .layers,.stage:not(.full) .picked,.stage:not(.full) .finder .find-btn{border-color:color-mix(in srgb,var(--text) 10%,transparent)}
+@media(max-width:640px){.stage:not(.full) .three{-webkit-mask-image:radial-gradient(ellipse 82% 76% at 50% 48%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 82% 76% at 50% 48%,#000 60%,transparent 100%)}}
