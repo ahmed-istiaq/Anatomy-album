@@ -19,7 +19,6 @@
   }
   const ROLES = ['Medical student', 'Doctor', 'Teacher', 'Nursing or allied health', 'Other'];
   const YEARS = ['1st year', '2nd year', '3rd year', '4th year', '5th year', 'Intern', 'Postgraduate', 'Not a student'];
-  const TOPICS = ['Abdomen', 'Thorax', 'Head and neck', 'Upper limb', 'Lower limb', 'Pelvis', 'Neuroanatomy', 'Exam revision'];
 
   function shell(inner) {
     let g = document.querySelector('.gate');
@@ -103,24 +102,46 @@
     });
   }
 
+  // Crop to a centred square and shrink, so uploads stay small.
+  function squareJpeg(file, size) {
+    return new Promise((ok, no) => {
+      if (!/^image\//.test(file.type)) return no(new Error('Choose an image file.'));
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = c.height = size;
+        const side = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        c.toBlob(b => b ? ok(b) : no(new Error('Could not read that picture.')), 'image/jpeg', .86);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); no(new Error('Could not read that picture. Try a JPG or PNG.')); };
+      img.src = url;
+    });
+  }
+
   function profileForm(store, user, existing) {
     return new Promise(resolve => {
-      const p = Object.assign({ full_name: user.name || '', role: '', institution: '', study_year: '', country: '', interests: [] }, existing || {});
+      const p = Object.assign({ full_name: user.name || '', role: '', institution: '', study_year: '', country: '' }, existing || {});
+      if (!p.avatar_url) p.avatar_url = user.avatar || '';
       if (!p.full_name) p.full_name = user.name || '';
       let step = 0;
-      const steps = ['About you', 'Study', 'Interests'];
+      const steps = ['About you', 'Study'];
       const draw = () => {
         const body = [
           `<label class="g-f"><span>Full name</span><input name="full_name" value="${esc(p.full_name)}" autocomplete="name" required></label>
            <div class="g-f"><span>I am a</span><div class="g-chips" data-single="role">${ROLES.map(r => `<button type="button" class="g-chip" aria-pressed="${p.role === r}" data-v="${esc(r)}">${r}</button>`).join('')}</div></div>`,
           `<label class="g-f"><span>College or institution</span><input name="institution" value="${esc(p.institution)}" autocomplete="organization" placeholder="Rangpur Medical College"></label>
            <label class="g-f"><span>Year</span><select name="study_year"><option value="">Select year</option>${YEARS.map(y => `<option${p.study_year === y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>
-           <label class="g-f"><span>Country</span><input name="country" value="${esc(p.country)}" autocomplete="country-name" placeholder="Bangladesh"></label>`,
-          `<div class="g-f"><span>What do you want to study? Pick any.</span><div class="g-chips" data-multi="interests">${TOPICS.map(t => `<button type="button" class="g-chip" aria-pressed="${p.interests.includes(t)}" data-v="${esc(t)}">${t}</button>`).join('')}</div></div>`
+           <label class="g-f"><span>Country</span><input name="country" value="${esc(p.country)}" autocomplete="country-name" placeholder="Bangladesh"></label>`
         ][step];
         const g = shell(`
           <div class="gate-hero gate-me">
-            ${user.avatar ? `<img class="g-avatar" src="${esc(user.avatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="g-avatar ph">${esc((user.name || user.email || '?')[0].toUpperCase())}</span>`}
+            <label class="g-pick" title="Change profile picture">
+              ${p.avatar_url ? `<img class="g-avatar" src="${esc(p.avatar_url)}" alt="Your profile picture" referrerpolicy="no-referrer">` : `<span class="g-avatar ph">${esc((p.full_name || user.name || user.email || '?')[0].toUpperCase())}</span>`}
+              <span class="g-cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+              <input type="file" accept="image/*" hidden data-avatar>
+            </label>
+            <span class="g-hint">Add a profile picture (optional)</span>
             <h1>${existing && existing.completed ? 'Edit your profile' : 'Set up your profile'}</h1>
             <p>${esc(user.email || '')}</p></div>
           <div class="gate-card">
@@ -130,7 +151,7 @@
               <p class="g-msg" role="status" aria-live="polite"></p>
               <div class="g-row">
                 ${step ? '<button type="button" class="g-back">Back</button>' : (existing && existing.completed ? '<button type="button" class="g-back" data-cancel>Cancel</button>' : '')}
-                <button class="g-submit" type="submit">${step === 2 ? 'Finish' : 'Next'}</button>
+                <button class="g-submit" type="submit">${step === 1 ? 'Finish' : 'Next'}</button>
               </div>
             </form>
           </div>`);
@@ -138,11 +159,14 @@
         const say = t => { msg.textContent = t; msg.dataset.bad = '1'; };
         const read = () => g.querySelectorAll('input[name],select[name]').forEach(i => { p[i.name] = i.value.trim(); });
         g.querySelectorAll('[data-single] .g-chip').forEach(b => b.onclick = () => { p.role = p.role === b.dataset.v ? '' : b.dataset.v; read(); draw(); });
-        g.querySelectorAll('[data-multi] .g-chip').forEach(b => b.onclick = () => {
-          const on = b.getAttribute('aria-pressed') !== 'true';
-          b.setAttribute('aria-pressed', on);
-          p.interests = on ? [...p.interests, b.dataset.v] : p.interests.filter(x => x !== b.dataset.v);
-        });
+        const pick = g.querySelector('[data-avatar]');
+        pick.onchange = async () => {
+          const f = pick.files && pick.files[0]; if (!f) return;
+          read();
+          const box = g.querySelector('.g-pick'); box.classList.add('busy');
+          try { p.avatar_url = await store.uploadAvatar(await squareJpeg(f, 320)); draw(); }
+          catch (err) { box.classList.remove('busy'); say(err.message || 'Could not upload that picture.'); }
+        };
         const back = g.querySelector('.g-back');
         if (back) back.onclick = () => { if (back.hasAttribute('data-cancel')) { resolve(null); return; } read(); step--; draw(); };
         g.querySelector('form').onsubmit = async e => {
@@ -150,9 +174,9 @@
           if (step === 0 && !p.full_name) return say('Enter your name.');
           if (step === 0 && !p.role) return say('Pick what describes you best.');
           if (step === 1 && !p.institution) return say('Enter your college or institution.');
-          if (step < 2) { step++; return draw(); }
+          if (step < 1) { step++; return draw(); }
           const btn = g.querySelector('.g-submit'); btn.disabled = true; btn.classList.add('busy');
-          try { resolve(await store.saveProfile({ full_name: p.full_name, role: p.role, institution: p.institution, study_year: p.study_year, country: p.country, interests: p.interests, avatar_url: user.avatar || '' })); }
+          try { resolve(await store.saveProfile({ full_name: p.full_name, role: p.role, institution: p.institution, study_year: p.study_year, country: p.country, avatar_url: p.avatar_url || '' })); }
           catch (err) { btn.disabled = false; btn.classList.remove('busy'); say(err.message); }
         };
         const first = g.querySelector('input,select'); if (first && !('ontouchstart' in window)) first.focus();
@@ -181,7 +205,7 @@
   function chipHtml() {
     if (!state.user) return '';
     const name = (state.profile && state.profile.full_name) || state.user.name || state.user.email || 'Account';
-    const av = state.user.avatar;
+    const av = (state.profile && state.profile.avatar_url) || state.user.avatar;
     return `<button type="button" class="acct" data-account aria-haspopup="menu" aria-expanded="false" aria-label="Account menu">${av ? `<img src="${esc(av)}" alt="" referrerpolicy="no-referrer">` : `<span>${esc(name[0].toUpperCase())}</span>`}</button>`;
   }
 

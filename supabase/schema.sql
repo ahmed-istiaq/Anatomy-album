@@ -138,3 +138,23 @@ end $$;
 drop trigger if exists av_check_signup_email on auth.users;
 create trigger av_check_signup_email before insert on auth.users
   for each row execute function public.av_check_signup_email();
+
+
+-- ===== Profile pictures =====
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 524288, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "own avatar read" on storage.objects;
+drop policy if exists "own avatar insert" on storage.objects;
+drop policy if exists "own avatar update" on storage.objects;
+drop policy if exists "own avatar delete" on storage.objects;
+create policy "own avatar read" on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own avatar insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own avatar update" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own avatar delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);

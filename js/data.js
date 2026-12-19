@@ -51,6 +51,7 @@
       async user() { return { id: 'demo', email: 'demo@local', name: 'Demo', avatar: '' }; },
       async getProfile() { return { completed: true, full_name: 'Demo' }; },
       async saveProfile(p) { return p; },
+      uploadAvatar: blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }),
       async saveVideo(v) {
         mutate(() => {
           if (v.id) Object.assign(db.videos.find(x => x.id === v.id), v);
@@ -136,6 +137,13 @@
         return { needsConfirm: !d.session };
       },
       async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
+      async uploadAvatar(blob) {
+        const { data: s } = await sb.auth.getSession();
+        if (!s.session) throw new Error('Please sign in again.');
+        const path = s.session.user.id + '/avatar.jpg';
+        ok(await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true }));
+        return sb.storage.from('avatars').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+      },
       async getProfile() {
         const { data: s } = await sb.auth.getSession();
         if (!s.session) return null;
