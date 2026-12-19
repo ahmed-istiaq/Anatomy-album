@@ -57,7 +57,7 @@
       card(`<h3>Could not load the detailed model</h3><p>${message}</p>
         <div class="dh-actions"><button type="button" class="btn" data-back>Back to basic model</button><button type="button" class="btn ghost" data-retry>Try again</button></div>`);
       state.querySelector('[data-back]').onclick = back;
-      state.querySelector('[data-retry]').onclick = () => { looksHeavy() ? warn() : load(); };
+      state.querySelector('[data-retry]').onclick = () => load();
     }
 
     // Draws the card once, then only updates the bar and the numbers.
@@ -111,7 +111,7 @@
       const next = b.dataset.mode;
       if (next === mode) return;
       setMode(next);
-      if (next === 'detail') (looksHeavy() ? warn : load)();
+      if (next === 'detail') load();
     }));
   }
 
