@@ -31,7 +31,7 @@
       document.body.classList.add('gated');
     }
     g.innerHTML = `<div class="gate-bg" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="gate-wrap"><div class="gate-brand"><span class="mark" aria-hidden="true"></span><b>Anatomy <em>Vault</em></b></div>${inner}</div>`;
+      <div class="gate-wrap"><div class="gate-brand"><span class="mark" aria-hidden="true"></span><b>Anatomy <em>Vault</em></b></div><p class="gate-by">by AHMED ISTIAQ</p>${inner}</div>`;
     return g;
   }
   function close() {
