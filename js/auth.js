@@ -4,6 +4,19 @@
   const GOOGLE = false; // set to true after Google is set up in Supabase
   const state = { user: null, profile: null, store: null, admin: false };
   const G = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-4.9 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3z"/><path fill="#EA4335" d="M12 5.4c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 7.4 9 5.4 12 5.4z"/></svg>';
+  // Sign-up email rules: personal providers or college domains only, no temp mail, no Gmail "+" aliases.
+  const OK_DOMAINS = ["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "yahoo.com", "ymail.com", "rocketmail.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "pm.me", "aol.com", "zoho.com", "gmx.com", "mail.com"];
+  const TEMP_DOMAINS = ["mailinator.com", "guerrillamail.com", "guerrillamail.net", "10minutemail.com", "10minutemail.net", "tempmail.com", "temp-mail.org", "temp-mail.io", "tempmail.net", "tempmailo.com", "throwaway.email", "trashmail.com", "yopmail.com", "yopmail.fr", "getnada.com", "nada.email", "maildrop.cc", "dispostable.com", "sharklasers.com", "grr.la", "fakeinbox.com", "mailnesia.com", "mintemail.com", "moakt.com", "emailondeck.com", "burnermail.io", "mohmal.com", "tmail.ws", "tmpmail.org", "tmpmail.net", "discard.email", "spamgok.com", "mytemp.email", "mail.tm", "inboxkitten.com", "anonbox.net", "fakemail.net", "emailfake.com", "e4ward.com", "mailcatch.com", "harakirimail.com", "tempr.email"];
+  function emailProblem(email) {
+    const m = String(email || '').trim().toLowerCase().match(/^([^@\s]+)@([^@\s]+\.[^@\s]+)$/);
+    if (!m) return 'Enter a valid email address.';
+    const [, local, domain] = m;
+    if (TEMP_DOMAINS.includes(domain)) return 'Temporary email addresses are not allowed. Use your real email.';
+    if ((domain === 'gmail.com' || domain === 'googlemail.com') && local.includes('+')) return 'Remove the + part from your Gmail address.';
+    const college = /\.(edu|ac)(\.[a-z]{2})?$/.test(domain) || /\.edu\.[a-z]{2}$/.test(domain);
+    if (!OK_DOMAINS.includes(domain) && !college) return 'Use a Gmail, Outlook, Yahoo, iCloud or college email address.';
+    return '';
+  }
   const ROLES = ['Medical student', 'Doctor', 'Teacher', 'Nursing or allied health', 'Other'];
   const YEARS = ['1st year', '2nd year', '3rd year', '4th year', '5th year', 'Intern', 'Postgraduate', 'Not a student'];
   const TOPICS = ['Abdomen', 'Thorax', 'Head and neck', 'Upper limb', 'Lower limb', 'Pelvis', 'Neuroanatomy', 'Exam revision'];
@@ -71,6 +84,7 @@
           const f = e.currentTarget, v = Object.fromEntries(new FormData(f));
           const btn = f.querySelector('.g-submit');
           if (!v.email || !v.password) return say('Enter your email and password.', true);
+          if (up) { const bad = emailProblem(v.email); if (bad) return say(bad, true); }
           if (up && v.password.length < 6) return say('Use at least 6 characters for the password.', true);
           btn.disabled = true; btn.classList.add('busy'); say('');
           try {
@@ -81,7 +95,7 @@
             resolve();
           } catch (err) {
             btn.disabled = false; btn.classList.remove('busy');
-            say(/invalid login/i.test(err.message) ? 'Email or password is wrong.' : err.message, true);
+            say(/invalid login/i.test(err.message) ? 'Email or password is wrong.' : /database error/i.test(err.message) ? 'This email address is not allowed. Use Gmail, Outlook, Yahoo, iCloud or a college email.' : err.message, true);
           }
         };
       };

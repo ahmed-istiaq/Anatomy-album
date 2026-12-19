@@ -112,3 +112,29 @@ drop policy if exists "own profile update" on public.profiles;
 create policy "own profile read" on public.profiles for select using (auth.uid() = id or public.is_admin());
 create policy "own profile insert" on public.profiles for insert with check (auth.uid() = id);
 create policy "own profile update" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
+
+
+-- ===== Block temporary / unsupported emails at sign-up (database side) =====
+create or replace function public.av_email_allowed(addr text) returns boolean
+language plpgsql immutable as $$
+declare d text := lower(split_part(addr, '@', 2)); l text := lower(split_part(addr, '@', 1));
+begin
+  if d = '' or l = '' then return false; end if;
+  if d = any (array['mailinator.com','guerrillamail.com','guerrillamail.net','10minutemail.com','10minutemail.net','tempmail.com','temp-mail.org','temp-mail.io','tempmail.net','tempmailo.com','throwaway.email','trashmail.com','yopmail.com','yopmail.fr','getnada.com','nada.email','maildrop.cc','dispostable.com','sharklasers.com','grr.la','fakeinbox.com','mailnesia.com','mintemail.com','moakt.com','emailondeck.com','burnermail.io','mohmal.com','tmail.ws','tmpmail.org','tmpmail.net','discard.email','spamgok.com','mytemp.email','mail.tm','inboxkitten.com','anonbox.net','fakemail.net','emailfake.com','e4ward.com','mailcatch.com','harakirimail.com','tempr.email']) then return false; end if;
+  if d in ('gmail.com','googlemail.com') and position('+' in l) > 0 then return false; end if;
+  if d = any (array['gmail.com','googlemail.com','outlook.com','hotmail.com','live.com','msn.com','yahoo.com','ymail.com','rocketmail.com','icloud.com','me.com','mac.com','proton.me','protonmail.com','pm.me','aol.com','zoho.com','gmx.com','mail.com']) then return true; end if;
+  return d ~ '\.(edu|ac)(\.[a-z]{2})?$' or d ~ '\.edu\.[a-z]{2}$';
+end $$;
+
+create or replace function public.av_check_signup_email() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.email is not null and not public.av_email_allowed(new.email) then
+    raise exception 'This email address is not allowed.';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists av_check_signup_email on auth.users;
+create trigger av_check_signup_email before insert on auth.users
+  for each row execute function public.av_check_signup_email();
