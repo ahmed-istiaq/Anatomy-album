@@ -1,6 +1,7 @@
 // Sign-in gate, Google/email sign-up, profile form and the account menu.
 (function () {
   const { esc } = window.AV;
+  const GOOGLE = false; // set to true after Google is set up in Supabase
   const state = { user: null, profile: null, store: null, admin: false };
   const G = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-4.9 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3z"/><path fill="#EA4335" d="M12 5.4c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 7.4 9 5.4 12 5.4z"/></svg>';
   const ROLES = ['Medical student', 'Doctor', 'Teacher', 'Nursing or allied health', 'Other'];
@@ -37,8 +38,7 @@
           <div class="gate-hero"><h1>${up ? 'Create your account' : 'Welcome back'}</h1>
           <p>${up ? 'Join to watch dissection videos and explore the 3D atlas.' : 'Sign in to continue to the dissection videos and 3D atlas.'}</p></div>
           <div class="gate-card">
-            <button type="button" class="g-google" data-google>${G}<span>Continue with Google</span></button>
-            <div class="g-or"><span>or use email</span></div>
+            ${GOOGLE ? `<button type="button" class="g-google" data-google>${G}<span>Continue with Google</span></button><div class="g-or"><span>or use email</span></div>` : ''}
             <div class="g-tabs" role="tablist"><button type="button" role="tab" data-mode="in" aria-selected="${!up}">Sign in</button><button type="button" role="tab" data-mode="up" aria-selected="${up}">Sign up</button><i style="transform:translateX(${up ? '100%' : '0'})"></i></div>
             <form class="g-form" novalidate>
               ${up ? '<label class="g-f"><span>Full name</span><input name="name" autocomplete="name" required></label>' : ''}
@@ -54,7 +54,8 @@
         const msg = g.querySelector('.g-msg');
         const say = (t, bad) => { msg.textContent = t; msg.dataset.bad = bad ? '1' : ''; };
         g.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; draw(); });
-        g.querySelector('[data-google]').onclick = async e => {
+        const gb = g.querySelector('[data-google]');
+        if (gb) gb.onclick = async e => {
           const b = e.currentTarget; b.disabled = true; b.classList.add('busy');
           try { await store.signInGoogle(); }
           catch (err) { b.disabled = false; b.classList.remove('busy'); say(err.message, true); }
