@@ -107,7 +107,6 @@
         <button class="pill load" id="load3d">Load 3D body (8 MB)</button>
         <button class="pill grab nudge" id="grab" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Explore in 3D</span></button>
         <button class="fs-close" id="fsclose" type="button" aria-label="Close 3D view" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-        <div class="hud-read" aria-hidden="true"><b></b><span></span><i></i></div>
         <div class="layers" role="group" aria-label="Dissection layers">${LAYERS.map(([k, n]) => `<button data-layer="${k}" aria-pressed="${on.includes(k)}"><i></i>${n}</button>`).join('')}</div>
         <div class="layers dlayers" role="group" aria-label="Body systems"></div>
         <div class="viewbar" hidden>
@@ -318,17 +317,9 @@
 
     // Hide one structure at a time, then bring them all back.
     const unhide = q('.unhide'), isochip = q('.iso-chip');
-    function hud() {
-      const h = q('.hud-read'); if (!h) return;
-      const sx = root.querySelector('[data-sex][aria-pressed=true]'), n = root.querySelectorAll('.layers button').length, on = root.querySelectorAll('.layers button[aria-pressed=true]').length;
-      h.querySelector('b').textContent = `${detailOn() ? 'Detailed' : 'Basic'} model`;
-      h.querySelector('span').textContent = `${sx ? sx.dataset.sex : 'male'} / layers ${on}-${n}`;
-      h.querySelector('i').textContent = live && live.isolated() != null ? 'isolate on' : 'free view';
-    }
-    root.addEventListener('click', e => { if (e.target.closest('.layers,[data-sex],[data-mode]')) setTimeout(hud, 60); });
     function refreshIso() {
       const k = live ? live.isolated() : null;
-      stageEl.classList.toggle('isolated', k != null); hud();
+      stageEl.classList.toggle('isolated', k != null);
       isochip.hidden = k == null;
       if (k != null) isochip.querySelector('span').textContent = `Isolated: ${live.isolatedName() || live.describe(k).label}`;
       stageEl.querySelectorAll('[data-iso]').forEach(b => { const on = String(b.dataset.iso) === String(k); b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Exit isolate' : isoLabel(b.dataset.iso); });
