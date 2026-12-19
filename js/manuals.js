@@ -79,9 +79,8 @@
     if (!m || !hs.length) return;
     host.hidden = false;
     host.innerHTML = `<div class="field-copy"><h2>${m.brand ? `<span class="vx">${esc(m.brand)}</span> ` : ''}${esc(m.headline || m.title)}</h2><p>${esc(m.tagline || m.subtitle || '')}</p>
-        ${m.description ? `<p class="man-desc">${esc(m.description)}</p>` : ''}
         <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} Open guide</a><a class="btn ghost" href="${esc(m.pdf)}" download>${icon('download')} Download PDF</a></div>
-        ${m.credit ? `<p class="man-credit"><b>Credit</b>${esc(m.credit)}</p>` : ''}</div>
+      </div>
       <div class="flow" aria-label="Pages from ${esc(m.title)}"><div class="flow-track" tabindex="0">${hs.map(h => `<a class="flow-page" draggable="false" href="#/manual/${esc(m.id)}?page=${h.page}" data-label="${esc(h.label)}" aria-label="${esc(h.label)}, page ${h.page}">
           <img src="${esc(pageUrl(m, h.page))}" alt="" draggable="false" loading="lazy"></a>`).join('')}</div>
         <div class="flow-bar"><button class="round" type="button" data-d="-1" aria-label="Previous page">${icon('back')}</button><span class="flow-label" aria-live="polite"></span><button class="round" type="button" data-d="1" aria-label="Next page">${icon('arrow')}</button></div></div>`;
