@@ -1043,3 +1043,24 @@ html:not([data-pwa]) [data-install]{display:none!important}
 .stage:not(.full) .three{-webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 48%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 72% 70% at 50% 48%,#000 58%,transparent 100%)}
 .stage:not(.full) .layers,.stage:not(.full) .picked,.stage:not(.full) .finder .find-btn{border-color:color-mix(in srgb,var(--text) 10%,transparent)}
 @media(max-width:640px){.stage:not(.full) .three{-webkit-mask-image:radial-gradient(ellipse 82% 76% at 50% 48%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 82% 76% at 50% 48%,#000 60%,transparent 100%)}}
+
+/* Turntable stage v2: rings, slow ticks, slim rail */
+.stage:not(.full)::before{background:
+  radial-gradient(46% 52% at 50% 46%,color-mix(in srgb,var(--cyan) 15%,transparent),transparent 72%),
+  radial-gradient(ellipse 34% 7% at 50% 88%,color-mix(in srgb,var(--cyan) 38%,transparent),transparent 100%),
+  radial-gradient(circle closest-side at 50% 46%,transparent 0 55.6%,color-mix(in srgb,var(--cyan) 26%,transparent) 55.8% 56%,transparent 56.2% 77.6%,color-mix(in srgb,var(--cyan) 16%,transparent) 77.8% 78%,transparent 78.2% 99.6%,color-mix(in srgb,var(--cyan) 12%,transparent) 99.8% 100%,transparent 100.2%)}
+.stage:not(.full)::after{left:50%;top:46%;bottom:auto;width:min(94%,560px);height:auto;aspect-ratio:1;translate:-50% -50%;transform:none;filter:none;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--cyan) 55%,transparent) 0 .35deg,transparent .35deg 3deg);
+  -webkit-mask-image:radial-gradient(circle closest-side,transparent 0 88%,#000 88.5% 92%,transparent 92.5%);mask-image:radial-gradient(circle closest-side,transparent 0 88%,#000 88.5% 92%,transparent 92.5%);
+  opacity:.55;animation:stageTicks 90s linear infinite}
+@keyframes stageTicks{to{rotate:360deg}}
+@media(prefers-reduced-motion:reduce){.stage:not(.full)::after{animation:none}}
+.mode-switch{background:color-mix(in srgb,var(--bg) 50%,transparent);border:1px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:none}
+@media(min-width:641px){
+  .stage:not(.full) .layers{top:50%;transform:translateY(-50%);padding:8px 6px;gap:4px;border-radius:99px;background:color-mix(in srgb,var(--bg) 40%,transparent);border-color:color-mix(in srgb,var(--text) 8%,transparent);box-shadow:none;transition:padding .3s var(--spring)}
+  .stage:not(.full) .layers button{padding:8px;gap:0;border-radius:99px;font-size:0;max-width:34px;overflow:hidden;transition:max-width .35s var(--spring),padding .3s,gap .3s,background .2s}
+  .stage:not(.full) .layers button i{width:14px;height:14px;margin:3px}
+  .stage:not(.full) .layers:hover,.stage:not(.full) .layers:focus-within{padding:8px 8px;border-radius:24px}
+  .stage:not(.full) .layers:hover button,.stage:not(.full) .layers:focus-within button{max-width:190px;gap:9px;padding:8px 14px 8px 8px;font-size:13px}
+}
+.mode-switch{border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
