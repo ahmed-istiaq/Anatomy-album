@@ -1135,3 +1135,14 @@ body.gated{overflow:hidden}
 .g-fixed span{color:var(--muted);flex:none}.g-fixed b{font-weight:600;text-align:right;overflow-wrap:anywhere}
 .g-note{margin:0;font-size:12.5px;color:var(--muted)}
 .g-steps[hidden]{display:none}
+.g-perks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;font-size:14.5px}
+.g-perks li{display:flex;align-items:center;gap:12px}
+.g-perks i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 5px color-mix(in srgb,var(--cyan) 18%,transparent)}
+.g-big{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:16px 20px;border-radius:18px;border:1px solid var(--line);background:none;color:var(--text);text-align:left;cursor:pointer;transition:transform .2s var(--spring),border-color .2s,background .2s}
+.g-big b{font:700 17px var(--display)}.g-big span{font-size:13px;color:var(--muted)}
+.g-big:hover{transform:translateY(-2px);border-color:var(--cyan)}.g-big:active{transform:scale(.98)}
+.g-big.main{background:var(--cyan);border-color:var(--cyan);color:var(--on-cyan)}.g-big.main span{color:inherit;opacity:.78}
+.g-backlink{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--muted);font:600 14px var(--body);cursor:pointer;padding:6px 8px 6px 0}
+.g-backlink:hover{color:var(--text)}
+.g-swap{margin:0;text-align:center;font-size:14px;color:var(--muted)}
+.g-swap button{border:0;background:none;color:var(--cyan);font:600 14px var(--body);cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}

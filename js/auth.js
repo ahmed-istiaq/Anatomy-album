@@ -43,25 +43,43 @@
 
   function signIn(store, notice) {
     return new Promise(resolve => {
-      let mode = 'in';
+      let mode = 'start';
+      try { if (localStorage.getItem('av_member')) mode = 'in'; } catch (e) {}
       const draw = () => {
         const up = mode === 'up';
+        if (mode === 'start') {
+          const g = shell(`
+            <div class="gate-hero"><h1>Learn anatomy from real dissections</h1>
+            <p>Watch dissection videos and explore a 3D body atlas. It is free.</p></div>
+            <div class="gate-card g-start">
+              <ul class="g-perks">
+                <li><i></i>Dissection videos with flashcards</li>
+                <li><i></i>3D body you can spin, isolate and study</li>
+                <li><i></i>Notes on every structure</li>
+              </ul>
+              <button type="button" class="g-big main" data-mode="up"><b>Create a free account</b><span>I am new here</span></button>
+              <button type="button" class="g-big" data-mode="in"><b>Log in</b><span>I already have an account</span></button>
+            </div>
+            <p class="gate-fine">Study material for learning use only.</p>`);
+          g.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; draw(); });
+          return;
+        }
         const g = shell(`
-          <div class="gate-hero"><h1>${up ? 'Create your account' : 'Welcome back'}</h1>
-          <p>${up ? 'Join to watch dissection videos and explore the 3D atlas.' : 'Sign in to continue to the dissection videos and 3D atlas.'}</p></div>
+          <button type="button" class="g-backlink" data-mode="start"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
+          <div class="gate-hero"><h1>${up ? 'Create your free account' : 'Log in to your account'}</h1>
+          <p>${up ? 'It takes about a minute. You will add a few details next.' : 'Use the email and password you signed up with.'}</p></div>
           <div class="gate-card">
             ${GOOGLE ? `<button type="button" class="g-google" data-google>${G}<span>Continue with Google</span></button><div class="g-or"><span>or use email</span></div>` : ''}
-            <div class="g-tabs" role="tablist"><button type="button" role="tab" data-mode="in" aria-selected="${!up}">Sign in</button><button type="button" role="tab" data-mode="up" aria-selected="${up}">Sign up</button><i style="transform:translateX(${up ? '100%' : '0'})"></i></div>
             <form class="g-form" novalidate>
-              ${up ? '<label class="g-f"><span>Full name</span><input name="name" autocomplete="name" required></label>' : ''}
-              <label class="g-f"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" required></label>
-              <label class="g-f"><span>Password</span><input name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required></label>
+              ${up ? '<label class="g-f"><span>Your full name</span><input name="name" autocomplete="name" required></label>' : ''}
+              <label class="g-f"><span>${up ? 'Your email' : 'Email'}</span><input name="email" type="email" autocomplete="email" inputmode="email" required></label>
+              <label class="g-f"><span>${up ? 'Create a password (6 or more characters)' : 'Password'}</span><input name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required></label>
               <p class="g-msg" role="status" aria-live="polite">${esc(notice || '')}</p>
-              <button class="g-submit" type="submit">${up ? 'Create account' : 'Sign in'}</button>
+              <button class="g-submit" type="submit">${up ? 'Create account' : 'Log in'}</button>
               ${up ? '' : '<button type="button" class="g-link" data-reset>Forgot password?</button>'}
             </form>
-          </div>
-          <p class="gate-fine">By continuing you agree to use these study materials for learning only.</p>`);
+            <p class="g-swap">${up ? 'Already have an account?' : 'New here?'} <button type="button" data-mode="${up ? 'in' : 'up'}">${up ? 'Log in' : 'Create a free account'}</button></p>
+          </div>`);
         notice = '';
         const msg = g.querySelector('.g-msg');
         const say = (t, bad) => { msg.textContent = t; msg.dataset.bad = bad ? '1' : ''; };
@@ -89,8 +107,9 @@
           try {
             if (up) {
               const r = await store.emailSignUp(v.email.trim(), v.password, (v.name || '').trim());
-              if (r.needsConfirm) { btn.disabled = false; btn.classList.remove('busy'); mode = 'in'; notice = 'Almost done. Confirm your email from the link we sent, then sign in.'; return draw(); }
+              if (r.needsConfirm) { btn.disabled = false; btn.classList.remove('busy'); mode = 'in'; notice = 'Almost done. Confirm your email from the link we sent, then log in.'; return draw(); }
             } else await store.emailSignIn(v.email.trim(), v.password);
+            try { localStorage.setItem('av_member', '1'); } catch (e) {}
             resolve();
           } catch (err) {
             btn.disabled = false; btn.classList.remove('busy');
