@@ -14,6 +14,15 @@
   const lastPage = id => (local.get(KEY, {})[id] || 1);
   const savePage = (id, n) => { const all = local.get(KEY, {}); all[id] = n; local.set(KEY, all); };
 
+  const initial = n => esc((n.replace(/^(md|dr|mr|ms)\.?\s+/i, '')[0] || '?').toUpperCase());
+  function credit(m) {
+    if (!m.author) return m.credit ? `<p class="man-credit plain">${esc(m.credit)}</p>` : '';
+    return `<div class="man-credit">
+      <div class="mc-by"><span class="mc-av">${initial(m.author)}</span><div><small>Created by</small><b>${esc(m.author)}</b></div></div>
+      ${(m.thanks || []).length ? `<div class="mc-thx"><small>With special thanks to</small><div class="mc-chips">${m.thanks.map((t, i) => `<span class="mc-c${i % 3}"><i>${initial(t)}</i>${esc(t)}</span>`).join('')}</div></div>` : ''}
+    </div>`;
+  }
+
   async function list(app) {
     const items = await load();
     app.innerHTML = `<section class="man-head"><h1>Manuals</h1><p class="hint">Read the guides here or download the PDF to keep offline.</p></section>
@@ -23,7 +32,7 @@
         <div class="man-body"><h2><a href="#/manual/${esc(m.id)}">${esc(m.title)}</a></h2><small>${esc(m.subtitle || '')}</small><p>${esc(m.description || '')}</p>
         <div class="chips">${(m.topics || []).map(t => `<span class="man-chip">${esc(t)}</span>`).join('')}</div>
         <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} ${at > 1 ? `Continue from page ${at}` : 'Read online'}</a><a class="btn ghost" href="${esc(m.pdf)}" download>${icon('download')} Download PDF</a></div>
-        ${m.credit ? `<p class="man-credit"><b>Credit</b>${esc(m.credit)}</p>` : ''}</div></article>`;
+        ${credit(m)}</div></article>`;
       }).join('')}</div>`;
   }
 
