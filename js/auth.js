@@ -113,7 +113,7 @@
         const body = [
           `<label class="g-f"><span>Full name</span><input name="full_name" value="${esc(p.full_name)}" autocomplete="name" required></label>
            <div class="g-f"><span>I am a</span><div class="g-chips" data-single="role">${ROLES.map(r => `<button type="button" class="g-chip" aria-pressed="${p.role === r}" data-v="${esc(r)}">${r}</button>`).join('')}</div></div>`,
-          `<label class="g-f"><span>College or institution</span><input name="institution" value="${esc(p.institution)}" autocomplete="organization" placeholder="For example, Dhaka Medical College"></label>
+          `<label class="g-f"><span>College or institution</span><input name="institution" value="${esc(p.institution)}" autocomplete="organization" placeholder="Rangpur Medical College"></label>
            <label class="g-f"><span>Year</span><select name="study_year"><option value="">Select year</option>${YEARS.map(y => `<option${p.study_year === y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>
            <label class="g-f"><span>Country</span><input name="country" value="${esc(p.country)}" autocomplete="country-name" placeholder="Bangladesh"></label>`,
           `<div class="g-f"><span>What do you want to study? Pick any.</span><div class="g-chips" data-multi="interests">${TOPICS.map(t => `<button type="button" class="g-chip" aria-pressed="${p.interests.includes(t)}" data-v="${esc(t)}">${t}</button>`).join('')}</div></div>`
