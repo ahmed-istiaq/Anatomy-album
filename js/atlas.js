@@ -139,7 +139,15 @@
   }
 
   let viewerPromise;
-  const viewer = () => (viewerPromise ||= import('./atlas3d.js?v=202612161431').then(m => m.createViewer()).catch(e => { viewerPromise = null; throw e; }));
+  const viewer = async () => {
+    // A viewer whose GPU context was taken away stays blank for good, so build a fresh one.
+    if (viewerPromise) {
+      const old = await viewerPromise.catch(() => null);
+      if (old && old.isLost && old.isLost()) { viewerPromise = null; old.destroy(); }
+    }
+    return makeViewer();
+  };
+  const makeViewer = () => (viewerPromise ||= import('./atlas3d.js?v=202612200230').then(m => m.createViewer()).catch(e => { viewerPromise = null; throw e; }));
 
   // stats: { region: { total, studied } }, videos: published list
   function bind(root, stats, videos) {
@@ -399,6 +407,8 @@
         await v.setSex(sex, p => { if (p !== null) button.textContent = `Loading 3D body ${p}%`; });
         if (!atlas.isConnected) return;
         live = v; liveResolve(v);
+        // If the context is lost while this page is open and does not come back, draw the page again with a fresh viewer.
+        v.onLost(() => setTimeout(() => { if (atlas.isConnected && v.isLost()) window.dispatchEvent(new HashChangeEvent('hashchange')); }, 1500));
         v.setLayers(layersOn());
         v.highlight({ hover: '', selected: '' });
         v.attach(q('.three'), {

@@ -438,8 +438,20 @@ export async function createViewer() {
   const wake = () => { if (idle && onScreen && !ticking) { ticking = true; controls.autoRotate = true; requestAnimationFrame(tick); } };
   controls.addEventListener('start', stopIdle);
 
+  // Browsers (phones above all) can take the GPU context away after a long time in the background or under memory pressure.
+  let lost = false, lostHandler = null;
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; lostHandler && lostHandler(); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; draw(); });
+
   const api = {
     info,
+    isLost: () => lost || renderer.getContext().isContextLost(),
+    onLost(fn) { lostHandler = fn; },
+    destroy() {
+      stopIdle(); observer?.disconnect(); io?.disconnect(); lostHandler = null;
+      try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {}
+      canvas.remove();
+    },
     setGrab(on) { grab = !!on; applyGrab(); },
     attach(host, handlers) {
       ({ onHover, onSelect } = handlers);
