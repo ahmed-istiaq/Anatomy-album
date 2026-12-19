@@ -144,7 +144,7 @@
       if (!p.avatar_url) p.avatar_url = user.avatar || '';
       if (!p.full_name) p.full_name = user.name || '';
       let step = 0;
-      const locked = !!(existing && existing.completed); // after sign-up only year and picture can change
+      const locked = !!(existing && existing.completed) && !state.admin; // after sign-up only year and picture can change
       const steps = locked ? ['Profile'] : ['About you', 'Study'];
       const last = steps.length - 1;
       const draw = () => {
@@ -152,7 +152,7 @@
         const yearSel = `<label class="g-f"><span>Year</span><select name="study_year"><option value="">Select year</option>${YEARS.map(y => `<option${p.study_year === y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>`;
         const body = locked ? `${fixed('Name', p.full_name)}${fixed('I am a', p.role)}${fixed('College or institution', p.institution)}${fixed('Country', p.country)}${yearSel}<p class="g-note">Your name, role, college and country are locked after sign-up. You can change your year and picture.</p>` : [
           `<label class="g-f"><span>Full name</span><input name="full_name" value="${esc(p.full_name)}" autocomplete="name" required></label>
-           <div class="g-f"><span>I am a</span><div class="g-chips" data-single="role">${ROLES.map(r => `<button type="button" class="g-chip" aria-pressed="${p.role === r}" data-v="${esc(r)}">${r}</button>`).join('')}</div></div>`,
+           <div class="g-f"><span>I am a</span><div class="g-chips" data-single="role">${(ROLES.includes(p.role) || !p.role ? ROLES : [...ROLES, p.role]).map(r => `<button type="button" class="g-chip" aria-pressed="${p.role === r}" data-v="${esc(r)}">${r}</button>`).join('')}</div></div>`,
           `<label class="g-f"><span>College or institution</span><input name="institution" value="${esc(p.institution)}" autocomplete="organization" placeholder="Rangpur Medical College"></label>
            <label class="g-f"><span>Year</span><select name="study_year"><option value="">Select year</option>${YEARS.map(y => `<option${p.study_year === y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>
            <label class="g-f"><span>Country</span><input name="country" value="${esc(p.country)}" autocomplete="country-name" placeholder="Bangladesh"></label>`
@@ -165,7 +165,7 @@
               <input type="file" accept="image/*" hidden data-avatar>
             </label>
             <span class="g-hint">Add a profile picture (optional)</span>
-            <h1>${locked ? 'Edit your profile' : 'Set up your profile'}</h1>
+            <h1>${(existing && existing.completed) || state.admin ? 'Edit your profile' : 'Set up your profile'}</h1>
             <p>${esc(user.email || '')}</p></div>
           <div class="gate-card">
             <ol class="g-steps"${locked ? ' hidden' : ''}>${steps.map((s, i) => `<li class="${i < step ? 'done' : i === step ? 'on' : ''}"><i></i><span>${s}</span></li>`).join('')}</ol>
@@ -173,7 +173,7 @@
               <div class="g-step">${body}</div>
               <p class="g-msg" role="status" aria-live="polite"></p>
               <div class="g-row">
-                ${step ? '<button type="button" class="g-back">Back</button>' : (existing && existing.completed ? '<button type="button" class="g-back" data-cancel>Cancel</button>' : '')}
+                ${step ? '<button type="button" class="g-back">Back</button>' : ((existing && existing.completed) || state.admin ? '<button type="button" class="g-back" data-cancel>Cancel</button>' : '')}
                 <button class="g-submit" type="submit">${step === last ? (locked ? 'Save' : 'Finish') : 'Next'}</button>
               </div>
             </form>
@@ -224,7 +224,10 @@
         state.profile = await store.getProfile();
         if (!state.profile || !state.profile.completed) state.profile = await profileForm(store, user, state.profile);
       } catch (e) { console.warn('Profile step skipped:', e.message); } // table not created yet: do not lock people out
-    } else state.profile = { full_name: user.name, role: 'Admin' };
+    } else {
+      // Admins skip the form at sign-in but can fill in or edit their profile from the account menu (no field lock).
+      state.profile = await store.getProfile().catch(() => null) || { full_name: user.name, role: 'Admin' };
+    }
     close();
   }
 
@@ -245,7 +248,7 @@
       const m = document.createElement('div');
       m.className = 'acct-menu'; m.setAttribute('role', 'menu');
       m.innerHTML = `<div class="acct-who"><b>${esc(name)}</b><span>${esc(state.user.email || '')}</span>${state.profile && state.profile.role ? `<em>${esc(state.profile.role)}</em>` : ''}</div>
-        ${state.admin ? '' : '<button role="menuitem" data-edit>Edit profile</button>'}<button role="menuitem" data-out>Sign out</button>`;
+        <button role="menuitem" data-edit>Edit profile</button><button role="menuitem" data-out>Sign out</button>`;
       document.body.appendChild(m);
       const r = btn.getBoundingClientRect();
       m.style.top = r.bottom + 8 + 'px'; m.style.right = Math.max(12, innerWidth - r.right) + 'px';
