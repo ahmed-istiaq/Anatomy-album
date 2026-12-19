@@ -43,11 +43,24 @@
     const show = n => { current = n; at.textContent = `Page ${n} of ${m.pages}`; jump.value = String(n); savePage(m.id, n); };
     const go = n => { n = Math.max(1, Math.min(m.pages, n)); app.querySelector('#mp' + n).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
     jump.onchange = () => go(+jump.value);
-    const io = new IntersectionObserver(es => {
-      const best = es.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (best) show(+best.target.dataset.n);
-    }, { rootMargin: '-35% 0px -35% 0px', threshold: [0, .1, .5] });
-    app.querySelectorAll('.man-page').forEach(f => io.observe(f));
+    // The page with the most area in view (below the sticky bar) is the current page.
+    const pages = [...app.querySelectorAll('.man-page')], bar = app.querySelector('.man-bar');
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const top = bar.getBoundingClientRect().bottom, bottom = innerHeight;
+      let best = 0, most = 0;
+      pages.forEach(f => {
+        const r = f.getBoundingClientRect();
+        const seen = Math.min(r.bottom, bottom) - Math.max(r.top, top);
+        if (seen > most) { most = seen; best = +f.dataset.n; }
+      });
+      if (best && best !== current) show(best);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    const io = { disconnect() { removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); } };
     if (current > 1) requestAnimationFrame(() => app.querySelector('#mp' + current).scrollIntoView({ block: 'start' }));
     const key = e => {
       if (e.target.closest('input,textarea,select') || e.ctrlKey || e.metaKey) return;
