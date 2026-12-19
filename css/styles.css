@@ -1083,3 +1083,40 @@ html:not([data-pwa]) [data-install]{display:none!important}
 @media(max-width:640px){.stage:not(.full)::after{font-size:min(64px,17vw);top:46%}}
 .stage:not(.full)::after{font-size:min(80px,7.6vw);top:41%}
 @media(max-width:640px){.stage:not(.full)::after{font-size:min(60px,16vw)}}
+
+/* ===== Neon HUD stage ===== */
+.stage:not(.full){--hc:var(--cyan);--hcs:color-mix(in srgb,var(--cyan) 42%,transparent)}
+.stage:not(.full)::before{inset:0;z-index:1;
+  background:
+   linear-gradient(var(--hc),var(--hc)) left 0 top 0/30px 2px,linear-gradient(var(--hc),var(--hc)) left 0 top 0/2px 30px,
+   linear-gradient(var(--hc),var(--hc)) right 0 top 0/30px 2px,linear-gradient(var(--hc),var(--hc)) right 0 top 0/2px 30px,
+   linear-gradient(var(--hc),var(--hc)) left 0 bottom 0/30px 2px,linear-gradient(var(--hc),var(--hc)) left 0 bottom 0/2px 30px,
+   linear-gradient(var(--hc),var(--hc)) right 0 bottom 0/30px 2px,linear-gradient(var(--hc),var(--hc)) right 0 bottom 0/2px 30px,
+   radial-gradient(ellipse 34% 5% at 50% 91%,color-mix(in srgb,var(--cyan) 42%,transparent),transparent 100%),
+   radial-gradient(48% 54% at 50% 46%,color-mix(in srgb,var(--cyan) 9%,transparent),transparent 72%);
+  background-repeat:no-repeat;filter:drop-shadow(0 0 5px var(--hcs))}
+.stage:not(.full)::after,.stage.detail-on:not(.full)::after{content:"";position:absolute;z-index:1;left:5%;right:5%;top:6%;bottom:auto;width:auto;height:84px;translate:none;rotate:0deg;transform:none;aspect-ratio:auto;border-radius:0;
+  font:0/0 sans-serif;color:transparent;-webkit-text-stroke:0;letter-spacing:0;writing-mode:horizontal-tb;opacity:.7;filter:none;pointer-events:none;
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--cyan) 10%,transparent) 88%,color-mix(in srgb,var(--cyan) 70%,transparent) 99%,transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);
+  animation:hudScan 7s cubic-bezier(.45,.05,.55,.95) infinite alternate}
+@keyframes hudScan{from{top:5%}to{top:78%}}
+@media(prefers-reduced-motion:reduce){.stage:not(.full)::after{animation:none;top:40%;opacity:.25}}
+.hud-read{position:absolute;z-index:3;top:16px;left:30px;display:grid;gap:2px;pointer-events:none;font:600 10.5px/1.3 var(--mono,ui-monospace,SFMono-Regular,Menlo,monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.hud-read b{color:var(--cyan);font-weight:700;text-shadow:0 0 10px var(--hcs)}
+.hud-read i{font-style:normal;color:color-mix(in srgb,var(--muted) 80%,transparent)}.hud-read i::before{content:"";display:inline-block;width:6px;height:6px;margin-right:7px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:hudBlink 1.6s steps(2,jump-none) infinite}
+@keyframes hudBlink{50%{opacity:.2}}
+.stage.full .hud-read{display:none}
+/* Controls: squared, thin neon lines, small caps labels */
+.stage:not(.full) .layers,.stage:not(.full) .layers:hover,.stage:not(.full) .layers:focus-within,.stage:not(.full) .viewbar>.seg,.stage:not(.full) .picked,.stage:not(.full) .finder .find-btn{border-radius:6px;border:1px solid var(--hcs);background:color-mix(in srgb,var(--bg) 62%,transparent);box-shadow:inset 0 0 18px color-mix(in srgb,var(--cyan) 7%,transparent),0 0 14px -6px var(--cyan)}
+.stage:not(.full) .layers button,.stage:not(.full) .viewbar .seg button{border-radius:3px;text-transform:uppercase;letter-spacing:.09em}
+.stage:not(.full) .layers button i{border-radius:2px;rotate:45deg;width:11px;height:11px;margin:4px}
+.stage:not(.full) .layers button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:inset 2px 0 0 var(--c)}
+.stage:not(.full) .viewbar .seg button[aria-pressed=true]{background:color-mix(in srgb,var(--cyan) 16%,transparent);color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan),0 0 12px -3px var(--cyan)}
+.stage:not(.full) .find-btn{text-transform:none;letter-spacing:.02em}
+.mode-switch{gap:6px}
+.mode-switch button{border-radius:4px;text-transform:uppercase;letter-spacing:.1em;font-size:12px;border:1px solid color-mix(in srgb,var(--cyan) 26%,transparent);background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.mode-switch button[aria-pressed=true]{background:color-mix(in srgb,var(--cyan) 15%,transparent);color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 18px -4px var(--cyan),inset 0 0 14px color-mix(in srgb,var(--cyan) 12%,transparent);text-shadow:0 0 10px var(--hcs)}
+.mode-switch .fs-open{border-radius:4px;border:1px solid color-mix(in srgb,var(--cyan) 26%,transparent)}
+@media(max-width:640px){.hud-read{left:24px;top:14px;font-size:9.5px}}
+@media(max-width:640px){.stage:not(.full) .hud-read{display:none}}
