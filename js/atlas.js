@@ -395,7 +395,7 @@
       live?.setLayers(all);
     });
 
-    let loading = false;
+    let loading = false, autoDetail = false;
     async function load(sex) {
       if (loading) return;
       loading = true;
@@ -488,6 +488,12 @@
         root.querySelectorAll('[data-sex]').forEach(x => x.setAttribute('aria-pressed', x.dataset.sex === sex));
         local.set('av_sex', sex);
         picked.hidden = true; show('');
+        // The Detailed model is the default. The Basic one shows first, then the page switches over unless the visitor chose Basic before.
+        if (!autoDetail) {
+          autoDetail = true;
+          const d = root.querySelector('.mode-switch button[data-mode=detail]');
+          if (d && local.get('av_model', 'detail') === 'detail' && d.getAttribute('aria-pressed') !== 'true') setTimeout(() => d.click(), 0);
+        }
       } catch (e) {
         console.error(e);
         const why = /Failed to fetch dynamically|module script|MIME/i.test(e.message) ? 'server file type problem' : /WebGL|context/i.test(e.message) ? 'WebGL is off in this browser' : /404|catalog|glb|fetch/i.test(e.message) ? 'models folder missing' : e.message;

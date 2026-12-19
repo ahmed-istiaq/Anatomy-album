@@ -110,6 +110,7 @@
     buttons.forEach(b => b.addEventListener('click', () => {
       const next = b.dataset.mode;
       if (next === mode) return;
+      try { window.AV.local.set('av_model', next); } catch (e) {}
       setMode(next);
       if (next === 'detail') load();
     }));
