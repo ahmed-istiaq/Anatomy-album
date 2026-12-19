@@ -158,3 +158,22 @@ create policy "own avatar update" on storage.objects for update to authenticated
   with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "own avatar delete" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- ===== After sign-up members can change only their year and picture =====
+create or replace function public.av_lock_profile() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.completed and not public.is_admin() then
+    new.id := old.id;
+    new.full_name := old.full_name;
+    new.role := old.role;
+    new.institution := old.institution;
+    new.country := old.country;
+    new.completed := true;
+  end if;
+  return new;
+end $$;
+drop trigger if exists av_lock_profile on public.profiles;
+create trigger av_lock_profile before update on public.profiles
+  for each row execute function public.av_lock_profile();

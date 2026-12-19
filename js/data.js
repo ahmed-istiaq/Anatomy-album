@@ -51,6 +51,7 @@
       async user() { return { id: 'demo', email: 'demo@local', name: 'Demo', avatar: '' }; },
       async getProfile() { return { completed: true, full_name: 'Demo' }; },
       async saveProfile(p) { return p; },
+      async updateProfile(p) { return p; },
       uploadAvatar: blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }),
       async saveVideo(v) {
         mutate(() => {
@@ -148,6 +149,11 @@
         const { data: s } = await sb.auth.getSession();
         if (!s.session) return null;
         return ok(await sb.from('profiles').select('*').eq('id', s.session.user.id).maybeSingle());
+      },
+      async updateProfile(patch) {
+        const { data: s } = await sb.auth.getSession();
+        if (!s.session) throw new Error('Please sign in again.');
+        return ok(await sb.from('profiles').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', s.session.user.id).select().single());
       },
       async saveProfile(p) {
         const { data: s } = await sb.auth.getSession();

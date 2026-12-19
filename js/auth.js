@@ -125,9 +125,13 @@
       if (!p.avatar_url) p.avatar_url = user.avatar || '';
       if (!p.full_name) p.full_name = user.name || '';
       let step = 0;
-      const steps = ['About you', 'Study'];
+      const locked = !!(existing && existing.completed); // after sign-up only year and picture can change
+      const steps = locked ? ['Profile'] : ['About you', 'Study'];
+      const last = steps.length - 1;
       const draw = () => {
-        const body = [
+        const fixed = (label, v) => `<div class="g-fixed"><span>${label}</span><b>${esc(v || '-')}</b></div>`;
+        const yearSel = `<label class="g-f"><span>Year</span><select name="study_year"><option value="">Select year</option>${YEARS.map(y => `<option${p.study_year === y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>`;
+        const body = locked ? `${fixed('Name', p.full_name)}${fixed('I am a', p.role)}${fixed('College or institution', p.institution)}${fixed('Country', p.country)}${yearSel}<p class="g-note">Your name, role, college and country are locked after sign-up. You can change your year and picture.</p>` : [
           `<label class="g-f"><span>Full name</span><input name="full_name" value="${esc(p.full_name)}" autocomplete="name" required></label>
            <div class="g-f"><span>I am a</span><div class="g-chips" data-single="role">${ROLES.map(r => `<button type="button" class="g-chip" aria-pressed="${p.role === r}" data-v="${esc(r)}">${r}</button>`).join('')}</div></div>`,
           `<label class="g-f"><span>College or institution</span><input name="institution" value="${esc(p.institution)}" autocomplete="organization" placeholder="Rangpur Medical College"></label>
@@ -142,16 +146,16 @@
               <input type="file" accept="image/*" hidden data-avatar>
             </label>
             <span class="g-hint">Add a profile picture (optional)</span>
-            <h1>${existing && existing.completed ? 'Edit your profile' : 'Set up your profile'}</h1>
+            <h1>${locked ? 'Edit your profile' : 'Set up your profile'}</h1>
             <p>${esc(user.email || '')}</p></div>
           <div class="gate-card">
-            <ol class="g-steps">${steps.map((s, i) => `<li class="${i < step ? 'done' : i === step ? 'on' : ''}"><i></i><span>${s}</span></li>`).join('')}</ol>
+            <ol class="g-steps"${locked ? ' hidden' : ''}>${steps.map((s, i) => `<li class="${i < step ? 'done' : i === step ? 'on' : ''}"><i></i><span>${s}</span></li>`).join('')}</ol>
             <form class="g-form" novalidate>
               <div class="g-step">${body}</div>
               <p class="g-msg" role="status" aria-live="polite"></p>
               <div class="g-row">
                 ${step ? '<button type="button" class="g-back">Back</button>' : (existing && existing.completed ? '<button type="button" class="g-back" data-cancel>Cancel</button>' : '')}
-                <button class="g-submit" type="submit">${step === 1 ? 'Finish' : 'Next'}</button>
+                <button class="g-submit" type="submit">${step === last ? (locked ? 'Save' : 'Finish') : 'Next'}</button>
               </div>
             </form>
           </div>`);
@@ -174,9 +178,12 @@
           if (step === 0 && !p.full_name) return say('Enter your name.');
           if (step === 0 && !p.role) return say('Pick what describes you best.');
           if (step === 1 && !p.institution) return say('Enter your college or institution.');
-          if (step < 1) { step++; return draw(); }
+          if (step < last) { step++; return draw(); }
           const btn = g.querySelector('.g-submit'); btn.disabled = true; btn.classList.add('busy');
-          try { resolve(await store.saveProfile({ full_name: p.full_name, role: p.role, institution: p.institution, study_year: p.study_year, country: p.country, avatar_url: p.avatar_url || '' })); }
+          try {
+            if (locked) return resolve(await store.updateProfile({ study_year: p.study_year, avatar_url: p.avatar_url || '' }));
+            resolve(await store.saveProfile({ full_name: p.full_name, role: p.role, institution: p.institution, study_year: p.study_year, country: p.country, avatar_url: p.avatar_url || '' }));
+          }
           catch (err) { btn.disabled = false; btn.classList.remove('busy'); say(err.message); }
         };
         const first = g.querySelector('input,select'); if (first && !('ontouchstart' in window)) first.focus();
