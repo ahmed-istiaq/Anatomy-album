@@ -1033,3 +1033,19 @@ html:not([data-pwa]) [data-install]{display:none!important}
 .ns-route li:not(:last-child)::after{content:"›";margin-left:10px;margin-right:-6px;color:var(--c);font-weight:800}
 .ns-route li:first-child,.ns-route li:last-child{border-color:color-mix(in srgb,var(--c) 60%,var(--line));background:color-mix(in srgb,var(--c) 14%,transparent)}
 .ns-card.route{grid-column:1/-1}
+
+/* Full screen: collapsed model switch */
+.fs-mode{display:none}
+.stage.full .fs-mode{display:block;position:absolute;z-index:7;bottom:calc(66px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+.fs-mode-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 66%,transparent);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);color:var(--text);font:600 13px var(--body);box-shadow:0 10px 30px -14px rgba(0,0,0,.55);cursor:pointer}
+.fs-mode-btn svg{width:18px;height:18px;color:var(--cyan);flex:none}
+.fs-mode-btn .fs-chev{width:14px;height:14px;color:var(--muted);transition:transform .25s}
+.fs-mode-btn[aria-expanded=true] .fs-chev{transform:rotate(180deg)}
+.fs-mode-pop{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);display:grid;gap:4px;min-width:196px;padding:6px;border-radius:18px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 50px -16px rgba(0,0,0,.7);animation:pop .22s var(--spring)}
+.fs-mode-pop[hidden]{display:none}
+.fs-mode-pop button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:12px;color:var(--muted);font:600 13.5px var(--body);text-align:left;white-space:nowrap}
+.fs-mode-pop button em{font-style:normal;font-weight:500;font-size:11px;opacity:.7}
+.fs-mode-pop button[aria-checked=true]{background:color-mix(in srgb,var(--cyan) 16%,transparent);color:var(--text)}
+.fs-mode-pop button{border:0;background:none;box-shadow:none;min-height:0}
+.fs-mode-pop button[aria-checked=true]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cyan) 45%,transparent)}
+@media(min-width:641px){.stage.full .finder{right:72px}}

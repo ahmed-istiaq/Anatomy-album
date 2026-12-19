@@ -106,6 +106,8 @@
         <div class="three"></div>
         <button class="pill load" id="load3d">Load 3D body (8 MB)</button>
         <button class="pill grab nudge" id="grab" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Explore in 3D</span></button>
+        <div class="fs-mode"><button type="button" class="fs-mode-btn" aria-expanded="false" aria-haspopup="true" aria-label="Switch 3D model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Basic</span><svg class="fs-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="fs-mode-pop" role="menu" hidden><button type="button" role="menuitemradio" data-fsm="basic" aria-checked="true">Basic model</button><button type="button" role="menuitemradio" data-fsm="detail" aria-checked="false">Detailed model <em>heavy</em></button></div></div>
         <button class="fs-close" id="fsclose" type="button" aria-label="Close 3D view" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div class="layers" role="group" aria-label="Dissection layers">${LAYERS.map(([k, n]) => `<button data-layer="${k}" aria-pressed="${on.includes(k)}"><i></i>${n}</button>`).join('')}</div>
         <div class="layers dlayers" role="group" aria-label="Body systems"></div>
@@ -317,6 +319,24 @@
 
     // Hide one structure at a time, then bring them all back.
     const unhide = q('.unhide'), isochip = q('.iso-chip');
+    // Full screen: a small switch for Basic / Detailed that stays collapsed until tapped.
+    const fsMode = q('.fs-mode'), fsBtn = fsMode.querySelector('.fs-mode-btn'), fsPop = fsMode.querySelector('.fs-mode-pop');
+    const fsOpen = on => { fsPop.hidden = !on; fsBtn.setAttribute('aria-expanded', on); };
+    const fsSync = () => {
+      const cur = (root.querySelector('.mode-switch button[data-mode][aria-pressed=true]') || {}).dataset;
+      const m = cur && cur.mode === 'detail' ? 'detail' : 'basic';
+      fsBtn.querySelector('span').textContent = m === 'detail' ? 'Detailed' : 'Basic';
+      fsPop.querySelectorAll('[data-fsm]').forEach(b => b.setAttribute('aria-checked', b.dataset.fsm === m));
+    };
+    new MutationObserver(fsSync).observe(root.querySelector('.mode-switch'), { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+    fsBtn.addEventListener('click', e => { e.stopPropagation(); fsOpen(fsPop.hidden); });
+    fsPop.addEventListener('click', e => {
+      const b = e.target.closest('[data-fsm]'); if (!b) return;
+      e.stopPropagation(); fsOpen(false);
+      const t = root.querySelector(`.mode-switch button[data-mode="${b.dataset.fsm}"]`); if (t) t.click();
+    });
+    document.addEventListener('click', e => { if (!fsMode.contains(e.target)) fsOpen(false); });
+    new MutationObserver(() => { if (!stageEl.classList.contains('full')) fsOpen(false); }).observe(stageEl, { attributes: true, attributeFilter: ['class'] });
     function refreshIso() {
       const k = live ? live.isolated() : null;
       stageEl.classList.toggle('isolated', k != null);
