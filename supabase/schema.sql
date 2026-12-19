@@ -89,3 +89,26 @@ alter table public.videos add column if not exists cards jsonb not null default 
 do $$ begin
   alter table public.videos add constraint videos_cards_is_array check (jsonb_typeof(cards) = 'array');
 exception when duplicate_object then null; end $$;
+
+
+-- ===== Accounts: member profiles (Google or email sign-up) =====
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null default '' check (char_length(full_name) <= 120),
+  role text not null default '' check (char_length(role) <= 40),
+  institution text not null default '' check (char_length(institution) <= 160),
+  study_year text not null default '' check (char_length(study_year) <= 40),
+  country text not null default '' check (char_length(country) <= 80),
+  interests text[] not null default '{}',
+  avatar_url text not null default '',
+  completed boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+drop policy if exists "own profile read" on public.profiles;
+drop policy if exists "own profile insert" on public.profiles;
+drop policy if exists "own profile update" on public.profiles;
+create policy "own profile read" on public.profiles for select using (auth.uid() = id or public.is_admin());
+create policy "own profile insert" on public.profiles for insert with check (auth.uid() = id);
+create policy "own profile update" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);

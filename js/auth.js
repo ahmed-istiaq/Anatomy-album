@@ -1,0 +1,201 @@
+// Sign-in gate, Google/email sign-up, profile form and the account menu.
+(function () {
+  const { esc } = window.AV;
+  const state = { user: null, profile: null, store: null, admin: false };
+  const G = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-4.9 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3z"/><path fill="#EA4335" d="M12 5.4c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 7.4 9 5.4 12 5.4z"/></svg>';
+  const ROLES = ['Medical student', 'Doctor', 'Teacher', 'Nursing or allied health', 'Other'];
+  const YEARS = ['1st year', '2nd year', '3rd year', '4th year', '5th year', 'Intern', 'Postgraduate', 'Not a student'];
+  const TOPICS = ['Abdomen', 'Thorax', 'Head and neck', 'Upper limb', 'Lower limb', 'Pelvis', 'Neuroanatomy', 'Exam revision'];
+
+  function shell(inner) {
+    let g = document.querySelector('.gate');
+    if (!g) {
+      g = document.createElement('div');
+      g.className = 'gate';
+      g.setAttribute('role', 'dialog');
+      g.setAttribute('aria-modal', 'true');
+      document.body.appendChild(g);
+      document.body.classList.add('gated');
+    }
+    g.innerHTML = `<div class="gate-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="gate-wrap"><div class="gate-brand"><span class="mark" aria-hidden="true"></span><b>Anatomy <em>Vault</em></b></div>${inner}</div>`;
+    return g;
+  }
+  function close() {
+    const g = document.querySelector('.gate');
+    if (!g) return;
+    g.classList.add('out');
+    setTimeout(() => { g.remove(); document.body.classList.remove('gated'); }, 280);
+  }
+
+  function signIn(store, notice) {
+    return new Promise(resolve => {
+      let mode = 'in';
+      const draw = () => {
+        const up = mode === 'up';
+        const g = shell(`
+          <div class="gate-hero"><h1>${up ? 'Create your account' : 'Welcome back'}</h1>
+          <p>${up ? 'Join to watch dissection videos and explore the 3D atlas.' : 'Sign in to continue to the dissection videos and 3D atlas.'}</p></div>
+          <div class="gate-card">
+            <button type="button" class="g-google" data-google>${G}<span>Continue with Google</span></button>
+            <div class="g-or"><span>or use email</span></div>
+            <div class="g-tabs" role="tablist"><button type="button" role="tab" data-mode="in" aria-selected="${!up}">Sign in</button><button type="button" role="tab" data-mode="up" aria-selected="${up}">Sign up</button><i style="transform:translateX(${up ? '100%' : '0'})"></i></div>
+            <form class="g-form" novalidate>
+              ${up ? '<label class="g-f"><span>Full name</span><input name="name" autocomplete="name" required></label>' : ''}
+              <label class="g-f"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" required></label>
+              <label class="g-f"><span>Password</span><input name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required></label>
+              <p class="g-msg" role="status" aria-live="polite">${esc(notice || '')}</p>
+              <button class="g-submit" type="submit">${up ? 'Create account' : 'Sign in'}</button>
+              ${up ? '' : '<button type="button" class="g-link" data-reset>Forgot password?</button>'}
+            </form>
+          </div>
+          <p class="gate-fine">By continuing you agree to use these study materials for learning only.</p>`);
+        notice = '';
+        const msg = g.querySelector('.g-msg');
+        const say = (t, bad) => { msg.textContent = t; msg.dataset.bad = bad ? '1' : ''; };
+        g.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; draw(); });
+        g.querySelector('[data-google]').onclick = async e => {
+          const b = e.currentTarget; b.disabled = true; b.classList.add('busy');
+          try { await store.signInGoogle(); }
+          catch (err) { b.disabled = false; b.classList.remove('busy'); say(err.message, true); }
+        };
+        const reset = g.querySelector('[data-reset]');
+        if (reset) reset.onclick = async () => {
+          const email = g.querySelector('[name=email]').value.trim();
+          if (!email) return say('Enter your email first, then tap Forgot password.', true);
+          try { await store.resetPassword(email); say('Check your inbox for a reset link.'); } catch (err) { say(err.message, true); }
+        };
+        g.querySelector('form').onsubmit = async e => {
+          e.preventDefault();
+          const f = e.currentTarget, v = Object.fromEntries(new FormData(f));
+          const btn = f.querySelector('.g-submit');
+          if (!v.email || !v.password) return say('Enter your email and password.', true);
+          if (up && v.password.length < 6) return say('Use at least 6 characters for the password.', true);
+          btn.disabled = true; btn.classList.add('busy'); say('');
+          try {
+            if (up) {
+              const r = await store.emailSignUp(v.email.trim(), v.password, (v.name || '').trim());
+              if (r.needsConfirm) { btn.disabled = false; btn.classList.remove('busy'); mode = 'in'; notice = 'Almost done. Confirm your email from the link we sent, then sign in.'; return draw(); }
+            } else await store.emailSignIn(v.email.trim(), v.password);
+            resolve();
+          } catch (err) {
+            btn.disabled = false; btn.classList.remove('busy');
+            say(/invalid login/i.test(err.message) ? 'Email or password is wrong.' : err.message, true);
+          }
+        };
+      };
+      draw();
+    });
+  }
+
+  function profileForm(store, user, existing) {
+    return new Promise(resolve => {
+      const p = Object.assign({ full_name: user.name || '', role: '', institution: '', study_year: '', country: '', interests: [] }, existing || {});
+      if (!p.full_name) p.full_name = user.name || '';
+      let step = 0;
+      const steps = ['About you', 'Study', 'Interests'];
+      const draw = () => {
+        const body = [
+          `<label class="g-f"><span>Full name</span><input name="full_name" value="${esc(p.full_name)}" autocomplete="name" required></label>
+           <div class="g-f"><span>I am a</span><div class="g-chips" data-single="role">${ROLES.map(r => `<button type="button" class="g-chip" aria-pressed="${p.role === r}" data-v="${esc(r)}">${r}</button>`).join('')}</div></div>`,
+          `<label class="g-f"><span>College or institution</span><input name="institution" value="${esc(p.institution)}" autocomplete="organization" placeholder="For example, Dhaka Medical College"></label>
+           <label class="g-f"><span>Year</span><select name="study_year"><option value="">Select year</option>${YEARS.map(y => `<option${p.study_year === y ? ' selected' : ''}>${y}</option>`).join('')}</select></label>
+           <label class="g-f"><span>Country</span><input name="country" value="${esc(p.country)}" autocomplete="country-name" placeholder="Bangladesh"></label>`,
+          `<div class="g-f"><span>What do you want to study? Pick any.</span><div class="g-chips" data-multi="interests">${TOPICS.map(t => `<button type="button" class="g-chip" aria-pressed="${p.interests.includes(t)}" data-v="${esc(t)}">${t}</button>`).join('')}</div></div>`
+        ][step];
+        const g = shell(`
+          <div class="gate-hero gate-me">
+            ${user.avatar ? `<img class="g-avatar" src="${esc(user.avatar)}" alt="" referrerpolicy="no-referrer">` : `<span class="g-avatar ph">${esc((user.name || user.email || '?')[0].toUpperCase())}</span>`}
+            <h1>${existing && existing.completed ? 'Edit your profile' : 'Set up your profile'}</h1>
+            <p>${esc(user.email || '')}</p></div>
+          <div class="gate-card">
+            <ol class="g-steps">${steps.map((s, i) => `<li class="${i < step ? 'done' : i === step ? 'on' : ''}"><i></i><span>${s}</span></li>`).join('')}</ol>
+            <form class="g-form" novalidate>
+              <div class="g-step">${body}</div>
+              <p class="g-msg" role="status" aria-live="polite"></p>
+              <div class="g-row">
+                ${step ? '<button type="button" class="g-back">Back</button>' : (existing && existing.completed ? '<button type="button" class="g-back" data-cancel>Cancel</button>' : '')}
+                <button class="g-submit" type="submit">${step === 2 ? 'Finish' : 'Next'}</button>
+              </div>
+            </form>
+          </div>`);
+        const msg = g.querySelector('.g-msg');
+        const say = t => { msg.textContent = t; msg.dataset.bad = '1'; };
+        const read = () => g.querySelectorAll('input[name],select[name]').forEach(i => { p[i.name] = i.value.trim(); });
+        g.querySelectorAll('[data-single] .g-chip').forEach(b => b.onclick = () => { p.role = p.role === b.dataset.v ? '' : b.dataset.v; read(); draw(); });
+        g.querySelectorAll('[data-multi] .g-chip').forEach(b => b.onclick = () => {
+          const on = b.getAttribute('aria-pressed') !== 'true';
+          b.setAttribute('aria-pressed', on);
+          p.interests = on ? [...p.interests, b.dataset.v] : p.interests.filter(x => x !== b.dataset.v);
+        });
+        const back = g.querySelector('.g-back');
+        if (back) back.onclick = () => { if (back.hasAttribute('data-cancel')) { resolve(null); return; } read(); step--; draw(); };
+        g.querySelector('form').onsubmit = async e => {
+          e.preventDefault(); read();
+          if (step === 0 && !p.full_name) return say('Enter your name.');
+          if (step === 0 && !p.role) return say('Pick what describes you best.');
+          if (step === 1 && !p.institution) return say('Enter your college or institution.');
+          if (step < 2) { step++; return draw(); }
+          const btn = g.querySelector('.g-submit'); btn.disabled = true; btn.classList.add('busy');
+          try { resolve(await store.saveProfile({ full_name: p.full_name, role: p.role, institution: p.institution, study_year: p.study_year, country: p.country, interests: p.interests, avatar_url: user.avatar || '' })); }
+          catch (err) { btn.disabled = false; btn.classList.remove('busy'); say(err.message); }
+        };
+        const first = g.querySelector('input,select'); if (first && !('ontouchstart' in window)) first.focus();
+      };
+      draw();
+    });
+  }
+
+  async function gate(store) {
+    state.store = store;
+    let user = await store.user();
+    if (!user) { await signIn(store); user = await store.user(); }
+    // Remove ?code= left by Google so a refresh does not retry it.
+    if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+    state.user = user;
+    state.admin = await store.isAdmin().catch(() => false);
+    if (!state.admin) {
+      try {
+        state.profile = await store.getProfile();
+        if (!state.profile || !state.profile.completed) state.profile = await profileForm(store, user, state.profile);
+      } catch (e) { console.warn('Profile step skipped:', e.message); } // table not created yet: do not lock people out
+    } else state.profile = { full_name: user.name, role: 'Admin' };
+    close();
+  }
+
+  function chipHtml() {
+    if (!state.user) return '';
+    const name = (state.profile && state.profile.full_name) || state.user.name || state.user.email || 'Account';
+    const av = state.user.avatar;
+    return `<button type="button" class="acct" data-account aria-haspopup="menu" aria-expanded="false" aria-label="Account menu">${av ? `<img src="${esc(av)}" alt="" referrerpolicy="no-referrer">` : `<span>${esc(name[0].toUpperCase())}</span>`}</button>`;
+  }
+
+  document.addEventListener('click', async e => {
+    const open = document.querySelector('.acct-menu');
+    const btn = e.target.closest('[data-account]');
+    if (open && !e.target.closest('.acct-menu')) { open.remove(); document.querySelectorAll('[data-account]').forEach(b => b.setAttribute('aria-expanded', 'false')); if (btn) return; }
+    if (btn && state.user) {
+      btn.setAttribute('aria-expanded', 'true');
+      const name = (state.profile && state.profile.full_name) || state.user.name || 'Member';
+      const m = document.createElement('div');
+      m.className = 'acct-menu'; m.setAttribute('role', 'menu');
+      m.innerHTML = `<div class="acct-who"><b>${esc(name)}</b><span>${esc(state.user.email || '')}</span>${state.profile && state.profile.role ? `<em>${esc(state.profile.role)}</em>` : ''}</div>
+        ${state.admin ? '' : '<button role="menuitem" data-edit>Edit profile</button>'}<button role="menuitem" data-out>Sign out</button>`;
+      document.body.appendChild(m);
+      const r = btn.getBoundingClientRect();
+      m.style.top = r.bottom + 8 + 'px'; m.style.right = Math.max(12, innerWidth - r.right) + 'px';
+      m.querySelector('[data-out]').onclick = async () => { try { await state.store.signOut(); } finally { location.hash = '#/'; location.reload(); } };
+      const ed = m.querySelector('[data-edit]');
+      if (ed) ed.onclick = async () => {
+        m.remove();
+        const res = await profileForm(state.store, state.user, state.profile);
+        if (res) state.profile = res;
+        close();
+        document.querySelectorAll('[data-account]').forEach(b => b.outerHTML = chipHtml());
+      };
+    }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.acct-menu')?.remove(); });
+
+  window.AV.auth = { gate, chipHtml, state };
+})();

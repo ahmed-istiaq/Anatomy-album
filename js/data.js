@@ -48,6 +48,9 @@
       async load() { return copy(db); },
       async isAdmin() { return true; },
       async signIn() {}, async signOut() {},
+      async user() { return { id: 'demo', email: 'demo@local', name: 'Demo', avatar: '' }; },
+      async getProfile() { return { completed: true, full_name: 'Demo' }; },
+      async saveProfile(p) { return p; },
       async saveVideo(v) {
         mutate(() => {
           if (v.id) Object.assign(db.videos.find(x => x.id === v.id), v);
@@ -78,7 +81,7 @@
 
   function supabaseStore() {
     if (!window.supabase) throw new Error('Could not load the Supabase library. Check your connection and reload.');
-    const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
     const ok = ({ data, error }) => {
       if (error) {
         if (error.code === '23505') throw new Error('That name is already in use.');
@@ -116,6 +119,33 @@
       async signIn(email, password) {
         ok(await sb.auth.signInWithPassword({ email, password }));
         if (ok(await sb.rpc('is_admin')) !== true) { await sb.auth.signOut(); throw new Error('This account is not an admin.'); }
+      },
+      async user() {
+        const { data } = await sb.auth.getSession();
+        const u = data.session && data.session.user;
+        if (!u) return null;
+        const m = u.user_metadata || {};
+        return { id: u.id, email: u.email, name: m.full_name || m.name || '', avatar: m.avatar_url || m.picture || '' };
+      },
+      async signInGoogle() {
+        ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }));
+      },
+      async emailSignIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); },
+      async emailSignUp(email, password, name) {
+        const d = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: location.origin + location.pathname } }));
+        return { needsConfirm: !d.session };
+      },
+      async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
+      async getProfile() {
+        const { data: s } = await sb.auth.getSession();
+        if (!s.session) return null;
+        return ok(await sb.from('profiles').select('*').eq('id', s.session.user.id).maybeSingle());
+      },
+      async saveProfile(p) {
+        const { data: s } = await sb.auth.getSession();
+        if (!s.session) throw new Error('Please sign in again.');
+        const row = { id: s.session.user.id, ...p, completed: true, updated_at: new Date().toISOString() };
+        return ok(await sb.from('profiles').upsert(row).select().single());
       },
       async signOut() { await sb.auth.signOut(); },
       saveVideo: v => upsert('videos', v),

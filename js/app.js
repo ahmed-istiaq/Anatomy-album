@@ -39,7 +39,7 @@
     el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/" aria-label="Anatomy Vault by Ahmed Istiaq, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Vault</span></b></a>
       <nav id="nav">${links.map(([h, n, ic, sub], i) => `<a href="${esc(h)}" style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}"><i>${icon(ic)}</i><span class="t"><b>${esc(n)}</b><small>${esc(sub)}</small></span></a>`).join('')}<a class="nav-install" data-install style="--n:${links.length}" href="#"><i>${icon('download')}</i><span class="t"><b>Install app</b><small>Works offline</small></span></a><a class="nav-admin" style="--n:${links.length + 1}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin login'}</a></nav>
       <div class="tools"><button class="quick" id="quick" aria-label="Quick search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
-      <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><button type="button" class="install-btn" data-install aria-label="Install Anatomy Vault as an app">${icon('download')}<span>Install</span></button><a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
+      <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><button type="button" class="install-btn" data-install aria-label="Install Anatomy Vault as an app">${icon('download')}<span>Install</span></button>${window.AV.auth.chipHtml()}<a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
       <button class="round menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><svg class="menu-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>`;
     const menu = el.querySelector('.menu');
     const setOpen = on => { el.classList.toggle('open', on); document.documentElement.classList.toggle('menu-open', on); menu.setAttribute('aria-expanded', String(on)); };
@@ -422,8 +422,11 @@
 
   (async function start() {
     app.innerHTML = `<div class="grid">${'<div class="skeleton"></div>'.repeat(6)}</div>`;
-    try { store = window.AV.createStore(); await context.reload(); }
-    catch (e) { return fail(e); }
+    try {
+      store = window.AV.createStore();
+      await window.AV.auth.gate(store);
+      await context.reload();
+    } catch (e) { return fail(e); }
     window.addEventListener('hashchange', render);
     document.addEventListener('keydown', e => {
       const typing = e.target.closest?.('input,textarea,select');

@@ -332,3 +332,16 @@ Prothom bar 3D model download hole browser/phone-e `sw.js` (service worker) seta
 - Model file (`models/*.glb`) ba Human Atlas version bodlale `sw.js`-er prothom line-e `CACHE = 'av-assets-v1'` ke `v2`, `v3`... koro. Tahole sobar device-e notun file ekbar download hobe.
 - iPhone/iPad-er Safari kichu din (~7 din) site na khulle cache nije theke muche dite pare; tokhon abar ekbar download hobe.
 - Basic model prothom user touch korar age dhire ghure, touch korle ghora thame.
+
+
+## Sign in with Google (login gate) setup
+
+Site e dhukar agei ekta sign in / sign up screen ashe. Kaj korar jonno ei 4 ta step korte hobe (ekbar matro):
+
+1. **SQL chalao:** Supabase > SQL Editor e `supabase/schema.sql` er shesh er "Accounts: member profiles" part (ba pura file, safe) paste kore Run koro. Eta `profiles` table banay.
+2. **Google Cloud:** console.cloud.google.com > APIs and Services > Credentials > Create credentials > OAuth client ID > Application type **Web application**. "Authorized redirect URIs" e dao: `https://ekmozifrilosaavckjbs.supabase.co/auth/v1/callback`. Create korle **Client ID** ar **Client secret** pabe. (Prothombar "OAuth consent screen" o set korte bolbe: App name, tomar email.)
+3. **Supabase:** Authentication > Providers > Google > Enable, Client ID ar Client secret paste kore Save. Secret kokhono website er code e dio na.
+4. **Supabase URL Configuration:** Authentication > URL Configuration e Site URL = `https://ahmed-istiaq.github.io/Anatomy-album/` ar Redirect URLs e eita add koro (ar local test korle `http://localhost:8000/`).
+
+Email sign up chalate chaile Authentication > Providers > Email on rakho. Email confirm na chaile "Confirm email" off koro.
+Admin account (email/password) o ei gate diye dhuke, tai tar profile form ashe na. Members der info dekhte Supabase > Table Editor > `profiles`.
