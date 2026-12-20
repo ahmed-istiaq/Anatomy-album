@@ -104,7 +104,7 @@
       pages.forEach((p, i) => {
         const d = (p.offsetLeft + p.offsetWidth / 2 - mid) / w, ad = Math.abs(d);
         if (ad < bd) { bd = ad; best = i; }
-        p.style.transform = `perspective(900px) translateX(${(-d * 6).toFixed(1)}px) rotateY(${Math.max(-46, Math.min(46, -d * 30)).toFixed(1)}deg) scale(${(1 - Math.min(ad, 2) * 0.1).toFixed(3)})`;
+        p.style.transform = `perspective(900px) translateX(${(-d * 6).toFixed(1)}px) rotateY(${Math.max(-46, Math.min(46, -d * 30)).toFixed(1)}deg) scale(${(1.16 - Math.min(ad, 2) * 0.15).toFixed(3)})`;
         p.style.opacity = String(Math.max(.35, 1 - ad * .28).toFixed(2));
         p.style.zIndex = String(10 - Math.round(ad));
       });
@@ -135,6 +135,19 @@
       const i = pages.indexOf(a);
       if (dragged || i !== active) { e.preventDefault(); if (!dragged) to(i); }
     });
+    // Auto-advance every few seconds; it stops when the visitor touches the pages and while they are off screen.
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let pausedUntil = 0, visible = true;
+    const hold = (ms = 9000) => { pausedUntil = Date.now() + ms; };
+    ['pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin'].forEach(ev => track.addEventListener(ev, () => hold(), { passive: true }));
+    host.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => hold()));
+    track.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hold(5000); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(host);
+    const tick = setInterval(() => {
+      if (!host.isConnected) return clearInterval(tick);
+      if (reduce || !visible || document.hidden || down || Date.now() < pausedUntil) return;
+      to(active >= pages.length - 1 ? 0 : active + 1);
+    }, 3500);
     const start = Math.floor(pages.length / 2);
     requestAnimationFrame(() => { track.scrollLeft = center(start); paint(); });
   }

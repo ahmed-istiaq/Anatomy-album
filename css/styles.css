@@ -345,7 +345,7 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 .field-copy h2{margin:0;font:700 clamp(1.7rem,3.2vw,2.5rem)/1.08 var(--display);letter-spacing:-.025em}
 .field-copy p{margin:0;color:var(--muted)}.field-copy .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .flow{position:relative;min-width:0}
-.flow-track{--w:170px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px calc(50% - var(--w) / 2) 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;cursor:grab;outline-offset:-4px;border-radius:20px}
+.flow-track{--w:170px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:46px calc(50% - var(--w) / 2) 40px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;cursor:grab;outline-offset:-4px;border-radius:20px}
 .flow-track::-webkit-scrollbar{display:none}
 .flow-track.dragging{scroll-snap-type:none;cursor:grabbing}
 .flow-page{flex:none;width:var(--w);aspect-ratio:1157/1638;scroll-snap-align:center;border-radius:12px;overflow:hidden;background:#050d14;border:1px solid rgba(255,255,255,.14);box-shadow:0 22px 40px -18px rgba(0,0,0,.85);will-change:transform;transition:box-shadow .3s}
@@ -1160,3 +1160,7 @@ body.gated{overflow:hidden}
 .mc-chips i{font:700 12px var(--display);font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#06141c}
 .mc-c0 i{background:var(--cyan)}.mc-c1 i{background:var(--teal)}.mc-c2 i{background:var(--nerve)}
 @media(max-width:640px){.man-body{display:contents}.man-cover{grid-row:1 / span 3;align-self:start}.man-body h2{order:1;grid-column:2;align-self:end}.man-body small{order:2;grid-column:2}.man-body .chips{order:3;grid-column:2;align-self:start}.man-body>p:not(.man-credit){order:4;grid-column:1/-1}.man-body .row{order:5;grid-column:1/-1}.man-body .man-credit{order:6;grid-column:1/-1}}
+
+.field-copy .row{flex-wrap:nowrap}
+.field-copy .row .btn{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;padding-inline:14px}
+@media(max-width:420px){.field-copy .row{gap:8px}.field-copy .row .btn{font-size:.88rem;padding-inline:10px;gap:6px}}
