@@ -4,7 +4,7 @@
 //    and a new deploy is always picked up when online.
 // When you replace a model, change ASSETS (v1 -> v2). When you change the shell logic, change SHELL.
 const ASSETS = 'av-assets-v1';
-const SHELL = 'av-shell-v1';
+const SHELL = 'av-shell-v2';
 const SHELL_MAX = 80;
 const OFFLINE = 'offline.html';
 const PRECACHE = ['./', 'index.html', OFFLINE, 'manifest.webmanifest', 'img/icon-192.png', 'img/icon-512.png', 'img/logo.png'];
@@ -60,7 +60,7 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const cache = await caches.open(SHELL);
       try {
-        const res = await fetch(req);
+        const res = await fetch(req, { cache: 'no-cache' });   // always revalidate, so a new deploy shows at once
         if (res.ok) cache.put('index.html', res.clone()).catch(() => {});
         return res;
       } catch (_) {
