@@ -54,6 +54,7 @@
 
     function fail(message) {
       stop();
+      try { window.AV.local.set('av_model', 'basic'); } catch (e) {}   // do not auto-start a model that just failed
       card(`<h3>Could not load the detailed model</h3><p>${message}</p>
         <div class="dh-actions"><button type="button" class="btn" data-back>Back to basic model</button><button type="button" class="btn ghost" data-retry>Try again</button></div>`);
       state.querySelector('[data-back]').onclick = back;

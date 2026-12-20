@@ -408,7 +408,7 @@
         if (!atlas.isConnected) return;
         live = v; liveResolve(v);
         // If the context is lost while this page is open and does not come back, draw the page again with a fresh viewer.
-        v.onLost(() => setTimeout(() => { if (atlas.isConnected && v.isLost()) window.dispatchEvent(new HashChangeEvent('hashchange')); }, 1500));
+        v.onLost(() => setTimeout(() => { if (atlas.isConnected && v.isLost()) { try { local.set('av_model', 'basic'); } catch (e) {} window.dispatchEvent(new HashChangeEvent('hashchange')); } }, 1500));
         v.setLayers(layersOn());
         v.highlight({ hover: '', selected: '' });
         v.attach(q('.three'), {
