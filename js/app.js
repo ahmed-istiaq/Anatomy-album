@@ -119,22 +119,29 @@
       ${row('Recently watched', watched)}
       ${REGIONS.map(r => row(r, list.filter(v => v.region === r).sort(byOrder), `<a href="#/library?region=${encodeURIComponent(r)}">View all</a>`)).join('')}
       <section class="a139" aria-labelledby="a139-t">
-        <div class="a139-head"><h2 id="a139-t">Read the notes in Area 139. See them here.</h2>
-          <p>Anatomy Vault is part of Area 139, Ahmed Istiaq's free MBBS study library. The notes live there. The dissections and the 3D body live here.</p></div>
+        <div class="a139-head"><span class="a139-pill"><i></i>Two sites, one study library</span>
+          <h2 id="a139-t">Notes to read. Anatomy to see.</h2>
+          <p>Anatomy Vault is part of Area 139, Ahmed Istiaq's free MBBS study library. Read the handwritten notes there, then watch the dissection and explore the 3D body here.</p></div>
         <div class="a139-pair">
           <a class="a139-card" href="${AREA139}" target="_blank" rel="noopener" aria-label="Open Area 139">
-            <div class="a139-brand"><span class="a139-mono" aria-hidden="true">139</span><div><b>Area 139</b><small>MBBS study library</small></div></div>
-            <ul><li>Handwritten notes by subject</li><li>Books and question banks</li><li>Free to open and download</li></ul>
-            <span class="a139-go">Open Area 139 <span aria-hidden="true">&nearr;</span></span>
+            <div class="a139-art"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="rotate(-8 150 80)"><rect x="92" y="26" width="116" height="112" rx="8" fill="#fff" opacity=".18"/></g><g transform="rotate(5 150 80)"><rect x="92" y="22" width="116" height="112" rx="8" fill="#fff" opacity=".3"/></g><rect x="92" y="18" width="116" height="112" rx="8" fill="#fff"/><g stroke="#9db4c0" stroke-width="1.4" opacity=".7"><path d="M104 56h92M104 70h92M104 84h92M104 98h60"/></g><path d="M104 40c8-10 14 8 22-2s12 6 20-2 10 4 18-1" fill="none" stroke="#e0484f" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+            <div class="a139-in">
+              <div class="a139-brand"><b>Area 139</b><small>Free MBBS study library</small></div>
+              <ul class="a139-tags"><li>Handwritten notes</li><li>Books</li><li>Question banks</li></ul>
+              <span class="a139-go">Open Area 139 <span aria-hidden="true">&nearr;</span></span>
+            </div>
           </a>
-          <div class="a139-bridge" aria-hidden="true"><span>one library</span></div>
+          <div class="a139-bridge" aria-hidden="true"><span class="a139-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg></span></div>
           <div class="a139-card here">
-            <div class="a139-brand"><span class="a139-mono av" aria-hidden="true">AV</span><div><b>Anatomy Vault</b><small>Dissection and 3D anatomy</small></div></div>
-            <ul><li>Viscera and cadaver dissection videos</li><li>Interactive 3D body with notes</li><li>VisceraX spotting guide</li></ul>
-            <span class="a139-you"><i></i>You are here</span>
+            <div class="a139-art"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="70" y="20" width="160" height="104" rx="12" fill="#07121c" stroke="#52e0f0" stroke-opacity=".6"/><g fill="none" stroke="#52e0f0" stroke-opacity=".35"><ellipse cx="150" cy="68" rx="46" ry="18"/><ellipse cx="150" cy="68" rx="46" ry="18" transform="rotate(60 150 68)"/><ellipse cx="150" cy="68" rx="46" ry="18" transform="rotate(120 150 68)"/></g><circle cx="150" cy="68" r="19" fill="#52e0f0"/><path d="M144 58l16 10-16 10z" fill="#04222a"/><rect x="84" y="108" width="132" height="4" rx="2" fill="#52e0f0" opacity=".25"/><rect x="84" y="108" width="74" height="4" rx="2" fill="#52e0f0"/></svg></div>
+            <div class="a139-in">
+              <div class="a139-brand"><b>Anatomy Vault</b><small>Dissection videos and 3D anatomy</small></div>
+              <ul class="a139-tags"><li>Dissection videos</li><li>3D body</li><li>VisceraX guide</li></ul>
+              <span class="a139-you"><i></i>You are here</span>
+            </div>
           </div>
         </div>
-        <p class="a139-tg">Study updates and new notes: <a href="https://t.me/medinote_139" target="_blank" rel="noopener">Join @AREA_139 on Telegram</a></p>
+        <p class="a139-tg">New notes and updates: <a href="https://t.me/medinote_139" target="_blank" rel="noopener">join Area 139 on Telegram</a></p>
       </section>`;
     window.AV.manuals.feature(app.querySelector('#home-manual'));
     atlas.bind(app, stats, list);
