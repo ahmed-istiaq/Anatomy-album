@@ -119,14 +119,22 @@
       ${row('Recently watched', watched)}
       ${REGIONS.map(r => row(r, list.filter(v => v.region === r).sort(byOrder), `<a href="#/library?region=${encodeURIComponent(r)}">View all</a>`)).join('')}
       <section class="a139" aria-labelledby="a139-t">
-        <div class="a139-copy"><h2 id="a139-t">Anatomy Vault is part of Area 139</h2>
-          <p>Area 139 is a free MBBS study library by Ahmed Istiaq, with handwritten notes, books and question banks sorted by subject. Anatomy Vault is its anatomy companion: real dissection videos and an interactive 3D body.</p>
-          <div class="row"><a class="btn" href="${AREA139}" target="_blank" rel="noopener">Open Area 139 <span aria-hidden="true">&nearr;</span></a><a class="btn ghost" href="https://t.me/medinote_139" target="_blank" rel="noopener">Join on Telegram</a></div></div>
-        <div class="a139-map" aria-hidden="true">
-          <a class="a139-node" href="${AREA139}" target="_blank" rel="noopener" tabindex="-1"><b>Area 139</b><span>Notes, books, question banks</span></a>
-          <i class="a139-link"></i>
-          <div class="a139-node here"><b>Anatomy Vault</b><span>Dissection videos, 3D atlas</span></div>
+        <div class="a139-head"><h2 id="a139-t">Read the notes in Area 139. See them here.</h2>
+          <p>Anatomy Vault is part of Area 139, Ahmed Istiaq's free MBBS study library. The notes live there. The dissections and the 3D body live here.</p></div>
+        <div class="a139-pair">
+          <a class="a139-card" href="${AREA139}" target="_blank" rel="noopener" aria-label="Open Area 139">
+            <div class="a139-brand"><span class="a139-mono" aria-hidden="true">139</span><div><b>Area 139</b><small>MBBS study library</small></div></div>
+            <ul><li>Handwritten notes by subject</li><li>Books and question banks</li><li>Free to open and download</li></ul>
+            <span class="a139-go">Open Area 139 <span aria-hidden="true">&nearr;</span></span>
+          </a>
+          <div class="a139-bridge" aria-hidden="true"><span>one library</span></div>
+          <div class="a139-card here">
+            <div class="a139-brand"><span class="a139-mono av" aria-hidden="true">AV</span><div><b>Anatomy Vault</b><small>Dissection and 3D anatomy</small></div></div>
+            <ul><li>Viscera and cadaver dissection videos</li><li>Interactive 3D body with notes</li><li>VisceraX spotting guide</li></ul>
+            <span class="a139-you"><i></i>You are here</span>
+          </div>
         </div>
+        <p class="a139-tg">Study updates and new notes: <a href="https://t.me/medinote_139" target="_blank" rel="noopener">Join @AREA_139 on Telegram</a></p>
       </section>`;
     window.AV.manuals.feature(app.querySelector('#home-manual'));
     atlas.bind(app, stats, list);
