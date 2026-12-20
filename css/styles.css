@@ -1165,3 +1165,9 @@ body.gated{overflow:hidden}
 .field-copy .row .btn{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;padding-inline:14px}
 @media(max-width:420px){.field-copy .row{gap:8px}.field-copy .row .btn{font-size:.88rem;padding-inline:10px;gap:6px}}
 @media(min-width:1101px){#nav a.nav-ext{display:none}}
+
+.assoc{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:12px;padding:7px 14px 7px 10px;border-radius:99px;border:1px solid var(--line);background:color-mix(in srgb,var(--cyan) 7%,transparent);color:var(--muted);font-size:12.5px;line-height:1;transition:border-color .2s,color .2s,transform .2s var(--spring)}
+.assoc b{color:var(--text);font-weight:700}
+.assoc:hover{border-color:var(--cyan);color:var(--text);transform:translateY(-1px)}
+.assoc-dot{width:8px;height:8px;border-radius:50%;background:var(--artery);box-shadow:0 0 0 4px color-mix(in srgb,var(--artery) 20%,transparent)}
+.gate-assoc{align-self:center;margin:-6px 0 0}
