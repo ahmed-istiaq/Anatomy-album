@@ -1164,3 +1164,4 @@ body.gated{overflow:hidden}
 .field-copy .row{flex-wrap:nowrap}
 .field-copy .row .btn{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;padding-inline:14px}
 @media(max-width:420px){.field-copy .row{gap:8px}.field-copy .row .btn{font-size:.88rem;padding-inline:10px;gap:6px}}
+@media(min-width:1101px){#nav a.nav-ext{display:none}}
