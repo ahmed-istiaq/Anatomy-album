@@ -434,12 +434,16 @@
           fallback = setTimeout(() => show(n + 1), 20000); // never leave it stuck on screen
         };
         // Mouse users get the same two lessons, worded for a mouse. Inline, the wheel scrolls the page, so zoom needs Ctrl.
-        const mouse = matchMedia('(pointer: fine)').matches;
+        // Any device that has a mouse or trackpad gets mouse wording; the first real touch or click switches the wording to match what the visitor is using.
+        let mouse = matchMedia('(any-pointer: fine)').matches && matchMedia('(any-hover: hover)').matches;
         const words = () => {
-          if (!mouse) return;
-          lessons[0].querySelector('p').innerHTML = '<b>Click and drag</b>Drag to spin';
-          lessons[1].querySelector('p').innerHTML = full ? '<b>Scroll</b>Zoom in and out. Right-click drag to move' : '<b>Ctrl + scroll</b>Zoom. Right-click drag to move';
+          lessons[0].querySelector('p').innerHTML = mouse ? '<b>Click and drag</b>Drag to spin' : '<b>1 finger</b>Drag to spin';
+          lessons[1].querySelector('p').innerHTML = !mouse ? '<b>2 fingers</b>Drag to move, pinch to zoom' : full ? '<b>Scroll</b>Zoom in and out. Right-click drag to move' : '<b>Ctrl + scroll</b>Zoom. Right-click drag to move';
         };
+        ['pointerdown', 'pointermove'].forEach(ev => stage.addEventListener(ev, e => {
+          const m = e.pointerType === 'mouse';
+          if (m !== mouse && (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen')) { mouse = m; words(); }
+        }, true));
         const tut = { start() { pts.clear(); words(); show(0); }, stop() { show(-1); } };
         const far = (e, p) => Math.hypot(e.clientX - p.x, e.clientY - p.y) > 24;
         stage.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: e.button }); }, true);
