@@ -442,6 +442,27 @@
     app.innerHTML = `<div class="box"><h1>Could not load</h1><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;
   }
 
+  function scrollBar() {
+    const bar = document.createElement('div');
+    bar.className = 'sprog'; bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = '<i></i>';
+    document.body.appendChild(bar);
+    const fill = bar.firstChild; let tick = false;
+    const draw = () => {
+      tick = false;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 40 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      bar.classList.toggle('on', max > 40);
+      fill.style.transform = 'scaleX(' + p + ')';
+    };
+    const ask = () => { if (!tick) { tick = true; requestAnimationFrame(draw); } };
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask);
+    window.addEventListener('hashchange', () => { fill.style.transform = 'scaleX(0)'; setTimeout(ask, 120); });
+    if (window.ResizeObserver) new ResizeObserver(ask).observe(document.body);
+    ask();
+  }
+
   (async function start() {
     app.innerHTML = `<div class="grid">${'<div class="skeleton"></div>'.repeat(6)}</div>`;
     try {
@@ -450,6 +471,7 @@
       await context.reload();
     } catch (e) { return fail(e); }
     window.addEventListener('hashchange', render);
+    scrollBar();
     document.addEventListener('keydown', e => {
       const typing = e.target.closest?.('input,textarea,select');
       if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing)) { e.preventDefault(); openSearch(); }

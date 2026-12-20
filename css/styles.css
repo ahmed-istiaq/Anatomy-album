@@ -1205,3 +1205,8 @@ a.a139-card:hover{transform:translateY(-4px);border-color:var(--artery);box-shad
 @keyframes a139-pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--cyan) 22%,transparent)}}
 @media(max-width:860px){.a139-pair{grid-template-columns:1fr;grid-template-rows:auto 64px auto}.a139-bridge::before{left:50%;right:auto;top:0;bottom:0;width:2px;height:auto;margin:0 0 0 -1px;background:linear-gradient(var(--artery),var(--cyan))}.a139-bridge::after{left:50%;top:0;margin:0 0 0 -5px;animation-name:a139-run-v}@keyframes a139-run-v{0%{top:0;opacity:0}12%{opacity:1}88%{opacity:1}100%{top:calc(100% - 10px);opacity:0}}}
 @media(prefers-reduced-motion:reduce){.a139-bridge::after,.a139-you i{animation:none}}
+
+.sprog{position:fixed;left:0;right:0;top:0;height:3px;z-index:200;pointer-events:none;opacity:0;transition:opacity .25s}
+.sprog.on{opacity:1}
+.sprog i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,var(--artery),var(--nerve) 45%,var(--cyan));box-shadow:0 0 10px 1px color-mix(in srgb,var(--cyan) 70%,transparent);border-radius:0 3px 3px 0;will-change:transform}
+@media(prefers-reduced-motion:no-preference){.sprog i{transition:transform .08s linear}}
