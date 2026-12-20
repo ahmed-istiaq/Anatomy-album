@@ -117,7 +117,17 @@
       ${row('Featured videos', list.filter(v => v.is_featured).sort(byOrder))}
       ${row('Recently added', [...list].sort(byRecent).slice(0, 10), '<a href="#/library">View all</a>')}
       ${row('Recently watched', watched)}
-      ${REGIONS.map(r => row(r, list.filter(v => v.region === r).sort(byOrder), `<a href="#/library?region=${encodeURIComponent(r)}">View all</a>`)).join('')}`;
+      ${REGIONS.map(r => row(r, list.filter(v => v.region === r).sort(byOrder), `<a href="#/library?region=${encodeURIComponent(r)}">View all</a>`)).join('')}
+      <section class="a139" aria-labelledby="a139-t">
+        <div class="a139-copy"><h2 id="a139-t">Anatomy Vault is part of Area 139</h2>
+          <p>Area 139 is a free MBBS study library by Ahmed Istiaq, with handwritten notes, books and question banks sorted by subject. Anatomy Vault is its anatomy companion: real dissection videos and an interactive 3D body.</p>
+          <div class="row"><a class="btn" href="${AREA139}" target="_blank" rel="noopener">Open Area 139 <span aria-hidden="true">&nearr;</span></a><a class="btn ghost" href="https://t.me/medinote_139" target="_blank" rel="noopener">Join on Telegram</a></div></div>
+        <div class="a139-map" aria-hidden="true">
+          <a class="a139-node" href="${AREA139}" target="_blank" rel="noopener" tabindex="-1"><b>Area 139</b><span>Notes, books, question banks</span></a>
+          <i class="a139-link"></i>
+          <div class="a139-node here"><b>Anatomy Vault</b><span>Dissection videos, 3D atlas</span></div>
+        </div>
+      </section>`;
     window.AV.manuals.feature(app.querySelector('#home-manual'));
     atlas.bind(app, stats, list);
     const random = app.querySelector('#random');

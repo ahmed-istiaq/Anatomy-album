@@ -1171,3 +1171,19 @@ body.gated{overflow:hidden}
 .assoc:hover{border-color:var(--cyan);color:var(--text);transform:translateY(-1px)}
 .assoc-dot{width:8px;height:8px;border-radius:50%;background:var(--artery);box-shadow:0 0 0 4px color-mix(in srgb,var(--artery) 20%,transparent)}
 .gate-assoc{align-self:center;margin:-6px 0 0}
+
+.a139{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center;padding:clamp(22px,4vw,38px);border-radius:28px;border:1px solid var(--line);background:radial-gradient(60% 90% at 100% 0%,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 65%),color-mix(in srgb,var(--surface) 70%,transparent)}
+.a139-copy{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.a139-copy h2{font-size:clamp(24px,3.4vw,34px);line-height:1.15}
+.a139-copy p{margin:0;color:var(--muted);max-width:52ch;line-height:1.65}
+.a139-copy .row{flex-wrap:wrap;margin-top:6px}
+.a139-map{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.a139-node{display:flex;flex-direction:column;gap:3px;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--text);transition:border-color .2s,transform .2s var(--spring)}
+.a139-node b{font:700 1.05rem var(--display)}.a139-node span{font-size:13px;color:var(--muted)}
+a.a139-node:hover{border-color:var(--cyan);transform:translateY(-2px)}
+.a139-node.here{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 10%,transparent)}
+.a139-link{align-self:center;position:relative;width:2px;height:34px;background:linear-gradient(var(--cyan),var(--artery))}
+.a139-link::after{content:'';position:absolute;left:50%;top:0;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--cyan);animation:a139-flow 2.4s ease-in-out infinite}
+@keyframes a139-flow{0%{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(28px);opacity:0}}
+@media(max-width:820px){.a139{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.a139-link::after{animation:none}}
