@@ -1218,5 +1218,6 @@ a.a139-card:hover .a139-go{gap:18px}
 @keyframes a139-pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--cyan) 22%,transparent)}}
 @keyframes a139-ring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
 @keyframes a139-drift{to{transform:translate3d(4%,-3%,0) scale(1.08)}}
-@media(max-width:860px){.a139-pair{grid-template-columns:1fr;grid-template-rows:auto 84px auto}.a139-bridge::before{left:50%;right:auto;top:0;bottom:0;width:2px;height:auto;margin:0 0 0 -1px;background:linear-gradient(var(--artery),var(--cyan))}.a139-bridge::after{left:50%;top:0;margin:0 0 0 -4.5px;animation-name:a139-run-v}}
+@media(max-width:1000px){.a139-pair{grid-template-columns:1fr 64px 1fr}.a139-node{width:44px;height:44px}.a139-node svg{width:20px;height:20px}.a139-art{height:128px}.a139-brand b{font-size:1.15rem}}
+@media(max-width:600px){.a139-pair{grid-template-columns:1fr;grid-template-rows:auto 84px auto}.a139-node{width:56px;height:56px}.a139-node svg{width:24px;height:24px}.a139-art{height:150px}.a139-bridge::before{left:50%;right:auto;top:0;bottom:0;width:2px;height:auto;margin:0 0 0 -1px;background:linear-gradient(var(--artery),var(--cyan))}.a139-bridge::after{left:50%;top:0;margin:0 0 0 -4.5px;animation-name:a139-run-v}}
 @media(prefers-reduced-motion:reduce){.a139::before,.a139-bridge::after,.a139-you i,.a139-node::before,.a139-node::after{animation:none}.a139-node::before,.a139-node::after{display:none}}
