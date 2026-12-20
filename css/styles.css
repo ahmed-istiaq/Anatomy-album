@@ -1208,5 +1208,5 @@ a.a139-card:hover{transform:translateY(-4px);border-color:var(--artery);box-shad
 
 .sprog{position:fixed;left:0;right:0;top:0;height:3px;z-index:200;pointer-events:none;opacity:0;transition:opacity .25s}
 .sprog.on{opacity:1}
-.sprog i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,var(--artery),var(--nerve) 45%,var(--cyan));box-shadow:0 0 10px 1px color-mix(in srgb,var(--cyan) 70%,transparent);border-radius:0 3px 3px 0;will-change:transform}
+.sprog i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,var(--teal),var(--cyan));box-shadow:0 0 8px color-mix(in srgb,var(--cyan) 45%,transparent);border-radius:0 3px 3px 0;will-change:transform}
 @media(prefers-reduced-motion:no-preference){.sprog i{transition:transform .08s linear}}
