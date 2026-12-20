@@ -147,7 +147,7 @@
     }
     return makeViewer();
   };
-  const makeViewer = () => (viewerPromise ||= import('./atlas3d.js?v=202612200230').then(m => m.createViewer()).catch(e => { viewerPromise = null; throw e; }));
+  const makeViewer = () => (viewerPromise ||= import('./atlas3d.js?v=202612202230').then(m => m.createViewer()).catch(e => { viewerPromise = null; throw e; }));
 
   // stats: { region: { total, studied } }, videos: published list
   function bind(root, stats, videos) {
@@ -433,7 +433,14 @@
           coach.hidden = false; coach.style.animation = 'none'; void coach.offsetWidth; coach.style.animation = '';
           fallback = setTimeout(() => show(n + 1), 20000); // never leave it stuck on screen
         };
-        const tut = { start() { pts.clear(); show(0); }, stop() { show(-1); } };
+        // Mouse users get the same two lessons, worded for a mouse. Inline, the wheel scrolls the page, so zoom needs Ctrl.
+        const mouse = matchMedia('(pointer: fine)').matches;
+        const words = () => {
+          if (!mouse) return;
+          lessons[0].querySelector('p').innerHTML = '<b>Click and drag</b>Drag to spin';
+          lessons[1].querySelector('p').innerHTML = full ? '<b>Scroll</b>Zoom in and out. Right-click drag to move' : '<b>Ctrl + scroll</b>Zoom. Right-click drag to move';
+        };
+        const tut = { start() { pts.clear(); words(); show(0); }, stop() { show(-1); } };
         const far = (e, p) => Math.hypot(e.clientX - p.x, e.clientY - p.y) > 24;
         stage.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: e.button }); }, true);
         const drop = e => pts.delete(e.pointerId);
@@ -455,7 +462,7 @@
           if (v.setGrab) v.setGrab(on || !phone.matches);
           if (on) {
             if (phone.matches) slots = mover.map(s => { const el = q(s), ph = document.createComment(s); el.replaceWith(ph); stage.append(el); return [el, ph]; });
-            if (phone.matches) tut.start();
+            tut.start();
           } else {
             slots.forEach(([el, ph]) => ph.replaceWith(el)); slots = [];
             tut.stop();
@@ -464,13 +471,6 @@
         };
           // Tablet and desktop: show the same gesture tutorial once when the body appears.
           if (!phone.matches) {
-            const mouse = matchMedia('(pointer: fine)').matches;
-            const ls = coach.querySelectorAll('.lesson');
-            if (mouse) {
-              ls[0].querySelector('p').innerHTML = '<b>Click and drag</b>Spin the body';
-              ls[1].querySelector('p').innerHTML = '<b>Right-click drag</b>Move it. Scroll to zoom';
-              ls[1].querySelector('.demo').classList.add('mouse');
-            }
             tut.start();
           }
           stage.addEventListener('click', e => { if (phone.matches && !stage.classList.contains('full') && !e.target.closest('button') && !e.target.closest('a')) stage._setFull(true); });

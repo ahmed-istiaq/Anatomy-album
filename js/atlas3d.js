@@ -34,6 +34,10 @@ export async function createViewer() {
   controls.enablePan = true;
   controls.screenSpacePanning = true;
   controls.enableZoom = false; // enabled only while fingers are on the canvas, so the mouse wheel still scrolls the page
+  controls.zoomToCursor = true;
+  controls.zoomSpeed = 1.2;
+  // Mouse wheel: zooms in full screen; on the page it needs Ctrl (or a trackpad pinch), so plain scrolling still moves the page.
+  canvas.addEventListener('wheel', e => { controls.enableZoom = !!(canvas.closest('.stage.full') || e.ctrlKey || e.metaKey); }, { capture: true });
   controls.minDistance = 0.6;
   controls.maxDistance = 8;
   controls.minPolarAngle = Math.PI * 0.2;
