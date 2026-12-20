@@ -25,7 +25,7 @@
         <div class="foot-brand"><a class="logo" href="#/" aria-label="Anatomy Vault, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Vault</span></b></a>
           <p>Visceral anatomy and cadaver dissection, in video and interactive 3D.</p></div>
         <nav class="foot-col" aria-label="Footer: explore"><h4>Explore</h4>${links.filter(l => !l[0].startsWith('#/saved')).map(([h, n]) => `<a href="${esc(h)}">${esc(n)}</a>`).join('')}</nav>
-        <nav class="foot-col" aria-label="Footer: your space"><h4>Your space</h4><a href="#/saved">Saved videos</a><a href="#/admin">Admin login</a><button type="button" class="foot-top-btn" onclick="scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})">Back to top <span aria-hidden="true">&uarr;</span></button></nav>
+        <nav class="foot-col" aria-label="Footer: your space"><h4>Your space</h4><a href="#/saved">Saved videos</a><a href="#/admin">Admin login</a><button type="button" class="foot-top-btn" onclick="window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})">Back to top <span aria-hidden="true">&uarr;</span></button></nav>
       </div>
       <div class="foot-bottom">
         <p>For education only, not for diagnosis.</p>
