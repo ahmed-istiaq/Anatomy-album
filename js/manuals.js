@@ -39,7 +39,7 @@
   async function read(app, id, start) {
     const items = await load(), m = items.find(x => x.id === id);
     if (!m) { app.innerHTML = '<p class="empty">Manual not found. <a href="#/manuals">See all manuals</a></p>'; return () => {}; }
-    document.title = m.title + ' · Anatomy Vault';
+    document.title = m.title + ' · Anatomy Album';
     let current = Math.min(start > 0 ? start : lastPage(m.id), m.pages);
     const nums = Array.from({ length: m.pages }, (_, i) => i + 1);
     app.innerHTML = `<div class="man-bar"><a class="round" href="#/manuals" aria-label="Back to manuals">${icon('back')}</a>

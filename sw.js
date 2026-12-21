@@ -1,10 +1,10 @@
-// Anatomy Vault service worker.
+// Anatomy Album service worker.
 // 1) Big, rarely changing files (3D models, Three.js) are cache-first, so they download once.
 // 2) The app shell (HTML, CSS, JS, images) is network-first with a cache fallback, so the site opens offline
 //    and a new deploy is always picked up when online.
 // When you replace a model, change ASSETS (v1 -> v2). When you change the shell logic, change SHELL.
 const ASSETS = 'av-assets-v1';
-const SHELL = 'av-shell-v2';
+const SHELL = 'av-shell-v3';
 const SHELL_MAX = 80;
 const OFFLINE = 'offline.html';
 const PRECACHE = ['./', 'index.html', OFFLINE, 'manifest.webmanifest', 'img/icon-192.png', 'img/icon-512.png', 'img/logo.png'];

@@ -1,6 +1,6 @@
 {
-  "name": "Anatomy Vault",
-  "short_name": "Anatomy Vault",
+  "name": "Anatomy Album",
+  "short_name": "Anatomy Album",
   "description": "Viscera demonstrations and cadaver dissection video library for medical students.",
   "id": "./",
   "start_url": "./?source=pwa",

@@ -24,7 +24,7 @@
     const active = tab === 'edit' ? 'videos' : tab;
     root.innerHTML = `<div class="admin">
       <aside class="side">
-        <div class="side-brand"><span class="mark">${icon('scalpel')}</span><div><strong>Admin Portal</strong><small>Anatomy Vault</small></div></div>
+        <div class="side-brand"><span class="mark">${icon('scalpel')}</span><div><strong>Admin Portal</strong><small>Anatomy Album</small></div></div>
         <nav class="side-nav" aria-label="Admin">${tabs.map(([k, n, ic]) => `<a href="#/admin${k ? '/' + k : ''}" class="${k === active ? 'on' : ''}">${icon(ic)}<span>${n}</span></a>`).join('')}</nav>
         <div class="side-foot"><span class="mode ${store.demo ? 'demo' : 'live'}">${store.demo ? 'Demo mode' : 'Live'}</span>
           <button class="linklike" id="logout">${icon('logout')}<span>${store.demo ? 'Exit admin' : 'Logout'}</span></button></div></aside>

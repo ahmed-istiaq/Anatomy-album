@@ -25,9 +25,9 @@
     const foot = document.getElementById('footer');
     if (foot) foot.innerHTML = `<div class="foot-card">
       <div class="foot-top">
-        <div class="foot-brand"><a class="logo" href="#/" aria-label="Anatomy Vault, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Vault</span></b></a>
+        <div class="foot-brand"><a class="logo" href="#/" aria-label="Anatomy Album, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Album</span></b></a>
           <p>Visceral anatomy and cadaver dissection, in video and interactive 3D.</p>
-          <a class="assoc" href="${AREA139}" target="_blank" rel="noopener" aria-label="Anatomy Vault is part of AREA_139. Open AREA_139"><span class="assoc-dot" aria-hidden="true"></span><span>An <b>AREA_139</b> project</span><span aria-hidden="true">&nearr;</span></a></div>
+          <a class="assoc" href="${AREA139}" target="_blank" rel="noopener" aria-label="Anatomy Album is part of AREA_139. Open AREA_139"><span class="assoc-dot" aria-hidden="true"></span><span>An <b>AREA_139</b> project</span><span aria-hidden="true">&nearr;</span></a></div>
         <nav class="foot-col" aria-label="Footer: explore"><h4>Explore</h4>${links.filter(l => !l[0].startsWith('#/saved')).map(([h, n]) => `<a href="${esc(h)}"${ext(h)}>${esc(n)}${h.startsWith('http') ? ' <span aria-hidden="true">&nearr;</span>' : ''}</a>`).join('')}</nav>
         <nav class="foot-col" aria-label="Footer: your space"><h4>Your space</h4><a href="#/saved">Saved videos</a><a href="#/admin">Admin login</a><button type="button" class="foot-top-btn" onclick="window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})">Back to top <span aria-hidden="true">&uarr;</span></button></nav>
       </div>
@@ -40,10 +40,10 @@
       </div>
     </div>`;
     const el = document.getElementById('header');
-    el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/" aria-label="Anatomy Vault by Ahmed Istiaq, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Vault</span></b></a>
+    el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/" aria-label="Anatomy Album by Ahmed Istiaq, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Album</span></b></a>
       <nav id="nav">${links.map(([h, n, ic, sub], i) => `<a href="${esc(h)}"${ext(h)} style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}${h.startsWith('http') ? ' nav-ext' : ''}"><i>${icon(ic)}</i><span class="t"><b>${esc(n)}</b><small>${esc(sub)}</small></span></a>`).join('')}<a class="nav-install" data-install style="--n:${links.length}" href="#"><i>${icon('download')}</i><span class="t"><b>Install app</b><small>Works offline</small></span></a><a class="nav-admin" style="--n:${links.length + 1}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin login'}</a></nav>
       <div class="tools"><button class="quick" id="quick" aria-label="Quick search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
-      <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><button type="button" class="install-btn" data-install aria-label="Install Anatomy Vault as an app">${icon('download')}<span>Install</span></button>${window.AV.auth.chipHtml()}<a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
+      <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><button type="button" class="install-btn" data-install aria-label="Install Anatomy Album as an app">${icon('download')}<span>Install</span></button>${window.AV.auth.chipHtml()}<a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
       <button class="round menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><svg class="menu-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>`;
     const menu = el.querySelector('.menu');
     const setOpen = on => { el.classList.toggle('open', on); document.documentElement.classList.toggle('menu-open', on); menu.setAttribute('aria-expanded', String(on)); };
@@ -121,7 +121,7 @@
       <section class="a139" aria-labelledby="a139-t">
         <div class="a139-head"><span class="a139-pill"><i></i>Two sites, one study library</span>
           <h2 id="a139-t">Notes to read. Anatomy to see.</h2>
-          <p>Anatomy Vault is part of AREA_139, Ahmed Istiaq's free MBBS study library. Read the handwritten notes there, then watch the dissection and explore the 3D body here.</p></div>
+          <p>Anatomy Album is part of AREA_139, Ahmed Istiaq's free MBBS study library. Read the handwritten notes there, then watch the dissection and explore the 3D body here.</p></div>
         <div class="a139-pair">
           <a class="a139-card" href="${AREA139}" target="_blank" rel="noopener" aria-label="Open AREA_139">
             <div class="a139-art"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="rotate(-8 150 80)"><rect x="92" y="26" width="116" height="112" rx="8" fill="#fff" opacity=".18"/></g><g transform="rotate(5 150 80)"><rect x="92" y="22" width="116" height="112" rx="8" fill="#fff" opacity=".3"/></g><rect x="92" y="18" width="116" height="112" rx="8" fill="#fff"/><g stroke="#9db4c0" stroke-width="1.4" opacity=".7"><path d="M104 56h92M104 70h92M104 84h92M104 98h60"/></g><path d="M104 40c8-10 14 8 22-2s12 6 20-2 10 4 18-1" fill="none" stroke="#e0484f" stroke-width="2.4" stroke-linecap="round"/></svg></div>
@@ -135,7 +135,7 @@
           <div class="a139-card here">
             <div class="a139-art"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="70" y="20" width="160" height="104" rx="12" fill="#07121c" stroke="#52e0f0" stroke-opacity=".6"/><g fill="none" stroke="#52e0f0" stroke-opacity=".35"><ellipse cx="150" cy="68" rx="46" ry="18"/><ellipse cx="150" cy="68" rx="46" ry="18" transform="rotate(60 150 68)"/><ellipse cx="150" cy="68" rx="46" ry="18" transform="rotate(120 150 68)"/></g><circle cx="150" cy="68" r="19" fill="#52e0f0"/><path d="M144 58l16 10-16 10z" fill="#04222a"/><rect x="84" y="108" width="132" height="4" rx="2" fill="#52e0f0" opacity=".25"/><rect x="84" y="108" width="74" height="4" rx="2" fill="#52e0f0"/></svg></div>
             <div class="a139-in">
-              <div class="a139-brand"><b>Anatomy Vault</b><small>Dissection videos and 3D anatomy</small></div>
+              <div class="a139-brand"><b>Anatomy Album</b><small>Dissection videos and 3D anatomy</small></div>
               <ul class="a139-tags"><li>Dissection videos</li><li>3D body</li><li>VisceraX guide</li></ul>
               <span class="a139-you"><i></i>You are here</span>
             </div>
@@ -419,7 +419,7 @@
 
   // SEO: keep title, description, social tags and structured data in step with the page.
   const SITE = 'https://ahmed-istiaq.github.io/Anatomy-album/';
-  const DEFAULT_TITLE = 'Anatomy Vault | Cadaver Dissection Videos and 3D Anatomy for MBBS Students';
+  const DEFAULT_TITLE = 'Anatomy Album | Cadaver Dissection Videos and 3D Anatomy for MBBS Students';
   const DEFAULT_DESC = 'Free anatomy learning for medical students: cadaver dissection videos, viscera demonstrations, an interactive 3D body with structure notes, and the VisceraX spotting guide. By Ahmed Istiaq.';
   function meta(sel, attr, val) { const el = document.head.querySelector(sel); if (el) el.setAttribute(attr, val); }
   function setSeo(view, arg) {
@@ -428,24 +428,24 @@
     try {
       if (view === 'category') {
         const c = data.categories.find(x => x.slug === arg);
-        if (c) { title = c.name + ' | Anatomy Vault'; desc = clip(c.description, 158) || desc; }
+        if (c) { title = c.name + ' | Anatomy Album'; desc = clip(c.description, 158) || desc; }
       } else if (view === 'video') {
         const v = data.videos.find(x => x.id === arg);
         if (v) {
-          title = v.title + ' | Anatomy Vault';
-          desc = clip(v.description && !/^Sample entry/.test(v.description) ? v.description : 'Watch ' + v.title + ' on Anatomy Vault, a dissection and 3D anatomy library for medical students.', 158);
+          title = v.title + ' | Anatomy Album';
+          desc = clip(v.description && !/^Sample entry/.test(v.description) ? v.description : 'Watch ' + v.title + ' on Anatomy Album, a dissection and 3D anatomy library for medical students.', 158);
           const mins = Math.floor((v.duration_seconds || 0) / 60), secs = (v.duration_seconds || 0) % 60;
           ld = { '@context': 'https://schema.org', '@type': 'VideoObject', name: v.title, description: desc,
             thumbnailUrl: v.thumbnail_url || (v.youtube_id ? 'https://i.ytimg.com/vi/' + v.youtube_id + '/hqdefault.jpg' : SITE + 'img/og-image.png'),
             uploadDate: v.created_at || v.published_at || '2026-01-01', inLanguage: 'en', isFamilyFriendly: false,
-            author: { '@type': 'Person', name: 'Ahmed Istiaq' }, publisher: { '@type': 'Organization', name: 'Anatomy Vault' } };
+            author: { '@type': 'Person', name: 'Ahmed Istiaq' }, publisher: { '@type': 'Organization', name: 'Anatomy Album' } };
           if (v.duration_seconds) ld.duration = 'PT' + (mins ? mins + 'M' : '') + secs + 'S';
           if (v.youtube_id) ld.embedUrl = 'https://www.youtube.com/embed/' + v.youtube_id;
         }
-      } else if (view === 'library') { title = 'Anatomy Library | Anatomy Vault'; desc = 'Browse every cadaver dissection and viscera demonstration video on Anatomy Vault.'; }
-      else if (view === 'manuals' || view === 'manual') { title = 'VisceraX Manuals | Anatomy Vault'; desc = 'VisceraX: a guide to hold, orient and identify abdominal and pelvic specimens. Read online or download the PDF.'; }
-      else if (view === 'search' || view === 'saved' || view === 'admin') { noindex = true; title = (view === 'admin' ? 'Admin' : view === 'saved' ? 'Saved videos' : 'Search') + ' | Anatomy Vault'; }
-      else if (view) { title = 'Anatomy Vault'; noindex = true; }
+      } else if (view === 'library') { title = 'Anatomy Library | Anatomy Album'; desc = 'Browse every cadaver dissection and viscera demonstration video on Anatomy Album.'; }
+      else if (view === 'manuals' || view === 'manual') { title = 'VisceraX Manuals | Anatomy Album'; desc = 'VisceraX: a guide to hold, orient and identify abdominal and pelvic specimens. Read online or download the PDF.'; }
+      else if (view === 'search' || view === 'saved' || view === 'admin') { noindex = true; title = (view === 'admin' ? 'Admin' : view === 'saved' ? 'Saved videos' : 'Search') + ' | Anatomy Album'; }
+      else if (view) { title = 'Anatomy Album'; noindex = true; }
     } catch (e) { /* keep defaults */ }
     document.title = title;
     meta('meta[name="description"]', 'content', desc);

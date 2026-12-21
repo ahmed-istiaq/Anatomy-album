@@ -30,7 +30,7 @@
 
   addEventListener('beforeinstallprompt', e => {
     e.preventDefault(); deferred = e; state('ready');
-    if (!dismissed) setTimeout(() => { if (deferred) show('Install Anatomy Vault as an app', install, 'Install'); }, 4000);
+    if (!dismissed) setTimeout(() => { if (deferred) show('Install Anatomy Album as an app', install, 'Install'); }, 4000);
   });
   async function install() {
     if (!deferred) return;

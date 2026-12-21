@@ -1,4 +1,4 @@
--- ANATOMY VAULT backend. Paste this whole file into Supabase Dashboard > SQL Editor and run it.
+-- ANATOMY ALBUM backend. Paste this whole file into Supabase Dashboard > SQL Editor and run it.
 -- It is safe to run more than once.
 
 create table if not exists public.admins (

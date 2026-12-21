@@ -1,4 +1,4 @@
-# Anatomy Vault: User Manual
+# Anatomy Album: User Manual
 
 Medical student-der jonno Viscera Demonstration ar Cadaver Dissection video library.
 
@@ -236,7 +236,7 @@ YouTube video-r upore click korar por key gulo YouTube-er niyom-e kaj kore. Page
 
 **Rong bodlano:** `css/styles.css`-er uporer `:root` line-e `--bg`, `--cyan`, `--teal` (light theme-er jonno porer line).
 
-**Site-er naam bodlano:** `js/app.js`-e "Anatomy Vault", `index.html`-er title.
+**Site-er naam bodlano:** `js/app.js`-e "Anatomy Album", `index.html`-er title.
 
 **Region bodlano:** `js/data.js`-er `REGIONS` list bodlan, `supabase/schema.sql`-er list-o bodlan, tarpor SQL Editor-e notun list diye run korun:
 
