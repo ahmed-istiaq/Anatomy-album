@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ahmed-istiaq.github.io/Anatomy-album/sitemap.xml

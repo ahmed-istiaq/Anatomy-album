@@ -417,6 +417,47 @@
     rerender: () => render()
   };
 
+  // SEO: keep title, description, social tags and structured data in step with the page.
+  const SITE = 'https://ahmed-istiaq.github.io/Anatomy-album/';
+  const DEFAULT_TITLE = 'Anatomy Vault | Cadaver Dissection Videos and 3D Anatomy for MBBS Students';
+  const DEFAULT_DESC = 'Free anatomy learning for medical students: cadaver dissection videos, viscera demonstrations, an interactive 3D body with structure notes, and the VisceraX spotting guide. By Ahmed Istiaq.';
+  function meta(sel, attr, val) { const el = document.head.querySelector(sel); if (el) el.setAttribute(attr, val); }
+  function setSeo(view, arg) {
+    let title = DEFAULT_TITLE, desc = DEFAULT_DESC, noindex = false, ld = null;
+    const clip = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+    try {
+      if (view === 'category') {
+        const c = data.categories.find(x => x.slug === arg);
+        if (c) { title = c.name + ' | Anatomy Vault'; desc = clip(c.description, 158) || desc; }
+      } else if (view === 'video') {
+        const v = data.videos.find(x => x.id === arg);
+        if (v) {
+          title = v.title + ' | Anatomy Vault';
+          desc = clip(v.description && !/^Sample entry/.test(v.description) ? v.description : 'Watch ' + v.title + ' on Anatomy Vault, a dissection and 3D anatomy library for medical students.', 158);
+          const mins = Math.floor((v.duration_seconds || 0) / 60), secs = (v.duration_seconds || 0) % 60;
+          ld = { '@context': 'https://schema.org', '@type': 'VideoObject', name: v.title, description: desc,
+            thumbnailUrl: v.thumbnail_url || (v.youtube_id ? 'https://i.ytimg.com/vi/' + v.youtube_id + '/hqdefault.jpg' : SITE + 'img/og-image.png'),
+            uploadDate: v.created_at || v.published_at || '2026-01-01', inLanguage: 'en', isFamilyFriendly: false,
+            author: { '@type': 'Person', name: 'Ahmed Istiaq' }, publisher: { '@type': 'Organization', name: 'Anatomy Vault' } };
+          if (v.duration_seconds) ld.duration = 'PT' + (mins ? mins + 'M' : '') + secs + 'S';
+          if (v.youtube_id) ld.embedUrl = 'https://www.youtube.com/embed/' + v.youtube_id;
+        }
+      } else if (view === 'library') { title = 'Anatomy Library | Anatomy Vault'; desc = 'Browse every cadaver dissection and viscera demonstration video on Anatomy Vault.'; }
+      else if (view === 'manuals' || view === 'manual') { title = 'VisceraX Manuals | Anatomy Vault'; desc = 'VisceraX: a guide to hold, orient and identify abdominal and pelvic specimens. Read online or download the PDF.'; }
+      else if (view === 'search' || view === 'saved' || view === 'admin') { noindex = true; title = (view === 'admin' ? 'Admin' : view === 'saved' ? 'Saved videos' : 'Search') + ' | Anatomy Vault'; }
+      else if (view) { title = 'Anatomy Vault'; noindex = true; }
+    } catch (e) { /* keep defaults */ }
+    document.title = title;
+    meta('meta[name="description"]', 'content', desc);
+    meta('meta[property="og:title"]', 'content', title);
+    meta('meta[property="og:description"]', 'content', desc);
+    meta('meta[name="twitter:title"]', 'content', title);
+    meta('meta[name="twitter:description"]', 'content', desc);
+    meta('meta[name="robots"]', 'content', noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1');
+    document.getElementById('ld-page')?.remove();
+    if (ld) { const el = document.createElement('script'); el.type = 'application/ld+json'; el.id = 'ld-page'; el.textContent = JSON.stringify(ld); document.head.appendChild(el); }
+  }
+
   async function render() {
     renderId++;
     cleanup.forEach(f => f());
@@ -430,13 +471,13 @@
     document.querySelector('dialog.palette')?.close();
     app.dataset.view = view || 'home';
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) app.animate([{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 320, easing: 'ease-out' });
-    document.title = 'Anatomy Vault';
+    setSeo(view, arg);
     try {
       if (!view) home();
       else if (view === 'library' || view === 'search') browse(view, params);
       else if (view === 'category' && data.categories.some(c => c.slug === arg)) browse(view, params, data.categories.find(c => c.slug === arg));
-      else if (view === 'video' && data.videos.some(v => v.id === arg)) { const v = data.videos.find(x => x.id === arg); document.title = v.title + ' · Anatomy Vault'; watch(v); }
-      else if (view === 'manuals') { document.title = 'Manuals · Anatomy Vault'; await window.AV.manuals.list(app); }
+      else if (view === 'video' && data.videos.some(v => v.id === arg)) { const v = data.videos.find(x => x.id === arg); watch(v); }
+      else if (view === 'manuals') { await window.AV.manuals.list(app); }
       else if (view === 'manual') { const off = await window.AV.manuals.read(app, arg, +params.get('page')); if (off) cleanup.push(off); }
       else if (view === 'saved') app.innerHTML = `<h1>Saved videos</h1><p class="hint">This list is kept on this device only.</p>${grid(published().filter(v => saved().includes(v.id)), 'Nothing saved yet. Open a video and choose Save for later.')}`;
       else if (view === 'admin') await window.AV.admin.render(app, parts.slice(1), context);
