@@ -306,14 +306,15 @@ Prottek video-te joto iccha photo card rakha jay. Card-gula video player-er nich
 - **Student:** grid-e card dekhe, tap korle flip, abar tap korle ferot. "Flip all" button-e shob card ekshathe flip hoy. Keyboard-e Tab diye card-e giye Enter/Space chaple flip hoy.
 - **Supabase-e ekbar SQL chalate hobe:** `supabase/schema.sql`-er sheshe `videos.cards` column add kora ache. SQL Editor-e shei ongshota (alter table ... add column cards) run korun. Na korle card save hobe na, kintu baki shob thik cholbe.
 
-## Manuals (PDF guide)
+## Manuals (VisceraX) - Supabase-e rakha
 
-Website-er "Manuals" page-e PDF guide thake. Card-e "Read online" chaple site-er bhitore page by page pora jay (phone-e pinch kore zoom kora jay, last pora page mone thake), ar "Download PDF" diye PDF nama jay.
+VisceraX-er page, cover ar PDF ekhon GitHub-e nei. Shob file Supabase-er **private** `manuals` bucket-e thake, ar details (title, description, topics, author) `manuals` table-e. Shudhu free trial ba paid access thaka member-ra file khulte pare; je login kora nei ba trial shesh, se pabe na (server-ei lock). Student-ra "Read online" diye site-er bhitore page by page pore ar "Download PDF" diye PDF nite pare.
 
-Notun manual add korar niyom (GitHub-e):
-1. PDF-ta `manuals/` folder-e upload korun.
-2. PDF-er page-gulo chobi (webp, `p01.webp`, `p02.webp` ...) ar `cover.webp` hishebe ekta notun folder-e rakhun (jemon `manuals/my-guide/`). Ami ei chobi toiri kore dite pari.
-3. `manuals/manuals.json`-e ekta notun entry jorun (id, title, subtitle, description, topics, pages, folder, cover, pdf, credit).
+Ekbar setup:
+1. Supabase SQL Editor-e `supabase/schema.sql` run korun (manuals table, private bucket ar VisceraX-er details toiri hoy).
+2. Admin panel > **Manuals** > VisceraX-er **Edit** chapun. "Page images" e `p01` theke `p11` ek sathe select korun, cover (optional) ar PDF select kore **Save manual** chapun. Image webp na hole nijei webp kore upload hoy.
+
+Notun manual: Admin > Manuals > **New manual**, ID (jemon `visceraX-part-2`), title, page image ar PDF dilei hobe. "Published" tick tulle member-ra dekhbe na. Home page slider-e page dekhate "Home page slider pages" e `3: Spleen and liver` moto line likhun.
 
 ## Detailed 3D model (Human Atlas)
 
@@ -362,4 +363,4 @@ Admin account (email/password) o ei gate diye dhuke, tai tar profile form ashe n
 
 **Ki lock hoy ar ki hoy na (shotti kotha)**
 - **Video list/link server e lock**: database nijei trial/paid chhara video dei na. Browser er code bodlalew khola jabe na.
-- **3D model file, VisceraX PDF ar site er code lock hoy na**: eigulo GitHub Pages e public file, shudhu website e dhukte hole payment lage. Je file er direct link jane se khulte pare.
+- **3D model file ar site er code lock hoy na** (VisceraX ekhon private storage-e, tai locked): eigulo GitHub Pages e public file, shudhu website e dhukte hole payment lage. Je file er direct link jane se khulte pare.

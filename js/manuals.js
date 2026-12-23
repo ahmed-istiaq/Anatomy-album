@@ -1,16 +1,24 @@
-// Manuals: PDF guides listed from manuals/manuals.json and read page by page inside the site.
+// Manuals: guides stored in Supabase (private bucket). The list comes from the manuals table and every image or PDF is opened with a short-lived signed link.
 (function () {
   const { esc, local, icon } = window.AV;
   const KEY = 'av_manual';
   let cache;
   const load = async () => {
     if (cache) return cache;
-    const res = await fetch('manuals/manuals.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error('Could not load the manuals list.');
-    cache = await res.json();
+    cache = await window.AV.store.manuals();
+    cache = cache.filter(m => m.is_published !== false);
     return cache;
   };
-  const pageUrl = (m, n) => `${m.folder}/p${String(n).padStart(2, '0')}.webp`;
+  // Signed links last an hour; ask again after 50 minutes.
+  const urls = {};
+  const files = async m => {
+    const u = urls[m.id];
+    if (u && Date.now() - u.at < 3000000) return u.v;
+    const v = await window.AV.store.manualUrls(m);
+    urls[m.id] = { at: Date.now(), v };
+    return v;
+  };
+  const reset = () => { cache = null; Object.keys(urls).forEach(k => delete urls[k]); };
   const lastPage = id => (local.get(KEY, {})[id] || 1);
   const savePage = (id, n) => { const all = local.get(KEY, {}); all[id] = n; local.set(KEY, all); };
 
@@ -25,13 +33,15 @@
 
   async function list(app) {
     const items = await load();
+    const fs = await Promise.all(items.map(files));
+    if (!items.length) { app.innerHTML = '<section class="man-head"><h1>Manuals</h1></section><p class="empty">No manuals yet. Check back soon.</p>'; return; }
     app.innerHTML = `<section class="man-head"><h1>Manuals</h1><p class="hint">Read the guides here or download the PDF to keep offline.</p></section>
-      <div class="man-grid">${items.map(m => {
-        const at = lastPage(m.id);
-        return `<article class="man-card"><a class="man-cover" href="#/manual/${esc(m.id)}" aria-label="Read ${esc(m.title)}"><img src="${esc(m.cover)}" alt="" loading="lazy"><span class="man-pages">${m.pages} pages</span></a>
+      <div class="man-grid">${items.map((m, k) => {
+        const at = lastPage(m.id), f = fs[k];
+        return `<article class="man-card"><a class="man-cover" href="#/manual/${esc(m.id)}" aria-label="Read ${esc(m.title)}"><img src="${esc(f.cover)}" alt="" loading="lazy"><span class="man-pages">${m.pages} pages</span></a>
         <div class="man-body"><h2><a href="#/manual/${esc(m.id)}">${esc(m.title)}</a></h2><small>${esc(m.subtitle || '')}</small><p>${esc(m.description || '')}</p>
         <div class="chips">${(m.topics || []).map(t => `<span class="man-chip">${esc(t)}</span>`).join('')}</div>
-        <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} ${at > 1 ? `Continue from page ${at}` : 'Read online'}</a><a class="btn ghost" href="${esc(m.pdf)}" download>${icon('download')} Download PDF</a></div>
+        <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} ${at > 1 ? `Continue from page ${at}` : 'Read online'}</a>${f.pdf ? `<a class="btn ghost" href="${esc(f.pdf)}" download>${icon('download')} Download PDF</a>` : ''}</div>
         ${credit(m)}</div></article>`;
       }).join('')}</div>`;
   }
@@ -40,13 +50,14 @@
     const items = await load(), m = items.find(x => x.id === id);
     if (!m) { app.innerHTML = '<p class="empty">Manual not found. <a href="#/manuals">See all manuals</a></p>'; return () => {}; }
     document.title = m.title + ' · Anatomy Album';
+    const f = await files(m);
     let current = Math.min(start > 0 ? start : lastPage(m.id), m.pages);
     const nums = Array.from({ length: m.pages }, (_, i) => i + 1);
     app.innerHTML = `<div class="man-bar"><a class="round" href="#/manuals" aria-label="Back to manuals">${icon('back')}</a>
         <div class="man-title"><b>${esc(m.title)}</b><small id="man-at">Page ${current} of ${m.pages}</small></div>
         <select id="man-jump" aria-label="Jump to page">${nums.map(n => `<option value="${n}" ${n === current ? 'selected' : ''}>Page ${n}</option>`).join('')}</select>
-        <a class="btn ghost man-dl" href="${esc(m.pdf)}" download>${icon('download')}<span>PDF</span></a></div>
-      <div class="man-pagelist">${nums.map(n => `<figure class="man-page" id="mp${n}" data-n="${n}"><img src="${esc(pageUrl(m, n))}" alt="${esc(m.title)}, page ${n}" ${n <= current + 1 ? '' : 'loading="lazy"'} decoding="async"></figure>`).join('')}</div>
+        ${f.pdf ? `<a class="btn ghost man-dl" href="${esc(f.pdf)}" download>${icon('download')}<span>PDF</span></a>` : ''}</div>
+      <div class="man-pagelist">${nums.map(n => `<figure class="man-page" id="mp${n}" data-n="${n}"><img src="${esc(f.pages[n - 1])}" alt="${esc(m.title)}, page ${n}" ${n <= current + 1 ? '' : 'loading="lazy"'} decoding="async"></figure>`).join('')}</div>
       <p class="hint man-tip">Tip: pinch to zoom on a page. ${esc(m.credit || '')}</p>`;
     const at = app.querySelector('#man-at'), jump = app.querySelector('#man-jump');
     const show = n => { current = n; at.textContent = `Page ${n} of ${m.pages}`; jump.value = String(n); savePage(m.id, n); };
@@ -86,12 +97,14 @@
     try { items = await load(); } catch { return; }
     const m = items[0], hs = m && (m.highlights || []);
     if (!m || !hs.length) return;
+    let f; try { f = await files(m); } catch { return; }
+    if (!f.pages.some(Boolean)) return;
     host.hidden = false;
     host.innerHTML = `<div class="field-copy"><h2>${m.brand ? `<span class="vx">${esc(m.brand)}</span> ` : ''}${esc(m.headline || m.title)}</h2><p>${esc(m.tagline || m.subtitle || '')}</p>
-        <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} Open guide</a><a class="btn ghost" href="${esc(m.pdf)}" download>${icon('download')} Download PDF</a></div>
+        <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} Open guide</a>${f.pdf ? `<a class="btn ghost" href="${esc(f.pdf)}" download>${icon('download')} Download PDF</a>` : ''}</div>
       </div>
       <div class="flow" aria-label="Pages from ${esc(m.title)}"><div class="flow-track" tabindex="0">${hs.map(h => `<a class="flow-page" draggable="false" href="#/manual/${esc(m.id)}?page=${h.page}" data-label="${esc(h.label)}" aria-label="${esc(h.label)}, page ${h.page}">
-          <img src="${esc(pageUrl(m, h.page))}" alt="" draggable="false" loading="lazy"></a>`).join('')}</div>
+          <img src="${esc(f.pages[h.page - 1] || '')}" alt="" draggable="false" loading="lazy"></a>`).join('')}</div>
         <div class="flow-bar"><button class="round" type="button" data-d="-1" aria-label="Previous page">${icon('back')}</button><span class="flow-label" aria-live="polite"></span><button class="round" type="button" data-d="1" aria-label="Next page">${icon('arrow')}</button></div></div>`;
     const track = host.querySelector('.flow-track'), pages = [...track.children], label = host.querySelector('.flow-label');
     let active = -1, raf = 0, dragged = false;
@@ -152,5 +165,5 @@
     requestAnimationFrame(() => { track.scrollLeft = center(start); paint(); });
   }
 
-  window.AV.manuals = { list, read, feature };
+  window.AV.manuals = { list, read, feature, reset };
 })();

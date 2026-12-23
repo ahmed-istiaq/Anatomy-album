@@ -4,7 +4,7 @@
   const ICONS = ['heart', 'scalpel', 'brain', 'bone'];
   let ctx;
 
-  const tabs = [['', 'Dashboard', 'grid'], ['add', 'Add New Video', 'plus'], ['videos', 'Manage Videos', 'film'], ['categories', 'Manage Categories', 'layers'], ['payments', 'Payments', 'check'], ['members', 'Members', 'star'], ['analytics', 'Analytics', 'chart'], ['settings', 'Settings', 'gear']];
+  const tabs = [['', 'Dashboard', 'grid'], ['add', 'Add New Video', 'plus'], ['videos', 'Manage Videos', 'film'], ['categories', 'Manage Categories', 'layers'], ['payments', 'Payments', 'check'], ['members', 'Members', 'star'], ['manuals', 'Manuals', 'book'], ['analytics', 'Analytics', 'chart'], ['settings', 'Settings', 'gear']];
   const head = (title, sub, actions = '') => `<header class="pagehead"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</header>`;
 
   async function run(action, message) {
@@ -31,7 +31,7 @@
       <section class="panel">${store.demo ? '<p class="notice">Demo mode: there is no login, and changes stay in this browser only. Connect Supabase for a real site (see the README).</p>' : ''}<div id="panel"></div></section></div>`;
     root.querySelector('#logout').onclick = async () => { await store.signOut(); ctx.adminLoaded = false; await ctx.reload(); location.hash = '#/'; };
     const panel = root.querySelector('#panel');
-    ({ '': dashboard, add: form, edit: form, videos: manage, categories, payments, members, analytics, settings }[tab] || dashboard)(panel, id);
+    ({ '': dashboard, add: form, edit: form, videos: manage, categories, payments, members, manuals, analytics, settings }[tab] || dashboard)(panel, id);
   }
 
   function login(root) {
@@ -262,6 +262,95 @@
       });
     };
     draw();
+  }
+
+  // ----- Manuals (VisceraX guides kept in the private Supabase bucket) -----
+  const webp = (file, max = 1600) => file.type === 'image/webp' ? Promise.resolve(file) : new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => { URL.revokeObjectURL(url); b ? res(b) : rej(new Error('Could not convert ' + file.name)); }, 'image/webp', 0.86);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Could not read ' + file.name)); };
+    img.src = url;
+  });
+  const natural = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
+  const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+
+  async function manuals(el, id) {
+    el.innerHTML = head('Manuals', 'Guides like VisceraX. Files stay private and only members with access can open them.') + '<div class="box"><p>Loading…</p></div>';
+    let rows;
+    try { rows = await ctx.store.manuals(); } catch (e) { el.querySelector('.box').innerHTML = `<p class="error">${esc(e.message)}. Run the latest supabase/schema.sql in the Supabase SQL Editor.</p>`; return; }
+    const done = () => { if (window.AV.manuals && window.AV.manuals.reset) window.AV.manuals.reset(); };
+    const list = () => {
+      el.innerHTML = head('Manuals', 'Guides like VisceraX. Files stay private and only members with access can open them.') +
+        `<div class="toolbar"><button class="btn" id="mnew">${icon('plus')} New manual</button></div>
+        <div class="box tablebox">${rows.length ? `<table><thead><tr><th>Manual</th><th>Pages</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(m => `<tr data-id="${esc(m.id)}"><td data-l="Manual"><b>${esc(m.title)}</b><br><small>${esc(m.id)}</small></td><td data-l="Pages">${m.pages}</td><td data-l="Status"><span class="pbadge ${m.is_published ? 'approved' : 'pending'}">${m.is_published ? 'published' : 'hidden'}</span></td><td class="acts"><button class="gbtn" data-e="1">Edit</button><button class="gbtn danger" data-x="1">Delete</button></td></tr>`).join('')}</tbody></table>` : '<p>No manuals yet. Press New manual to add one.</p>'}</div>`;
+      el.querySelector('#mnew').onclick = () => form(null);
+      el.querySelectorAll('[data-e]').forEach(b => b.onclick = () => form(rows.find(x => x.id === b.closest('tr').dataset.id)));
+      el.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => {
+        const m = rows.find(x => x.id === b.closest('tr').dataset.id);
+        if (!confirm(`Delete "${m.title}" and all its files? This cannot be undone.`)) return;
+        b.disabled = true;
+        try { await ctx.store.deleteManual(m.id); rows = rows.filter(x => x !== m); done(); toast('Manual deleted.'); list(); } catch (e) { toast(e.message || 'Something went wrong.', 'err'); b.disabled = false; }
+      });
+    };
+    const form = m => {
+      const n = m || { id: '', title: '', subtitle: '', description: '', topics: [], pages: 1, author: '', thanks: [], credit: '', brand: '', headline: '', tagline: '', highlights: [], sort_order: rows.length + 1, is_published: true };
+      const hl = (n.highlights || []).map(h => `${h.page}: ${h.label}`).join('\n');
+      el.innerHTML = head(m ? 'Edit manual' : 'New manual', 'Pick the page images in order (p1, p2, p3 …) and the PDF. Images are converted to WebP before upload.') +
+        `<form class="box form" id="mf" novalidate>
+          <label>ID (letters, numbers and dashes; cannot change later)<input name="id" value="${esc(n.id)}" ${m ? 'readonly' : ''} required placeholder="visceraX-part-2"></label>
+          <label>Title<input name="title" value="${esc(n.title)}" required></label>
+          <label>Subtitle<input name="subtitle" value="${esc(n.subtitle)}"></label>
+          <label>Description<textarea name="description" rows="3">${esc(n.description)}</textarea></label>
+          <label>Topics (one per line)<textarea name="topics" rows="3">${esc((n.topics || []).join('\n'))}</textarea></label>
+          <label>Author<input name="author" value="${esc(n.author)}"></label>
+          <label>Special thanks (one name per line)<textarea name="thanks" rows="3">${esc((n.thanks || []).join('\n'))}</textarea></label>
+          <label>Credit line (shown when there is no author)<input name="credit" value="${esc(n.credit)}"></label>
+          <label>Brand name on the home page<input name="brand" value="${esc(n.brand)}"></label>
+          <label>Home page headline<input name="headline" value="${esc(n.headline)}"></label>
+          <label>Home page tagline<input name="tagline" value="${esc(n.tagline)}"></label>
+          <label>Home page slider pages (one per line, like “3: Spleen and liver”)<textarea name="highlights" rows="5">${esc(hl)}</textarea></label>
+          <label>Page images ${m ? '(leave empty to keep the current pages)' : ''}<input type="file" name="pages" accept="image/*" multiple></label>
+          <label>Cover image (optional, page 1 is used if empty)<input type="file" name="cover" accept="image/*"></label>
+          <label>PDF ${m ? '(leave empty to keep the current PDF)' : ''}<input type="file" name="pdf" accept="application/pdf"></label>
+          <label class="check"><input type="checkbox" name="pub" ${n.is_published ? 'checked' : ''}> Published (members can see it)</label>
+          <p class="hint" id="mstat" role="status"></p>
+          <div class="row"><button class="btn" type="submit">Save manual</button><button class="btn ghost" type="button" id="mback">Cancel</button></div></form>`;
+      el.querySelector('#mback').onclick = list;
+      const stat = el.querySelector('#mstat');
+      el.querySelector('#mf').onsubmit = async ev => {
+        ev.preventDefault();
+        const f = ev.target, g = k => f.elements[k], btn = f.querySelector('[type=submit]');
+        const id = g('id').value.trim();
+        if (!/^[A-Za-z0-9-]{3,60}$/.test(id)) return toast('ID needs 3 to 60 letters, numbers or dashes.', 'err');
+        if (!g('title').value.trim()) return toast('Add a title.', 'err');
+        const imgs = [...g('pages').files].sort(natural), cover = g('cover').files[0], pdf = g('pdf').files[0];
+        if (!m && !imgs.length) return toast('Choose the page images.', 'err');
+        if (pdf && pdf.size > 30e6) return toast('The PDF is over 30 MB.', 'err');
+        const hs = lines(g('highlights').value).map(l => { const x = l.match(/^(\d+)\s*[:\-]\s*(.+)$/); return x && { page: +x[1], label: x[2].trim() }; });
+        if (hs.includes(null)) return toast('Slider lines must look like “3: Spleen and liver”.', 'err');
+        const pages = imgs.length || (m ? m.pages : 1);
+        if (hs.some(h => h.page < 1 || h.page > pages)) return toast('A slider page number is outside the page count.', 'err');
+        btn.disabled = true;
+        try {
+          for (let i = 0; i < imgs.length; i++) {
+            stat.textContent = `Uploading page ${i + 1} of ${imgs.length}…`;
+            await ctx.store.uploadManualFile(id, `p${String(i + 1).padStart(2, '0')}.webp`, await webp(imgs[i]), 'image/webp');
+          }
+          if (cover) { stat.textContent = 'Uploading cover…'; await ctx.store.uploadManualFile(id, 'cover.webp', await webp(cover, 900), 'image/webp'); }
+          if (pdf) { stat.textContent = 'Uploading PDF…'; await ctx.store.uploadManualFile(id, 'guide.pdf', pdf, 'application/pdf'); }
+          stat.textContent = 'Saving details…';
+          const row = { id, title: g('title').value.trim(), subtitle: g('subtitle').value.trim(), description: g('description').value.trim(), topics: lines(g('topics').value), pages, author: g('author').value.trim(), thanks: lines(g('thanks').value), credit: g('credit').value.trim(), brand: g('brand').value.trim(), headline: g('headline').value.trim(), tagline: g('tagline').value.trim(), highlights: hs, sort_order: n.sort_order, is_published: g('pub').checked };
+          await ctx.store.saveManual(row);
+          rows = await ctx.store.manuals(); done(); toast('Manual saved.'); list();
+        } catch (e) { stat.textContent = ''; toast(e.message || 'Something went wrong.', 'err'); btn.disabled = false; }
+      };
+    };
+    list();
   }
 
   async function members(el) {

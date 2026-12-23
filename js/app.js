@@ -516,6 +516,7 @@
     app.innerHTML = `<div class="grid">${'<div class="skeleton"></div>'.repeat(6)}</div>`;
     try {
       store = window.AV.createStore();
+      window.AV.store = store;
       await window.AV.auth.gate(store);
       await window.AV.access.gate(store);
       await context.reload();

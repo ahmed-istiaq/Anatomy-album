@@ -95,6 +95,11 @@
       async approvePayment(id) { mutate(() => { const p = db.payments.find(x => x.id === id); if (p) { p.status = 'approved'; const m = db.members.find(x => x.id === p.user_id); if (m) { m.access_until = new Date(Math.max(Date.now(), Date.parse(m.access_until) || 0) + 30 * 864e5).toISOString(); m.status = 'paid'; } } }); },
       async rejectPayment(id, note) { mutate(() => { const p = db.payments.find(x => x.id === id); if (p) { p.status = 'rejected'; p.note = note || ''; } }); },
       async grantAccess(uid, days, unlimited) { mutate(() => { const m = db.members.find(x => x.id === uid); if (!m) return; if (unlimited) { m.unlimited = true; m.status = 'unlimited'; } else { m.access_until = new Date(Math.max(Date.now(), Date.parse(m.access_until) || 0) + days * 864e5).toISOString(); m.status = 'paid'; } }); },
+      async manuals() { return []; },
+      async manualUrls() { return { cover: '', pages: [], pdf: '' }; },
+      async saveManual() { throw new Error('Connect Supabase to manage manuals.'); },
+      async deleteManual() { throw new Error('Connect Supabase to manage manuals.'); },
+      async uploadManualFile() { throw new Error('Connect Supabase to manage manuals.'); },
       async revokeAccess(uid) { mutate(() => { const m = db.members.find(x => x.id === uid); if (m) { m.unlimited = false; m.access_until = null; m.trial_ends_at = new Date().toISOString(); m.status = 'expired'; } }); },
       async changePassword() { throw new Error('Demo mode has no password.'); }
     };
@@ -191,6 +196,27 @@
         ok(await sb.storage.from('thumbnails').upload(path, blob, { contentType: 'image/jpeg' }));
         return sb.storage.from('thumbnails').getPublicUrl(path).data.publicUrl;
       },
+      async manuals() { return ok(await sb.from('manuals').select('*').order('sort_order').order('created_at')); },
+      async manualUrls(m) {
+        const pn = n => `${m.id}/p${String(n).padStart(2, '0')}.webp`;
+        const paths = [`${m.id}/cover.webp`, ...Array.from({ length: m.pages }, (_, i) => pn(i + 1))];
+        const out = { cover: '', pages: [], pdf: '' };
+        const r = await sb.storage.from('manuals').createSignedUrls(paths, 3600);
+        const by = {}; (r.data || []).forEach(x => { if (x.signedUrl) by[x.path] = x.signedUrl; });
+        out.cover = by[paths[0]] || by[pn(1)] || '';
+        out.pages = paths.slice(1).map(p => by[p] || '');
+        const pdf = await sb.storage.from('manuals').createSignedUrl(`${m.id}/guide.pdf`, 3600, { download: (m.title || m.id).replace(/[^\w ()-]+/g, '') + '.pdf' });
+        out.pdf = (pdf.data && pdf.data.signedUrl) || '';
+        return out;
+      },
+      async saveManual(m) { return ok(await sb.from('manuals').upsert(m).select().single()); },
+      async deleteManual(id) {
+        const f = await sb.storage.from('manuals').list(id, { limit: 500 });
+        const names = (f.data || []).map(x => `${id}/${x.name}`);
+        if (names.length) ok(await sb.storage.from('manuals').remove(names));
+        ok(await sb.from('manuals').delete().eq('id', id));
+      },
+      async uploadManualFile(id, name, blob, type) { ok(await sb.storage.from('manuals').upload(`${id}/${name}`, blob, { contentType: type, upsert: true, cacheControl: '3600' })); },
       async access() { return ok(await sb.rpc('av_my_access')); },
       async submitPayment(trx, sender) { return ok(await sb.rpc('av_submit_payment', { trx, sender_number: sender || '' })); },
       async adminPayments() { return ok(await sb.rpc('av_admin_payments')); },

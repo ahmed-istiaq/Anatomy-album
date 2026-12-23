@@ -349,3 +349,53 @@ grant execute on function public.av_has_access() to anon, authenticated;
 grant execute on function public.av_my_access(), public.av_submit_payment(text, text),
   public.av_admin_payments(), public.av_admin_members(), public.av_admin_approve(uuid, int), public.av_admin_reject(uuid, text),
   public.av_admin_grant(uuid, int, boolean), public.av_admin_revoke(uuid) to authenticated;
+
+
+-- ===== Manuals (VisceraX): files in a private bucket, details in a table. Only members with access can read them =====
+create table if not exists public.manuals (
+  id text primary key check (id ~ '^[A-Za-z0-9-]{3,60}$'),
+  title text not null check (char_length(title) between 1 and 200),
+  subtitle text not null default '',
+  description text not null default '',
+  topics text[] not null default '{}',
+  pages int not null default 1 check (pages between 1 and 400),
+  author text not null default '',
+  thanks text[] not null default '{}',
+  credit text not null default '',
+  brand text not null default '',
+  headline text not null default '',
+  tagline text not null default '',
+  highlights jsonb not null default '[]'::jsonb check (jsonb_typeof(highlights) = 'array'),
+  sort_order int not null default 0,
+  is_published boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.manuals enable row level security;
+revoke all on public.manuals from anon, authenticated;
+grant select on public.manuals to authenticated;
+grant insert, update, delete on public.manuals to authenticated;
+drop policy if exists "members read manuals" on public.manuals;
+create policy "members read manuals" on public.manuals for select to authenticated
+  using ((is_published and public.av_has_access()) or public.is_admin());
+drop policy if exists "admin writes manuals" on public.manuals;
+create policy "admin writes manuals" on public.manuals for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+-- Private bucket. Files are named <manual id>/cover.webp, <manual id>/p01.webp ... and <manual id>/guide.pdf
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('manuals', 'manuals', false, 31457280, array['image/webp','image/jpeg','image/png','application/pdf'])
+on conflict (id) do nothing;
+drop policy if exists "members read manual files" on storage.objects;
+create policy "members read manual files" on storage.objects for select to authenticated
+  using (bucket_id = 'manuals' and public.av_has_access());
+drop policy if exists "admin manages manual files" on storage.objects;
+create policy "admin manages manual files" on storage.objects for all to authenticated
+  using (bucket_id = 'manuals' and public.is_admin())
+  with check (bucket_id = 'manuals' and public.is_admin());
+
+-- The VisceraX details (the page images and PDF are uploaded from Admin > Manuals).
+insert into public.manuals (id, title, subtitle, description, topics, pages, author, thanks, credit, brand, headline, tagline, highlights, sort_order) values (
+  'visceraX-part-1', 'VisceraX Part 1: Abdomen Edition', 'Anatomical positions of viscera', 'How to hold and orient each abdominal and pelvic specimen for spotting exams. Real specimen photos with labels and hand-written tricks for the stomach, spleen, liver, intestines, kidney, bladder, reproductive organs, bony pelvis and the abdominal X-ray.', array['Stomach','Spleen','Liver','Intestines','Kidney','Pelvis','X-ray']::text[], 11,
+  'Md. Istiaq Ahmed Mridul', array['Rasel Ahmed Jibon','Adnan Ahmed','Mehedi Hasan']::text[], 'By Md. Istiaq Ahmed Mridul. Special thanks to Rasel Ahmed Jibon, Adnan Ahmed and Mehedi Hasan.', 'VisceraX', 'Hold every specimen the right way.', 'A spotting guide with real specimen photos.',
+  '[{"page": 2, "label": "Stomach, duodenum and pancreas"}, {"page": 3, "label": "Spleen and liver"}, {"page": 4, "label": "Liver surfaces and peritoneum"}, {"page": 5, "label": "Jejunum, ileum and large gut"}, {"page": 6, "label": "Kidney"}, {"page": 7, "label": "Bladder, prostate and testes"}, {"page": 8, "label": "Uterus and vagina"}, {"page": 9, "label": "Bony pelvis"}, {"page": 10, "label": "Abdominal X-ray"}]'::jsonb, 1)
+on conflict (id) do nothing;
