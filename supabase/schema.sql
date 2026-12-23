@@ -385,9 +385,19 @@ create policy "admin writes manuals" on public.manuals for all to authenticated
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('manuals', 'manuals', false, 31457280, array['image/webp','image/jpeg','image/png','application/pdf'])
 on conflict (id) do nothing;
+-- The full guide is for paid members only. People on the free trial read the demo that lives on GitHub.
+create or replace function public.av_has_premium() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and (p.unlimited or p.access_until > now()));
+$$;
+revoke all on function public.av_has_premium() from public;
+grant execute on function public.av_has_premium() to authenticated;
 drop policy if exists "members read manual files" on storage.objects;
-create policy "members read manual files" on storage.objects for select to authenticated
-  using (bucket_id = 'manuals' and public.av_has_access());
+drop policy if exists "premium members read manual files" on storage.objects;
+create policy "premium members read manual files" on storage.objects for select to authenticated
+  using (bucket_id = 'manuals' and public.av_has_premium());
 drop policy if exists "admin manages manual files" on storage.objects;
 create policy "admin manages manual files" on storage.objects for all to authenticated
   using (bucket_id = 'manuals' and public.is_admin())

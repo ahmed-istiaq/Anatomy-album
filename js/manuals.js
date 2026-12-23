@@ -5,17 +5,32 @@
   let cache;
   const load = async () => {
     if (cache) return cache;
-    cache = await window.AV.store.manuals();
-    cache = cache.filter(m => m.is_published !== false);
+    let rows = (await window.AV.store.manuals()).filter(m => m.is_published !== false);
+    if (window.AV.access && window.AV.access.isTrial()) {
+      // Free trial: the demo files live on GitHub (demo/<id>/), the full guide needs paid access.
+      let demo = {};
+      try { const r = await fetch('demo/demo.json', { cache: 'no-cache' }); if (r.ok) demo = await r.json(); } catch (e) { /* no demos */ }
+      rows = rows.map(m => demo[m.id]
+        ? { ...m, _demo: true, _full: m.pages, pages: demo[m.id].pages, highlights: (m.highlights || []).filter(h => h.page <= demo[m.id].pages) }
+        : { ...m, _locked: true });
+    }
+    cache = rows;
     return cache;
   };
+  const TG = 'https://t.me/medinote_139';
+  // The Telegram line is printed on every page except the cover page; this link sits exactly over it.
+  const tgLink = n => n > 1 ? `<a class="man-tg" href="${TG}" target="_blank" rel="noopener" aria-label="Join telegram channel: ${TG}"></a>` : '';
+  const demoPages = m => `${m.pages - 1} of ${m._full - 1}`;
   // Signed links last an hour; ask again after 50 minutes.
   const urls = {};
   const files = async m => {
     const u = urls[m.id];
-    if (u && Date.now() - u.at < 3000000) return u.v;
-    const v = await window.AV.store.manualUrls(m);
-    urls[m.id] = { at: Date.now(), v };
+    if (u && Date.now() - u.at < 3000000 && u.demo === !!m._demo) return u.v;
+    const pn = n => `demo/${m.id}/p${String(n).padStart(2, '0')}.webp`;
+    const v = m._demo ? { cover: `demo/${m.id}/cover.webp`, pages: Array.from({ length: m.pages }, (_, i) => pn(i + 1)), pdf: `demo/${m.id}/guide-demo.pdf` }
+      : m._locked ? { cover: '', pages: [], pdf: '' }
+      : await window.AV.store.manualUrls(m);
+    urls[m.id] = { at: Date.now(), v, demo: !!m._demo };
     return v;
   };
   const reset = () => { cache = null; Object.keys(urls).forEach(k => delete urls[k]); };
@@ -38,10 +53,11 @@
     app.innerHTML = `<section class="man-head"><h1>Manuals</h1><p class="hint">Read the guides here or download the PDF to keep offline.</p></section>
       <div class="man-grid">${items.map((m, k) => {
         const at = lastPage(m.id), f = fs[k];
-        return `<article class="man-card"><a class="man-cover" href="#/manual/${esc(m.id)}" aria-label="Read ${esc(m.title)}"><img src="${esc(f.cover)}" alt="" loading="lazy"><span class="man-pages">${m.pages} pages</span></a>
+        return `<article class="man-card"><a class="man-cover" href="#/manual/${esc(m.id)}" aria-label="Read ${esc(m.title)}">${f.cover ? `<img src="${esc(f.cover)}" alt="" loading="lazy">` : '<span class="man-lock" aria-hidden="true"></span>'}<span class="man-pages">${m._demo ? 'Free demo' : m._locked ? 'Premium' : m.pages + ' pages'}</span></a>
         <div class="man-body"><h2><a href="#/manual/${esc(m.id)}">${esc(m.title)}</a></h2><small>${esc(m.subtitle || '')}</small><p>${esc(m.description || '')}</p>
         <div class="chips">${(m.topics || []).map(t => `<span class="man-chip">${esc(t)}</span>`).join('')}</div>
-        <div class="row"><a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} ${at > 1 ? `Continue from page ${at}` : 'Read online'}</a>${f.pdf ? `<a class="btn ghost" href="${esc(f.pdf)}" download>${icon('download')} Download PDF</a>` : ''}</div>
+        ${m._demo ? `<p class="man-demo-note">Free demo: ${demoPages(m)} pages. Pay to unlock the full guide.</p>` : ''}${m._locked ? `<p class="man-demo-note">This guide is for paid members.</p>` : ''}
+        <div class="row">${m._locked ? `<a class="btn" href="#/membership">Unlock with membership</a>` : `<a class="btn" href="#/manual/${esc(m.id)}">${icon('play', true)} ${at > 1 ? `Continue from page ${at}` : m._demo ? 'Read the demo' : 'Read online'}</a>`}${f.pdf ? `<a class="btn ghost" href="${esc(f.pdf)}" download>${icon('download')} ${m._demo ? 'Demo PDF' : 'Download PDF'}</a>` : ''}${m._demo ? `<a class="btn ghost" href="#/membership">Unlock full</a>` : ''}</div>
         ${credit(m)}</div></article>`;
       }).join('')}</div>`;
   }
@@ -49,6 +65,7 @@
   async function read(app, id, start) {
     const items = await load(), m = items.find(x => x.id === id);
     if (!m) { app.innerHTML = '<p class="empty">Manual not found. <a href="#/manuals">See all manuals</a></p>'; return () => {}; }
+    if (m._locked) { app.innerHTML = '<p class="empty">This guide is for paid members. <a href="#/membership">Unlock with membership</a></p>'; return () => {}; }
     document.title = m.title + ' · Anatomy Album';
     const f = await files(m);
     let current = Math.min(start > 0 ? start : lastPage(m.id), m.pages);
@@ -56,8 +73,9 @@
     app.innerHTML = `<div class="man-bar"><a class="round" href="#/manuals" aria-label="Back to manuals">${icon('back')}</a>
         <div class="man-title"><b>${esc(m.title)}</b><small id="man-at">Page ${current} of ${m.pages}</small></div>
         <select id="man-jump" aria-label="Jump to page">${nums.map(n => `<option value="${n}" ${n === current ? 'selected' : ''}>Page ${n}</option>`).join('')}</select>
-        ${f.pdf ? `<a class="btn ghost man-dl" href="${esc(f.pdf)}" download>${icon('download')}<span>PDF</span></a>` : ''}</div>
-      <div class="man-pagelist">${nums.map(n => `<figure class="man-page" id="mp${n}" data-n="${n}"><img src="${esc(f.pages[n - 1])}" alt="${esc(m.title)}, page ${n}" ${n <= current + 1 ? '' : 'loading="lazy"'} decoding="async"></figure>`).join('')}</div>
+        ${f.pdf ? `<a class="btn ghost man-dl" href="${esc(f.pdf)}" download>${icon('download')}<span>${m._demo ? 'Demo PDF' : 'PDF'}</span></a>` : ''}</div>
+      ${m._demo ? `<div class="man-demo"><b>Free demo.</b> You are reading ${demoPages(m)} pages. The full guide has ${m._full - 1}. <a href="#/membership">Unlock the full guide</a></div>` : ''}
+      <div class="man-pagelist">${nums.map(n => `<figure class="man-page" id="mp${n}" data-n="${n}"><img src="${esc(f.pages[n - 1])}" alt="${esc(m.title)}, page ${n}" ${n <= current + 1 ? '' : 'loading="lazy"'} decoding="async">${tgLink(n)}</figure>`).join('')}</div>
       <p class="hint man-tip">Tip: pinch to zoom on a page. ${esc(m.credit || '')}</p>`;
     const at = app.querySelector('#man-at'), jump = app.querySelector('#man-jump');
     const show = n => { current = n; at.textContent = `Page ${n} of ${m.pages}`; jump.value = String(n); savePage(m.id, n); };
@@ -95,7 +113,7 @@
   async function feature(host) {
     let items;
     try { items = await load(); } catch { return; }
-    const m = items[0], hs = m && (m.highlights || []);
+    const m = items[0], hs = m && !m._locked && (m.highlights || []);
     if (!m || !hs.length) return;
     let f; try { f = await files(m); } catch { return; }
     if (!f.pages.some(Boolean)) return;

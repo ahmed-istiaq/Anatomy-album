@@ -4,7 +4,7 @@
 //    and a new deploy is always picked up when online.
 // When you replace a model, change ASSETS (v1 -> v2). When you change the shell logic, change SHELL.
 const ASSETS = 'av-assets-v1';
-const SHELL = 'av-shell-v5';
+const SHELL = 'av-shell-v6';
 const SHELL_MAX = 80;
 const OFFLINE = 'offline.html';
 const PRECACHE = ['./', 'index.html', OFFLINE, 'manifest.webmanifest', 'img/icon-192.png', 'img/icon-512.png', 'img/logo.png'];
@@ -71,7 +71,7 @@ self.addEventListener('fetch', e => {
   }
 
   // App shell files: network-first, cache fallback. Manuals/PDF are not cached here.
-  if (SHELL_FILE.test(url.pathname) && !/\/manuals\//.test(url.pathname)) {
+  if (SHELL_FILE.test(url.pathname) && !/\/(?:manuals|demo)\//.test(url.pathname)) {
     e.respondWith((async () => {
       const cache = await caches.open(SHELL);
       try {

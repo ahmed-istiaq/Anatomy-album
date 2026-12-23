@@ -124,5 +124,7 @@
     if (box) { const redraw = n => { payBox(box, n, redraw); const c = document.querySelector('.trial-chip'); if (c) c.outerHTML = chipHtml() || ''; }; payBox(box, i, redraw); }
   }
 
-  window.AV.access = { gate, chipHtml, page, state };
+  // Free trial members read the demo of each manual; paid, unlimited and admin accounts read the full one.
+  const isTrial = () => !!state.info && state.info.status === 'trial';
+  window.AV.access = { gate, chipHtml, page, state, isTrial };
 })();
