@@ -43,7 +43,7 @@
     el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/" aria-label="Anatomy Album by Ahmed Istiaq, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Album</span></b></a>
       <nav id="nav">${links.map(([h, n, ic, sub], i) => `<a href="${esc(h)}"${ext(h)} style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}${h.startsWith('http') ? ' nav-ext' : ''}"><i>${icon(ic)}</i><span class="t"><b>${esc(n)}</b><small>${esc(sub)}</small></span></a>`).join('')}<a class="nav-install" data-install style="--n:${links.length}" href="#"><i>${icon('download')}</i><span class="t"><b>Install app</b><small>Works offline</small></span></a><a class="nav-admin" style="--n:${links.length + 1}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin login'}</a></nav>
       <div class="tools"><button class="quick" id="quick" aria-label="Quick search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
-      <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><button type="button" class="install-btn" data-install aria-label="Install Anatomy Album as an app">${icon('download')}<span>Install</span></button>${window.AV.auth.chipHtml()}<a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
+      <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><button type="button" class="install-btn" data-install aria-label="Install Anatomy Album as an app">${icon('download')}<span>Install</span></button>${window.AV.access.chipHtml()}${window.AV.auth.chipHtml()}<a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
       <button class="round menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><svg class="menu-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>`;
     const menu = el.querySelector('.menu');
     const setOpen = on => { el.classList.toggle('open', on); document.documentElement.classList.toggle('menu-open', on); menu.setAttribute('aria-expanded', String(on)); };
@@ -444,7 +444,7 @@
         }
       } else if (view === 'library') { title = 'Anatomy Library | Anatomy Album'; desc = 'Browse every cadaver dissection and viscera demonstration video on Anatomy Album.'; }
       else if (view === 'manuals' || view === 'manual') { title = 'VisceraX Manuals | Anatomy Album'; desc = 'VisceraX: a guide to hold, orient and identify abdominal and pelvic specimens. Read online or download the PDF.'; }
-      else if (view === 'search' || view === 'saved' || view === 'admin') { noindex = true; title = (view === 'admin' ? 'Admin' : view === 'saved' ? 'Saved videos' : 'Search') + ' | Anatomy Album'; }
+      else if (view === 'search' || view === 'saved' || view === 'admin' || view === 'membership') { noindex = true; title = (view === 'admin' ? 'Admin' : view === 'membership' ? 'Membership' : view === 'saved' ? 'Saved videos' : 'Search') + ' | Anatomy Album'; }
       else if (view) { title = 'Anatomy Album'; noindex = true; }
     } catch (e) { /* keep defaults */ }
     document.title = title;
@@ -480,6 +480,7 @@
       else if (view === 'manuals') { await window.AV.manuals.list(app); }
       else if (view === 'manual') { const off = await window.AV.manuals.read(app, arg, +params.get('page')); if (off) cleanup.push(off); }
       else if (view === 'saved') app.innerHTML = `<h1>Saved videos</h1><p class="hint">This list is kept on this device only.</p>${grid(published().filter(v => saved().includes(v.id)), 'Nothing saved yet. Open a video and choose Save for later.')}`;
+      else if (view === 'membership') await window.AV.access.page(app);
       else if (view === 'admin') await window.AV.admin.render(app, parts.slice(1), context);
       else app.innerHTML = '<p class="empty">Page not found. <a href="#/">Go to home</a></p>';
     } catch (e) { fail(e); }
@@ -516,6 +517,7 @@
     try {
       store = window.AV.createStore();
       await window.AV.auth.gate(store);
+      await window.AV.access.gate(store);
       await context.reload();
     } catch (e) { return fail(e); }
     window.addEventListener('hashchange', render);

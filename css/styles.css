@@ -1251,3 +1251,42 @@ a.a139-card:hover .a139-art svg{animation-duration:3s}
 @keyframes art-float{50%{transform:translateY(-5px)}}
 @keyframes art-shine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
 @media(prefers-reduced-motion:reduce){.na-s3,.na-s2,.na-top,.na-l,.na-pen,.va-orb,.va-btn,.va-ring,.va-bar,.va-dot,.a139-art svg,.a139-art::after{animation:none!important}.na-l,.na-pen{stroke-dashoffset:0}.na-tick{transform:scale(1)}.na-s3{transform:rotate(-8deg)}.na-s2{transform:rotate(5deg)}.va-bar{transform:scaleX(.56)}.va-dot{transform:translateX(74px)}.va-ring{opacity:0}}
+
+/* ===== trial, payment and membership ===== */
+.acct-menu a.acct-link{display:block;color:var(--text);text-decoration:none;padding:11px 12px;border-radius:12px;font:500 14px var(--body)}
+.acct-menu a.acct-link:hover{background:color-mix(in srgb,var(--cyan) 14%,transparent)}
+.trial-chip{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:99px;font:600 12.5px var(--body);white-space:nowrap;text-decoration:none;color:var(--cyan);border:1px solid color-mix(in srgb,var(--cyan) 55%,var(--line));background:color-mix(in srgb,var(--cyan) 10%,transparent);transition:transform .2s var(--spring),background .2s}
+.trial-chip:hover{transform:translateY(-1px);background:color-mix(in srgb,var(--cyan) 18%,transparent)}
+.trial-chip.warn{color:var(--artery);border-color:color-mix(in srgb,var(--artery) 55%,var(--line));background:color-mix(in srgb,var(--artery) 10%,transparent)}
+@media(max-width:520px){.trial-chip{font-size:11.5px;padding:0 9px;height:32px}}
+.pay-box{display:flex;flex-direction:column;gap:16px}
+.pay-steps{margin:0;padding:0;list-style:none;counter-reset:ps;display:flex;flex-direction:column;gap:12px}
+.pay-steps li{counter-increment:ps;position:relative;padding-left:40px;line-height:1.7;min-height:28px}
+.pay-steps li::before{content:counter(ps);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--body);background:color-mix(in srgb,var(--cyan) 18%,transparent);color:var(--cyan);border:1px solid color-mix(in srgb,var(--cyan) 45%,transparent)}
+.pay-num{font:700 17px var(--display);letter-spacing:.04em;padding:3px 10px;border-radius:10px;background:color-mix(in srgb,var(--text) 8%,transparent)}
+.pay-copy{margin-left:6px;height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--text);font:600 12.5px var(--body);cursor:pointer}
+.pay-copy:hover{border-color:var(--cyan);color:var(--cyan)}
+.pay-note{margin:0;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.55;color:var(--muted);background:color-mix(in srgb,var(--cyan) 7%,transparent);border:1px solid color-mix(in srgb,var(--cyan) 22%,var(--line))}
+.pay-wait{display:flex;gap:14px;align-items:flex-start}
+.pay-wait p{margin:6px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
+.pay-wait code{font:700 13px ui-monospace,Menlo,monospace;padding:2px 7px;border-radius:8px;background:color-mix(in srgb,var(--text) 8%,transparent)}
+.pay-dot{flex:none;width:12px;height:12px;margin-top:5px;border-radius:50%;background:var(--cyan);animation:pay-pulse 1.8s ease-in-out infinite}
+@keyframes pay-pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--cyan) 22%,transparent)}}
+.member-page{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.member-page h2{font-size:18px;margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){.pay-dot{animation:none}}
+
+.pbadge{display:inline-block;padding:3px 10px;border-radius:99px;font:700 11.5px var(--body);text-transform:capitalize;border:1px solid var(--line)}
+.pbadge.pending,.pbadge.trial{color:var(--cyan);background:color-mix(in srgb,var(--cyan) 12%,transparent)}
+.pbadge.approved,.pbadge.paid,.pbadge.unlimited{color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,transparent)}
+.pbadge.rejected,.pbadge.expired{color:var(--artery);background:color-mix(in srgb,var(--artery) 12%,transparent)}
+.admin .seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.admin .seg button{height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--text);font:600 13px var(--body);cursor:pointer}
+.admin .seg button.on{background:var(--cyan);color:var(--on-cyan);border-color:var(--cyan)}
+.admin td.grant,.admin td.acts{display:flex;flex-wrap:wrap;gap:6px}
+.admin .gbtn{width:auto;height:34px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--text);font:600 12.5px var(--body);white-space:nowrap;cursor:pointer;transition:border-color .2s,background .2s}
+.admin .gbtn:hover{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 10%,transparent)}
+.admin .gbtn.pri{background:var(--cyan);border-color:var(--cyan);color:var(--on-cyan)}
+.admin .gbtn.danger{color:var(--artery);border-color:color-mix(in srgb,var(--artery) 50%,var(--line))}
+.admin .gbtn:disabled{opacity:.6;cursor:progress}
+.admin td code{font:700 12.5px ui-monospace,Menlo,monospace}

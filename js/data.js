@@ -36,6 +36,17 @@
 
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
 
+  const demoMembers = () => {
+    const d = n => new Date(Date.now() + n * 864e5).toISOString();
+    return [
+      { id: 'm1', full_name: 'Sample Student', email: 'student@example.com', role: 'Medical student', institution: 'Rangpur Medical College', study_year: '2nd year', created_at: d(-1), trial_ends_at: d(2), access_until: null, unlimited: false, status: 'trial' },
+      { id: 'm2', full_name: 'Expired Member', email: 'expired@example.com', role: 'Medical student', institution: 'Sample Medical College', study_year: '3rd year', created_at: d(-9), trial_ends_at: d(-6), access_until: null, unlimited: false, status: 'expired' },
+      { id: 'm3', full_name: 'Paid Member', email: 'paid@example.com', role: 'Doctor', institution: '', study_year: 'Intern', created_at: d(-20), trial_ends_at: d(-17), access_until: d(12), unlimited: false, status: 'paid' }
+    ];
+  };
+  const demoPayments = () => [
+    { id: 'p1', user_id: 'm2', trx_id: '9A1B2C3D4E', sender: '01700000000', amount: 39, status: 'pending', note: '', created_at: new Date().toISOString(), reviewed_at: null, full_name: 'Expired Member', email: 'expired@example.com', institution: 'Sample Medical College' }
+  ];
   function demoStore() {
     let db = local.get('av_demo_db', null) || demoSeed();
     // Refresh sample text saved by an earlier version.
@@ -77,6 +88,14 @@
       async uploadThumbnail(blob) {
         return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
       },
+      async access() { return { status: 'admin' }; },
+      async submitPayment() { throw new Error('Demo mode has no payments.'); },
+      async adminPayments() { return copy(db.payments || (db.payments = demoPayments())); },
+      async adminMembers() { return copy(db.members || (db.members = demoMembers())); },
+      async approvePayment(id) { mutate(() => { const p = db.payments.find(x => x.id === id); if (p) { p.status = 'approved'; const m = db.members.find(x => x.id === p.user_id); if (m) { m.access_until = new Date(Math.max(Date.now(), Date.parse(m.access_until) || 0) + 30 * 864e5).toISOString(); m.status = 'paid'; } } }); },
+      async rejectPayment(id, note) { mutate(() => { const p = db.payments.find(x => x.id === id); if (p) { p.status = 'rejected'; p.note = note || ''; } }); },
+      async grantAccess(uid, days, unlimited) { mutate(() => { const m = db.members.find(x => x.id === uid); if (!m) return; if (unlimited) { m.unlimited = true; m.status = 'unlimited'; } else { m.access_until = new Date(Math.max(Date.now(), Date.parse(m.access_until) || 0) + days * 864e5).toISOString(); m.status = 'paid'; } }); },
+      async revokeAccess(uid) { mutate(() => { const m = db.members.find(x => x.id === uid); if (m) { m.unlimited = false; m.access_until = null; m.trial_ends_at = new Date().toISOString(); m.status = 'expired'; } }); },
       async changePassword() { throw new Error('Demo mode has no password.'); }
     };
   }
@@ -172,6 +191,14 @@
         ok(await sb.storage.from('thumbnails').upload(path, blob, { contentType: 'image/jpeg' }));
         return sb.storage.from('thumbnails').getPublicUrl(path).data.publicUrl;
       },
+      async access() { return ok(await sb.rpc('av_my_access')); },
+      async submitPayment(trx, sender) { return ok(await sb.rpc('av_submit_payment', { trx, sender_number: sender || '' })); },
+      async adminPayments() { return ok(await sb.rpc('av_admin_payments')); },
+      async adminMembers() { return ok(await sb.rpc('av_admin_members')); },
+      async approvePayment(id) { ok(await sb.rpc('av_admin_approve', { pid: id, days: 30 })); },
+      async rejectPayment(id, note) { ok(await sb.rpc('av_admin_reject', { pid: id, why: note || '' })); },
+      async grantAccess(uid, days, unlimited) { ok(await sb.rpc('av_admin_grant', { uid, days: days || 0, make_unlimited: !!unlimited })); },
+      async revokeAccess(uid) { ok(await sb.rpc('av_admin_revoke', { uid })); },
       async changePassword(password) { ok(await sb.auth.updateUser({ password })); }
     };
   }

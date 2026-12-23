@@ -345,3 +345,21 @@ Site e dhukar agei ekta sign in / sign up screen ashe. Kaj korar jonno ei 4 ta s
 
 Email sign up chalate chaile Authentication > Providers > Email on rakho. Email confirm na chaile "Confirm email" off koro.
 Admin account (email/password) o ei gate diye dhuke, tai tar profile form ashe na. Members der info dekhte Supabase > Table Editor > `profiles`.
+
+## Free trial, bKash payment ar admin access (Banglish)
+
+**Kivabe kaj kore**
+- Notun member account banale **3 din free trial**. Existing member der trial shuru hoy jeidin SQL run kora hoy.
+- Trial sesh hole ekta screen ashe: bKash e **৳39** (Send Money) `01919716394` e pathate hoy, reference e `Anatomy Album service` likhte hoy, tarpor **Transaction ID (TrxID)** submit korte hoy.
+- Admin panel > **Payments** e pending list ashe. bKash app e TrxID mil dekhe **Approve +30 days** chaplei 30 din access. Mile na gele **Reject** (karon likhe dite hoy, member dekhbe).
+- Admin panel > **Members** e je kauke **+7 days / +1 month / +1 year / Unlimited** dite paro, ba **Revoke** kore access shesh kore dite paro.
+- Member nijer access dekhe: header e "Free trial: 2 days left" chip, click korle Membership page (age-i taka dewa jai).
+
+**Setup (ekbar)**
+1. Supabase > SQL Editor e notun `supabase/schema.sql` pura paste kore Run koro (aager sob ache, notun ongsho jog hobe, bar bar run kora safe).
+2. Run korar din theke shob existing member er 3 din trial shuru hobe.
+3. Number ba dam bodlate chaile `js/access.js` er upore `BKASH` ar `PRICE`, ar SQL e `amount` default.
+
+**Ki lock hoy ar ki hoy na (shotti kotha)**
+- **Video list/link server e lock**: database nijei trial/paid chhara video dei na. Browser er code bodlalew khola jabe na.
+- **3D model file, VisceraX PDF ar site er code lock hoy na**: eigulo GitHub Pages e public file, shudhu website e dhukte hole payment lage. Je file er direct link jane se khulte pare.

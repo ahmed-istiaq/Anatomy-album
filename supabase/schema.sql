@@ -177,3 +177,175 @@ end $$;
 drop trigger if exists av_lock_profile on public.profiles;
 create trigger av_lock_profile before update on public.profiles
   for each row execute function public.av_lock_profile();
+
+
+-- ===== Free trial, paid access (bKash) and admin grants =====
+-- New members get 3 free days. Existing members get 3 days from the day this SQL is run.
+alter table public.profiles add column if not exists trial_ends_at timestamptz default (now() + interval '3 days');
+alter table public.profiles add column if not exists access_until timestamptz;
+alter table public.profiles add column if not exists unlimited boolean not null default false;
+update public.profiles set trial_ends_at = now() + interval '3 days' where trial_ends_at is null;
+
+-- Members must never be able to give themselves access. Only admins (or the SQL editor) can change these columns.
+create or replace function public.av_protect_access() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    if tg_op = 'INSERT' then
+      new.trial_ends_at := now() + interval '3 days';
+      new.access_until := null;
+      new.unlimited := false;
+    else
+      new.trial_ends_at := old.trial_ends_at;
+      new.access_until := old.access_until;
+      new.unlimited := old.unlimited;
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists av_protect_access on public.profiles;
+create trigger av_protect_access before insert or update on public.profiles
+  for each row execute function public.av_protect_access();
+
+-- Does the signed-in person have access right now? (admins always do)
+create or replace function public.av_has_access() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and (p.unlimited or p.trial_ends_at > now() or p.access_until > now()));
+$$;
+
+-- Videos can only be read by people with access (this is the real lock, the website cannot skip it).
+drop policy if exists "read videos" on public.videos;
+create policy "read videos" on public.videos for select
+  using ((is_published and public.av_has_access()) or public.is_admin());
+
+create table if not exists public.payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  trx_id text not null check (trx_id ~ '^[A-Za-z0-9]{6,20}$'),
+  sender text not null default '' check (char_length(sender) <= 20),
+  amount int not null default 39,
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  note text not null default '' check (char_length(note) <= 200),
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid
+);
+create unique index if not exists payments_trx_unique on public.payments (upper(trx_id));
+create index if not exists payments_user on public.payments (user_id, created_at desc);
+alter table public.payments enable row level security;
+drop policy if exists "own payments read" on public.payments;
+create policy "own payments read" on public.payments for select using (user_id = auth.uid() or public.is_admin());
+-- No insert/update policy: payments are created and reviewed only through the functions below.
+
+create or replace function public.av_my_access() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare p public.profiles; adm boolean := public.is_admin(); pend public.payments; rej public.payments; st text;
+begin
+  select * into p from public.profiles where id = auth.uid();
+  select * into pend from public.payments where user_id = auth.uid() and status = 'pending' order by created_at desc limit 1;
+  select * into rej from public.payments where user_id = auth.uid() and status = 'rejected' order by reviewed_at desc nulls last limit 1;
+  if adm then st := 'admin';
+  elsif p.id is null then st := 'expired';
+  elsif p.unlimited then st := 'unlimited';
+  elsif p.access_until > now() then st := 'paid';
+  elsif p.trial_ends_at > now() then st := 'trial';
+  else st := 'expired'; end if;
+  return json_build_object(
+    'status', st,
+    'until', case st when 'paid' then p.access_until when 'trial' then p.trial_ends_at end,
+    'access_until', p.access_until, 'trial_ends_at', p.trial_ends_at,
+    'pending_trx', pend.trx_id,
+    'rejected_note', case when pend.id is null and rej.id is not null and rej.reviewed_at > coalesce(p.access_until, 'epoch') then coalesce(nullif(rej.note, ''), 'We could not match that payment.') end,
+    'server_time', now());
+end $$;
+
+create or replace function public.av_submit_payment(trx text, sender_number text default '') returns json
+language plpgsql security definer set search_path = public as $$
+declare t text := upper(regexp_replace(coalesce(trx, ''), '\s', '', 'g')); s text := regexp_replace(coalesce(sender_number, ''), '[^0-9+]', '', 'g');
+begin
+  if auth.uid() is null then raise exception 'Please sign in again.'; end if;
+  if t !~ '^[A-Z0-9]{6,20}$' then raise exception 'That does not look like a bKash Transaction ID. It has letters and numbers only, for example 9A1B2C3D4E.'; end if;
+  if exists (select 1 from public.payments where user_id = auth.uid() and status = 'pending') then raise exception 'You already sent a Transaction ID. Please wait for it to be checked.'; end if;
+  if (select count(*) from public.payments where user_id = auth.uid() and created_at > now() - interval '1 day') >= 5 then raise exception 'Too many tries today. Please try again tomorrow.'; end if;
+  begin
+    insert into public.payments (user_id, trx_id, sender) values (auth.uid(), t, left(s, 20));
+  exception when unique_violation then
+    raise exception 'This Transaction ID has already been used. Check it and try again.';
+  end;
+  return public.av_my_access();
+end $$;
+
+-- ----- Admin functions (all check is_admin) -----
+create or replace function public.av_admin_payments() returns table (
+  id uuid, user_id uuid, trx_id text, sender text, amount int, status text, note text, created_at timestamptz, reviewed_at timestamptz, full_name text, email text, institution text)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  return query select pm.id, pm.user_id, pm.trx_id, pm.sender, pm.amount, pm.status, pm.note, pm.created_at, pm.reviewed_at,
+    coalesce(pr.full_name, ''), coalesce(u.email::text, ''), coalesce(pr.institution, '')
+    from public.payments pm left join public.profiles pr on pr.id = pm.user_id left join auth.users u on u.id = pm.user_id
+    order by (pm.status = 'pending') desc, pm.created_at desc limit 500;
+end $$;
+
+create or replace function public.av_admin_members() returns table (
+  id uuid, full_name text, email text, role text, institution text, study_year text, created_at timestamptz,
+  trial_ends_at timestamptz, access_until timestamptz, unlimited boolean, status text)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  return query select pr.id, pr.full_name, coalesce(u.email::text, ''), pr.role, pr.institution, pr.study_year, pr.created_at,
+    pr.trial_ends_at, pr.access_until, pr.unlimited,
+    case when pr.unlimited then 'unlimited' when pr.access_until > now() then 'paid' when pr.trial_ends_at > now() then 'trial' else 'expired' end
+    from public.profiles pr left join auth.users u on u.id = pr.id order by pr.created_at desc limit 2000;
+end $$;
+
+create or replace function public.av_admin_approve(pid uuid, days int default 30) returns void
+language plpgsql security definer set search_path = public as $$
+declare uid uuid;
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  update public.payments set status = 'approved', reviewed_at = now(), reviewed_by = auth.uid()
+    where id = pid and status = 'pending' returning user_id into uid;
+  if uid is null then raise exception 'This payment was already reviewed.'; end if;
+  update public.profiles set access_until = greatest(now(), coalesce(access_until, now())) + make_interval(days => greatest(days, 1)) where id = uid;
+end $$;
+
+create or replace function public.av_admin_reject(pid uuid, why text default '') returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  update public.payments set status = 'rejected', note = left(coalesce(why, ''), 200), reviewed_at = now(), reviewed_by = auth.uid()
+    where id = pid and status = 'pending';
+  if not found then raise exception 'This payment was already reviewed.'; end if;
+end $$;
+
+-- days > 0 adds days; unlimited = true gives lifetime access.
+create or replace function public.av_admin_grant(uid uuid, days int default 0, make_unlimited boolean default false) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  if make_unlimited then
+    update public.profiles set unlimited = true where id = uid;
+  elsif days > 0 then
+    update public.profiles set access_until = greatest(now(), coalesce(access_until, now())) + make_interval(days => days) where id = uid;
+  end if;
+  if not found then raise exception 'Member not found.'; end if;
+end $$;
+
+create or replace function public.av_admin_revoke(uid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  update public.profiles set unlimited = false, access_until = null, trial_ends_at = now() where id = uid;
+  if not found then raise exception 'Member not found.'; end if;
+end $$;
+
+revoke all on function public.av_has_access(), public.av_my_access(), public.av_submit_payment(text, text),
+  public.av_admin_payments(), public.av_admin_members(), public.av_admin_approve(uuid, int), public.av_admin_reject(uuid, text),
+  public.av_admin_grant(uuid, int, boolean), public.av_admin_revoke(uuid) from public;
+grant execute on function public.av_has_access() to anon, authenticated;
+grant execute on function public.av_my_access(), public.av_submit_payment(text, text),
+  public.av_admin_payments(), public.av_admin_members(), public.av_admin_approve(uuid, int), public.av_admin_reject(uuid, text),
+  public.av_admin_grant(uuid, int, boolean), public.av_admin_revoke(uuid) to authenticated;

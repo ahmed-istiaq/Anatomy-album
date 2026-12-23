@@ -248,7 +248,7 @@
       const m = document.createElement('div');
       m.className = 'acct-menu'; m.setAttribute('role', 'menu');
       m.innerHTML = `<div class="acct-who"><b>${esc(name)}</b><span>${esc(state.user.email || '')}</span>${state.profile && state.profile.role ? `<em>${esc(state.profile.role)}</em>` : ''}</div>
-        <button role="menuitem" data-edit>Edit profile</button><button role="menuitem" data-out>Sign out</button>`;
+        <a role="menuitem" class="acct-link" href="#/membership">Membership</a><button role="menuitem" data-edit>Edit profile</button><button role="menuitem" data-out>Sign out</button>`;
       document.body.appendChild(m);
       const r = btn.getBoundingClientRect();
       m.style.top = r.bottom + 8 + 'px'; m.style.right = Math.max(12, innerWidth - r.right) + 'px';

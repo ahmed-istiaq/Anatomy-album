@@ -4,7 +4,7 @@
   const ICONS = ['heart', 'scalpel', 'brain', 'bone'];
   let ctx;
 
-  const tabs = [['', 'Dashboard', 'grid'], ['add', 'Add New Video', 'plus'], ['videos', 'Manage Videos', 'film'], ['categories', 'Manage Categories', 'layers'], ['analytics', 'Analytics', 'chart'], ['settings', 'Settings', 'gear']];
+  const tabs = [['', 'Dashboard', 'grid'], ['add', 'Add New Video', 'plus'], ['videos', 'Manage Videos', 'film'], ['categories', 'Manage Categories', 'layers'], ['payments', 'Payments', 'check'], ['members', 'Members', 'star'], ['analytics', 'Analytics', 'chart'], ['settings', 'Settings', 'gear']];
   const head = (title, sub, actions = '') => `<header class="pagehead"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</header>`;
 
   async function run(action, message) {
@@ -31,7 +31,7 @@
       <section class="panel">${store.demo ? '<p class="notice">Demo mode: there is no login, and changes stay in this browser only. Connect Supabase for a real site (see the README).</p>' : ''}<div id="panel"></div></section></div>`;
     root.querySelector('#logout').onclick = async () => { await store.signOut(); ctx.adminLoaded = false; await ctx.reload(); location.hash = '#/'; };
     const panel = root.querySelector('#panel');
-    ({ '': dashboard, add: form, edit: form, videos: manage, categories, analytics, settings }[tab] || dashboard)(panel, id);
+    ({ '': dashboard, add: form, edit: form, videos: manage, categories, payments, members, analytics, settings }[tab] || dashboard)(panel, id);
   }
 
   function login(root) {
@@ -222,6 +222,80 @@
       }, 'Video saved.');
       if (saved) location.hash = '#/admin/videos'; else button.disabled = false;
     };
+  }
+
+
+  // ----- Payments and members (trial, bKash, free access) -----
+  const stamp = iso => iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const day = iso => iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const badge = st => `<span class="pbadge ${st}">${esc(st)}</span>`;
+
+  async function payments(el) {
+    el.innerHTML = head('Payments', 'Check each bKash Transaction ID in your bKash app, then approve. Approving adds 30 days.') + '<div class="box"><p>Loading…</p></div>';
+    let rows, show = 'pending';
+    try { rows = await ctx.store.adminPayments(); } catch (e) { el.querySelector('.box').innerHTML = `<p class="error">${esc(e.message)}. Run the latest supabase/schema.sql in the Supabase SQL Editor.</p>`; return; }
+    const draw = () => {
+      const list = rows.filter(r => show === 'all' || r.status === 'pending');
+      const pend = rows.filter(r => r.status === 'pending').length;
+      el.innerHTML = head('Payments', 'Check each bKash Transaction ID in your bKash app, then approve. Approving adds 30 days.') +
+        `<div class="toolbar"><div class="seg" role="tablist"><button class="${show === 'pending' ? 'on' : ''}" data-show="pending">Pending (${pend})</button><button class="${show === 'all' ? 'on' : ''}" data-show="all">All</button></div></div>
+        <div class="box tablebox">${list.length ? `<table><thead><tr><th>Member</th><th>Transaction ID</th><th>Paid from</th><th>Sent</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        ${list.map(r => `<tr data-id="${esc(r.id)}"><td data-l="Member"><b>${esc(r.full_name || 'No name')}</b><br><small>${esc(r.email)}${r.institution ? ' · ' + esc(r.institution) : ''}</small></td>
+          <td data-l="Transaction ID"><code>${esc(r.trx_id)}</code> <small>৳${esc(r.amount)}</small></td><td data-l="Paid from">${esc(r.sender || 'Not given')}</td><td data-l="Sent">${esc(stamp(r.created_at))}</td>
+          <td data-l="Status">${badge(r.status)}${r.note ? `<br><small>${esc(r.note)}</small>` : ''}</td>
+          <td class="acts">${r.status === 'pending' ? '<button class="gbtn pri" data-act="ok">Approve +30 days</button><button class="gbtn" data-act="no">Reject</button>' : ''}</td></tr>`).join('')}</tbody></table>` : `<p>${show === 'pending' ? 'No payments are waiting.' : 'No payments yet.'}</p>`}</div>`;
+      el.querySelectorAll('[data-show]').forEach(b => b.onclick = () => { show = b.dataset.show; draw(); });
+      el.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+        const id = b.closest('tr').dataset.id, r = rows.find(x => x.id === id);
+        let done;
+        if (b.dataset.act === 'ok') {
+          if (!confirm(`Approve ${r.trx_id} for ${r.full_name || r.email}? This gives 30 days of access.`)) return;
+          done = () => ctx.store.approvePayment(id);
+        } else {
+          const why = prompt('Reason to show the member (for example: Transaction ID not found):', 'Transaction ID not found in bKash.');
+          if (why === null) return;
+          done = () => ctx.store.rejectPayment(id, why.trim());
+        }
+        b.disabled = true;
+        try { await done(); rows = await ctx.store.adminPayments(); toast(b.dataset.act === 'ok' ? 'Approved. Access added.' : 'Rejected.'); draw(); }
+        catch (e) { toast(e.message || 'Something went wrong.', 'err'); b.disabled = false; }
+      });
+    };
+    draw();
+  }
+
+  async function members(el) {
+    el.innerHTML = head('Members', 'Give free access for any time, or take it back.') + '<div class="box"><p>Loading…</p></div>';
+    let rows;
+    try { rows = await ctx.store.adminMembers(); } catch (e) { el.querySelector('.box').innerHTML = `<p class="error">${esc(e.message)}. Run the latest supabase/schema.sql in the Supabase SQL Editor.</p>`; return; }
+    let term = '', filter = 'all';
+    const until = m => m.unlimited ? 'Never ends' : m.status === 'paid' ? 'Until ' + day(m.access_until) : m.status === 'trial' ? 'Trial until ' + day(m.trial_ends_at) : 'Ended ' + day(m.access_until && Date.parse(m.access_until) > Date.parse(m.trial_ends_at) ? m.access_until : m.trial_ends_at);
+    const draw = (keep) => {
+      const list = rows.filter(m => (filter === 'all' || m.status === filter) && `${m.full_name} ${m.email} ${m.institution}`.toLowerCase().includes(term));
+      const count = st => rows.filter(m => m.status === st).length;
+      el.innerHTML = head('Members', 'Give free access for any time, or take it back.') +
+        `<div class="toolbar"><label class="search">${icon('search')}<input id="mq" type="search" placeholder="Search name, email or college" value="${esc(term)}"></label>
+        <div class="seg">${[['all', 'All ' + rows.length], ['trial', 'Trial ' + count('trial')], ['paid', 'Paid ' + count('paid')], ['unlimited', 'Unlimited ' + count('unlimited')], ['expired', 'Expired ' + count('expired')]].map(([k, n]) => `<button class="${filter === k ? 'on' : ''}" data-f="${k}">${n}</button>`).join('')}</div></div>
+        <div class="box tablebox">${list.length ? `<table><thead><tr><th>Member</th><th>Joined</th><th>Access</th><th>Give access</th></tr></thead><tbody>
+        ${list.map(m => `<tr data-id="${esc(m.id)}"><td data-l="Member"><b>${esc(m.full_name || 'No name')}</b><br><small>${esc(m.email)}${m.institution ? ' · ' + esc(m.institution) : ''}</small></td>
+          <td data-l="Joined">${esc(day(m.created_at))}</td><td data-l="Access">${badge(m.status)}<br><small>${esc(until(m))}</small></td>
+          <td class="acts grant"><button class="gbtn" data-g="7">+7 days</button><button class="gbtn" data-g="30">+1 month</button><button class="gbtn" data-g="365">+1 year</button><button class="gbtn" data-g="u">Unlimited</button><button class="gbtn danger" data-g="x">Revoke</button></td></tr>`).join('')}</tbody></table>` : '<p>No members found.</p>'}</div>`;
+      const q = el.querySelector('#mq');
+      q.oninput = () => { term = q.value.trim().toLowerCase(); draw(true); };
+      if (keep) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+      el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
+      el.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => {
+        const id = b.closest('tr').dataset.id, m = rows.find(x => x.id === id), g = b.dataset.g, who = m.full_name || m.email;
+        let run, msg;
+        if (g === 'x') { if (!confirm(`Take away all access from ${who}? They will see the payment screen at once.`)) return; run = () => ctx.store.revokeAccess(id); msg = 'Access removed.'; }
+        else if (g === 'u') { if (!confirm(`Give ${who} unlimited free access?`)) return; run = () => ctx.store.grantAccess(id, 0, true); msg = 'Unlimited access given.'; }
+        else { run = () => ctx.store.grantAccess(id, +g, false); msg = `Added ${g === '7' ? '7 days' : g === '30' ? '1 month' : '1 year'}.`; }
+        b.disabled = true;
+        try { await run(); rows = await ctx.store.adminMembers(); toast(msg); draw(); }
+        catch (e) { toast(e.message || 'Something went wrong.', 'err'); b.disabled = false; }
+      });
+    };
+    draw();
   }
 
   function manage(el) {
