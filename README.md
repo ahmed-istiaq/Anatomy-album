@@ -314,7 +314,7 @@ Ekbar setup:
 1. Supabase SQL Editor-e `supabase/schema.sql` run korun (manuals table, private bucket ar VisceraX-er details toiri hoy).
 2. Admin panel > **Manuals** > VisceraX-er **Edit** chapun. "Page images" e `p01` theke `p11` ek sathe select korun, cover (optional) ar PDF select kore **Save manual** chapun. Image webp na hole nijei webp kore upload hoy.
 
-**Free demo ar premium:** free trial-e thaka member demo version dekhe (GitHub-er `demo/visceraX-part-1/` folder-er cover, 3 ta page ar "Demo ends here" page, ar `guide-demo.pdf`). Payment kore access nile Supabase-er pura (premium) version dekhe ar pura PDF nite pare. Server-ei lock: trial member private bucket-er file khulte pare na. Demo-te kon manual-er koyta page thakbe ta `demo/demo.json`-e likha (`{"visceraX-part-1":{"pages":4}}`). Je manual-er demo nei, trial member-er kache oi manual "Premium" lock hoye thake.
+**Free demo ar premium:** free trial-e thaka member demo version dekhe (GitHub-er `demo/visceraX-part-1/` folder-er cover, 3 ta page ar "Unlock the full guide" page, ar `guide-demo.pdf`). Payment kore access nile Supabase-er pura (premium) version dekhe ar pura PDF nite pare. Server-ei lock: trial member private bucket-er file khulte pare na. Demo-te kon manual-er koyta page thakbe ta `demo/demo.json`-e likha (`{"visceraX-part-1":{"pages":4}}`). Je manual-er demo nei, trial member-er kache oi manual "Premium" lock hoye thake.
 
 **Telegram line:** cover page chara prottek page-er top right corner-e plain text-e `Join telegram channel: https://t.me/medinote_139` chapa ache. Website-e oi text-er opor link bosano ache, PDF-eo clickable.
 
