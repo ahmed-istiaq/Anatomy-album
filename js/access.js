@@ -108,8 +108,8 @@
     const i = state.info;
     if (!i || (i.status !== 'trial' && i.status !== 'paid')) return '';
     if (i.status === 'paid' && msLeft(i) > 3 * 864e5) return '';
-    const label = i.status === 'trial' ? `Free trial: ${left(i)} left` : `Access ends in ${left(i)}`;
-    return `<a class="trial-chip${i.status === 'paid' ? ' warn' : ''}" href="#/membership" title="Membership">${esc(label)}</a>`;
+    const pre = i.status === 'trial' ? 'Free trial:\u00a0' : 'Access ends in\u00a0', rest = i.status === 'trial' ? `${left(i)} left` : left(i);
+    return `<a class="trial-chip${i.status === 'paid' ? ' warn' : ''}" href="#/membership" title="${esc((pre + rest).replace(/\u00a0/g, " "))}"><span class="tc-l">${esc(pre)}</span>${esc(rest)}</a>`;
   }
 
   async function page(root) {

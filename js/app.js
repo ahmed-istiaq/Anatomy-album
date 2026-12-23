@@ -55,7 +55,7 @@
     const wrap = el.querySelector('.wrap'), nav = el.querySelector('#nav'), ind = document.createElement('span');
     ind.className = 'nav-ind'; ind.setAttribute('aria-hidden', 'true'); wrap.append(ind);
     const place = a => {
-      if (!a || innerWidth < 1121) { ind.style.opacity = '0'; return; }
+      if (!a || innerWidth < 1241) { ind.style.opacity = '0'; return; }
       const w = wrap.getBoundingClientRect(), r = a.getBoundingClientRect();
       ind.style.cssText = `opacity:1;width:${r.width}px;height:${r.height}px;transform:translate(${r.left - w.left}px,${r.top - w.top}px)`;
     };

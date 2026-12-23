@@ -171,7 +171,7 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 #toasts{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 32px)}
 .toast{padding:12px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--teal);box-shadow:0 12px 30px rgba(0,0,0,.25);animation:pop .35s var(--spring)}.toast.err{border-color:var(--artery)}
 
-@media(max-width:1120px){
+@media(max-width:1240px){
   .menu{display:grid}.tools{margin-left:auto}.bar-top{flex-wrap:wrap;gap:10px}
 }
 @media(max-width:900px){
@@ -366,7 +366,7 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
 .menu[aria-expanded=true] .burger i:nth-child(3){top:6px;transform:rotate(-45deg)}
 .nav-admin{display:none}
 #nav a>i{display:none}
-@media(max-width:1120px){
+@media(max-width:1240px){
   header{position:sticky}
   header::before{content:'';position:fixed;inset:0;z-index:-1;background:rgba(3,9,14,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .35s}
   header.open::before{opacity:1;pointer-events:auto}
@@ -437,8 +437,8 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
   .stage.grabbing{box-shadow:inset 0 0 0 2px var(--cyan);border-radius:24px}
 }
 
-/* ---------- tablet menu: floating bento sheet (641px to 1120px) ---------- */
-@media(min-width:641px) and (max-width:1120px){
+/* ---------- tablet menu: floating bento sheet (641px to 1240px) ---------- */
+@media(min-width:641px) and (max-width:1240px){
   html.menu-open{overflow:hidden}
   header::before{background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--cyan) 18%,transparent),transparent 60%),rgba(3,9,14,.62);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
   #nav{left:auto;right:0;width:min(540px,100%);top:calc(100% + 12px);padding:12px;gap:10px;border-radius:32px;overflow:hidden;
@@ -473,7 +473,7 @@ label.inline,label.check{flex-direction:row;align-items:center;gap:8px}label.inl
   #nav .nav-admin::before{display:none}
   #nav .nav-admin:hover{background:color-mix(in srgb,var(--cyan) 12%,transparent)}
 }
-@media(min-width:641px) and (max-width:1120px) and (prefers-reduced-motion:reduce){#nav,#nav a{transition:none}}
+@media(min-width:641px) and (max-width:1240px) and (prefers-reduced-motion:reduce){#nav,#nav a{transition:none}}
 
 /* phone: make the spin button impossible to miss + swipe coach */
 @media(max-width:640px){
@@ -713,7 +713,7 @@ button.chip{cursor:pointer}
 }
 @media(prefers-reduced-motion:reduce){.check input[type=checkbox]::after{transition:none}}
 /* header fits on 1121 to 1440px screens */
-@media(min-width:1121px) and (max-width:1440px){#nav a{padding:8px 7px;font-size:13px}#nav a::after{left:7px;right:7px}.quick kbd{display:none}.quick{padding:0 14px}header .wrap{padding:0 10px}}
+@media(min-width:1241px) and (max-width:1440px){#nav a{padding:8px 7px;font-size:13px}#nav a::after{left:7px;right:7px}.quick kbd{display:none}.quick{padding:0 14px}header .wrap{padding:0 10px}}
 /* admin table fits the panel; phone cards get a tidier order */
 .admin table{min-width:0;width:100%}.admin th,.admin td{padding-left:8px;padding-right:8px}.vcell{min-width:230px}.vcell .th{width:68px}
 .admin td[data-l=Category]{min-width:110px}
@@ -737,7 +737,7 @@ button.chip{cursor:pointer}
 @media(min-width:641px) and (max-width:1000px){.hero{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:20px}.hero h1{font-size:clamp(2rem,5.4vw,3rem)}}
 
 /* ===== desktop nav: glass track with pill buttons, no subtitles ===== */
-@media(min-width:1121px){
+@media(min-width:1241px){
   #nav{align-items:center;gap:2px;margin-right:auto;padding:4px;border:1px solid var(--line);border-radius:99px;background:color-mix(in srgb,var(--bg) 55%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 6%,transparent)}
   #nav a{display:inline-flex;align-items:center;padding:9px 17px;border-radius:99px;font:500 13.5px var(--body);letter-spacing:.005em;color:var(--muted);transition:background .25s,color .25s,transform .35s var(--spring),box-shadow .25s}
   #nav a::after{display:none}
@@ -749,19 +749,19 @@ button.chip{cursor:pointer}
   .tools{gap:8px}
   .tools .quick,.tools .icon-btn,.tools .btn{height:42px}
 }
-@media(min-width:1121px){#nav a{padding:9px 13px;font-size:13px}.tools .quick kbd{display:none}}
-@media(min-width:1121px){
+@media(min-width:1241px){#nav a{padding:9px 13px;font-size:13px}.tools .quick kbd{display:none}}
+@media(min-width:1241px){
   .tools .quick{height:42px;padding:0 10px 0 16px;border-radius:99px;background:color-mix(in srgb,var(--bg) 55%,transparent);transition:border-color .2s,color .2s,box-shadow .2s}
   .tools .quick:hover{border-color:var(--cyan);color:var(--text);box-shadow:0 0 0 4px color-mix(in srgb,var(--cyan) 14%,transparent)}
   .tools .round{width:42px;height:42px;transition:transform .4s var(--spring),border-color .2s}.tools .round:hover{border-color:var(--cyan);transform:rotate(25deg)}
   .tools a.pill{display:inline-flex;align-items:center;height:42px;padding:0 20px;border-radius:99px;border:1px solid var(--cyan);background:color-mix(in srgb,var(--cyan) 12%,transparent);color:var(--cyan);font:600 13.5px var(--body);transition:background .25s,color .25s,transform .3s var(--spring),box-shadow .25s}
   .tools a.pill:hover{background:var(--cyan);color:var(--on-cyan,#04222a);transform:translateY(-1px);box-shadow:0 10px 24px -8px color-mix(in srgb,var(--cyan) 70%,transparent)}
 }
-@media(min-width:1121px) and (max-width:1279px){#nav a{padding:8px 9px;font-size:12.5px}.tools .quick span{display:none}.tools .quick{width:42px;padding:0;justify-content:center}.tools a.pill{padding:0 14px}}
+@media(min-width:1241px) and (max-width:1279px){#nav a{padding:8px 9px;font-size:12.5px}.tools .quick span{display:none}.tools .quick{width:42px;padding:0;justify-content:center}.tools a.pill{padding:0 14px}}
 
 /* ===== desktop nav v2: floating text links with a gliding glass highlight ===== */
 .nav-ind{display:none}
-@media(min-width:1121px){
+@media(min-width:1241px){
   header .wrap{position:relative}
   #nav{position:relative;z-index:1;padding:0;border:0;background:none;box-shadow:none;gap:0}
   #nav a,#nav a.on,#nav a:hover{background:none;box-shadow:none;transform:none}
@@ -778,8 +778,8 @@ button.chip{cursor:pointer}
   .tools a.pill{border-color:var(--text);background:var(--text);color:var(--bg)}
   .tools a.pill:hover{background:var(--cyan);border-color:var(--cyan);color:var(--on-cyan,#04222a)}
 }
-@media(min-width:1121px){#nav a{padding:10px 13px;font-size:13px}}
-@media(min-width:1121px) and (max-width:1279px){#nav a{padding:10px 9px;font-size:12.5px}}
+@media(min-width:1241px){#nav a{padding:10px 13px;font-size:13px}}
+@media(min-width:1241px) and (max-width:1279px){#nav a{padding:10px 9px;font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){.nav-ind{transition:none}}
 
 /* ===== Basic / Detailed model switch (Detailed = Human Atlas in a lazy iframe) ===== */
@@ -921,14 +921,14 @@ button.chip{cursor:pointer}
 /* Install button (shown only when the browser can install the app) */
 html:not([data-pwa]) [data-install]{display:none!important}
 .install-btn{display:none}
-@media(min-width:1121px){
+@media(min-width:1241px){
   #nav a.nav-install{display:none}
   .tools .install-btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 13px;border:1px solid color-mix(in srgb,var(--cyan) 50%,var(--line));border-radius:99px;background:color-mix(in srgb,var(--cyan) 10%,transparent);color:var(--text);font:600 13.5px var(--body);cursor:pointer;transition:background .2s,transform .25s var(--spring),border-color .2s}
   .tools .install-btn:hover{background:color-mix(in srgb,var(--cyan) 20%,transparent);border-color:var(--cyan);transform:translateY(-1px)}
   .tools .install-btn svg{width:17px;height:17px;color:var(--cyan)}
 }
-@media(min-width:1121px){.tools .install-btn span{display:none}.tools .install-btn{width:42px;padding:0;justify-content:center}.tools .quick kbd{display:none}}
-@media(min-width:1121px){.bar-top{gap:12px}}
+@media(min-width:1241px){.tools .install-btn span{display:none}.tools .install-btn{width:42px;padding:0;justify-content:center}.tools .quick kbd{display:none}}
+@media(min-width:1241px){.bar-top{gap:12px}}
 
 /* Study notes sheet */
 .stage .notes-sheet{position:absolute;z-index:9;left:10px;right:10px;bottom:10px;max-width:680px;margin:0 auto;max-height:min(54%,430px);display:flex;flex-direction:column;border:1px solid color-mix(in srgb,var(--nerve) 60%,var(--line));border-radius:24px;background:var(--surface);box-shadow:0 30px 70px -20px rgba(0,0,0,.75);overflow:hidden;animation:sheetIn .28s var(--spring)}
@@ -1299,3 +1299,7 @@ a.a139-card:hover .a139-art svg{animation-duration:3s}
 .man-demo-note{margin:6px 0 0;font-size:.88rem;color:var(--muted)}
 .man-lock{display:grid;place-items:center;width:100%;height:100%;background:var(--surface)}
 .man-lock::before{content:"";width:34px;height:34px;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* Header on laptops: the trial chip and avatar need room, so the menu button starts at 1240px and the bar tightens up to 1439px */
+@media(min-width:1241px) and (max-width:1439px){#nav a{padding:8px 8px;font-size:12.5px}.tools .quick span{display:none}.tools .quick{width:42px;padding:0;justify-content:center}.trial-chip .tc-l{display:none}.tools a.pill{padding:0 14px}.bar-top{gap:10px}}
+@media(min-width:1440px){header .wrap{max-width:1420px}}
