@@ -1334,18 +1334,8 @@ a.a139-card:hover .a139-art svg{animation-duration:3s}
 .man-unlock{position:absolute;left:7.05%;top:75.9%;width:85.9%;height:18.3%;display:block;border-radius:22px}
 .man-unlock:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 .stage{isolation:isolate}
-@media(max-width:560px){.trial-chip .tc-l{display:none}}
-@media(max-width:380px){.trial-chip .tc-d{display:none}.trial-chip{padding-left:4px}.trial-chip .tc-b{height:24px}}
 
-/* Phones: one tidy header row. The chip moves into the menu (a dot on the menu button points to it). */
-@media(max-width:900px){.trial-chip{display:none}
- .bar-top .menu{position:relative}
- html[data-mem] .bar-top .menu{width:auto;min-width:40px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;border-color:color-mix(in srgb,#2ed678 55%,var(--line))}
- html[data-mem] .bar-top .menu::before{content:var(--mem-t);font:700 12px var(--body);color:#2ed678;white-space:nowrap}
- html[data-mem="warn"] .bar-top .menu::before{color:var(--artery)}}
-@media(min-width:341px) and (max-width:379px){html[data-mem] .bar-top .menu::before{content:var(--mem-s)}}
-@media(min-width:380px) and (max-width:560px){html[data-mem] .bar-top .menu::before{content:var(--mem-m)}}
-@media(max-width:380px){.bar-top .tools{gap:3px}.bar-top .tools .quick,.bar-top .tools .round,.bar-top .tools .acct{width:34px;height:34px}html[data-mem] .bar-top .menu{height:34px;padding:0 8px;gap:5px}.logo{gap:6px}.logo .mark{width:40px;height:26px}.logo .word{font-size:1.25rem;padding-left:6px}}
-
-@media(min-width:381px) and (max-width:460px){html[data-mem] .bar-top .tools{gap:3px}html[data-mem] .bar-top .tools .quick,html[data-mem] .bar-top .tools .round:not(.menu),html[data-mem] .bar-top .tools .acct{width:34px;height:34px}html[data-mem] .bar-top .menu{height:34px;padding:0 9px}}
-@media(min-width:381px) and (max-width:440px){html[data-mem] .logo .word{font-size:1.2rem}html[data-mem] .logo .mark{width:42px;height:28px}}
+/* Phones and tablets: the chip keeps its plain look, Free trial: N days left (the Unlock button is for laptops and PCs) */
+@media(max-width:900px){.trial-chip .tc-b{display:none}.trial-chip{padding-right:12px}}
+.trial-chip{gap:0}.trial-chip .tc-b{margin-left:8px}
+@media(max-width:340px){.bar-top .tools{gap:3px}.bar-top .tools .quick,.bar-top .tools .round,.bar-top .tools .acct{width:34px;height:34px}.trial-chip{padding:0 9px;font-size:12px}}
