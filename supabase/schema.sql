@@ -101,6 +101,37 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 
+-- ===== Likes: one like per member per video =====
+create table if not exists public.video_likes (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  video_id uuid not null references public.videos(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, video_id)
+);
+alter table public.video_likes enable row level security;
+revoke all on public.video_likes from anon, authenticated;
+grant select on public.video_likes to authenticated;
+drop policy if exists "own likes read" on public.video_likes;
+create policy "own likes read" on public.video_likes for select to authenticated using (user_id = auth.uid());
+-- Likes are added and removed only through av_set_like(); the total comes from av_like_info().
+create or replace function public.av_like_info(vid uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('n', (select count(*) from public.video_likes where video_id = vid),
+    'mine', exists (select 1 from public.video_likes where video_id = vid and user_id = auth.uid()));
+$$;
+create or replace function public.av_set_like(vid uuid, on_off boolean) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Please sign in again.'; end if;
+  if not exists (select 1 from public.videos where id = vid and is_published) then raise exception 'Video not found.'; end if;
+  if on_off then insert into public.video_likes (user_id, video_id) values (auth.uid(), vid) on conflict do nothing;
+  else delete from public.video_likes where user_id = auth.uid() and video_id = vid; end if;
+  return public.av_like_info(vid);
+end $$;
+revoke all on function public.av_like_info(uuid), public.av_set_like(uuid, boolean) from public;
+grant execute on function public.av_like_info(uuid), public.av_set_like(uuid, boolean) to authenticated;
+
+
 -- ===== Accounts: member profiles (Google or email sign-up) =====
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,

@@ -1492,3 +1492,11 @@ a.a139-card:hover .a139-art svg{animation-duration:3s}
 
 .sug-row{display:grid;grid-template-columns:90px 1.4fr 1fr auto;gap:10px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
 @media(max-width:640px){.sug-row{grid-template-columns:1fr 1fr}.sug-row label:nth-child(2),.sug-row label:nth-child(3){grid-column:1/-1}}
+
+/* hide the YouTube title bar (channel name) behind our own bar; like button */
+.vp .top{background:linear-gradient(180deg,#02080d 0,#02080d 64px,rgba(2,8,13,0) 100%);padding-bottom:40px}
+.vp .end{background:rgba(2,8,13,.96)}
+.like-btn em{font-style:normal;font-weight:700;min-width:1ch}.like-btn em:empty{display:none}
+.like-btn[aria-pressed=true]{border-color:var(--artery,#ff6b81);color:var(--artery,#ff6b81);background:color-mix(in srgb,var(--artery,#ff6b81) 12%,transparent)}
+.like-btn[aria-pressed=true] .icon{fill:currentColor}
+.like-btn:active .icon{transform:scale(1.35)}.like-btn .icon{transition:transform .25s var(--spring)}

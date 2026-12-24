@@ -3,5 +3,8 @@
 // Use only the "anon" / "publishable" key. NEVER put the "service_role" / "secret" key here.
 window.APP_CONFIG = {
   SUPABASE_URL: 'https://ekmozifrilosaavckjbs.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_pYClpWYQXtVoLZvqqrBrtQ_JCOEzjUU'
+  SUPABASE_ANON_KEY: 'sb_publishable_pYClpWYQXtVoLZvqqrBrtQ_JCOEzjUU',
+  // Optional. Paste a Google "Web application" OAuth Client ID here (it is public, not a secret) to let a Like also land on the real YouTube video.
+  // Leave it empty and Likes are counted on this website only. See the README, "YouTube likes".
+  GOOGLE_CLIENT_ID: ''
 };

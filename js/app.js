@@ -298,7 +298,6 @@
           <span class="vol"><button data-a="mute" aria-label="Mute">${icon('volume')}</button><input type="range" min="0" max="100" value="100" aria-label="Volume"></span>
           <span class="clock">0:00 / 0:00</span><span class="grow"></span>
           <span class="speed"><button class="txt" data-a="speed" aria-haspopup="true" aria-expanded="false">1x</button><div class="rates" role="menu" hidden>${[2, 1.5, 1.25, 1, 0.75, 0.5].map(x => `<button role="menuitemradio" data-rate="${x}">${x}x</button>`).join('')}</div></span>
-          <a class="icon-btn" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.youtube_id)}" target="_blank" rel="noopener" aria-label="Watch on YouTube" title="Watch on YouTube">${icon('external')}</a>
           <button data-a="theater" aria-label="Theater mode">${icon('theater')}</button><button data-a="full" aria-label="Full screen">${icon('full')}</button>
         </div></div></div>`;
   }
@@ -315,7 +314,7 @@
       ${v.youtube_id ? '<p class="hint">Space or K plays and pauses. J and L skip 10 seconds, arrow keys skip 5. M mutes, T is theater, F is full screen. Double-tap the left or right side of the video to skip 10 seconds.</p>' : ''}
       <section class="fc-deck box" id="flashcards" hidden></section>
       <div class="meta"><span class="badge">${esc(cat?.name)}</span><span>${esc(v.region)}</span>${v.subcategory ? `<span>${esc(v.subcategory)}</span>` : ''}${v.is_published ? '' : '<span class="warn">Draft</span>'}</div>
-      <h1>${esc(v.title)}</h1><div class="row"><button class="btn ghost" id="studied">${icon('check')} <span></span></button><button class="btn ghost" id="save">${icon('bookmark')} <span></span></button></div>
+      <h1>${esc(v.title)}</h1><div class="row"><button class="btn ghost like-btn" id="like" aria-pressed="false">${icon('heart')} <span>Like</span> <em></em></button><button class="btn ghost" id="studied">${icon('check')} <span></span></button><button class="btn ghost" id="save">${icon('bookmark')} <span></span></button></div>
       <p>${esc(v.description)}</p>
       ${v.credit ? `<aside class="v-credit" aria-label="Credit"><i>${icon('star')}</i><div><b>Credit</b><p>${esc(v.credit)}</p></div></aside>` : ''}
       <div class="two">${v.structures?.length ? `<div class="box"><div class="row between"><h2>Key structures</h2><button class="pill" id="selftest"></button></div><ul id="structures"></ul></div>` : ''}${v.clinical_note ? `<div class="box"><h2>Clinical correlation</h2><p>${esc(v.clinical_note)}</p></div>` : ''}</div>
@@ -323,6 +322,25 @@
       <div class="row between">${link(siblings[i - 1], icon('back') + ' Previous')}${link(siblings[i + 1], 'Next ' + icon('arrow'))}</div></div>
       <aside><h2>Related videos</h2>${related.length ? cards(related) : '<p class="empty">No related videos yet.</p>'}</aside></div>`;
 
+    // Like: counted on this site, and (when a Google client id is set) also sent to the real YouTube video.
+    const likeBtn = app.querySelector('#like');
+    const likeDraw = (info, label) => { likeBtn.setAttribute('aria-pressed', !!info.mine); likeBtn.querySelector('span').textContent = label || (info.mine ? 'Liked' : 'Like'); likeBtn.querySelector('em').textContent = info.n ? info.n : ''; };
+    window.AV.ytLike.preload();
+    let likeInfo = { n: 0, mine: false };
+    store.likeInfo(v.id).then(i => { likeInfo = i || likeInfo; likeDraw(likeInfo); }).catch(() => { likeBtn.hidden = true; }); // SQL not installed yet: hide it
+    likeBtn.onclick = async () => {
+      if (likeBtn.disabled) return;
+      const on = !likeInfo.mine;
+      const yt = v.youtube_id ? window.AV.ytLike.rate(v.youtube_id, on) : Promise.resolve(null); // start inside the click so the Google window may open
+      likeBtn.disabled = true; likeDraw({ n: likeInfo.n + (on ? 1 : -1), mine: on });
+      try { likeInfo = await store.setLike(v.id, on); likeDraw(likeInfo); }
+      catch (e) { likeDraw(likeInfo); toast(e.message || 'Could not save your like.', 'err'); }
+      likeBtn.disabled = false;
+      const r = await yt;
+      if (r === 'ok' && on) toast('Liked here and on YouTube.');
+      else if (r === 'denied') toast('Liked here. YouTube was not given permission.');
+      else if (r === 'error') toast('Liked here. It could not be sent to YouTube.', 'err');
+    };
     const save = app.querySelector('#save');
     const label = () => { const on = saved().includes(v.id); save.setAttribute('aria-pressed', on); save.querySelector('span').textContent = on ? 'Saved' : 'Save for later'; };
     save.onclick = () => { const s = saved(); if (!local.set('av_bookmarks', s.includes(v.id) ? s.filter(x => x !== v.id) : [...s, v.id])) toast('Could not save. Browser storage is blocked.', 'err'); label(); };
@@ -348,7 +366,7 @@
     if (mine !== renderId) return;
     const q = s => box.querySelector(s), all = s => box.querySelectorAll(s);
     const dock = q('.dock'), track = q('.track'), tip = q('.tip'), speedBtn = q('[data-a=speed]'), menu = q(".rates"), volume = q('.vol input'), burst = q('.burst');
-    let ready = false, counted = false, counted90 = false, dragging = false, lastType = 'mouse', lastTap = { at: 0, x: 0 }, hideTimer, tapTimer, duration = v.duration_seconds || 0;
+    let playedAt = 0, ready = false, counted = false, counted90 = false, dragging = false, lastType = 'mouse', lastTap = { at: 0, x: 0 }, hideTimer, tapTimer, duration = v.duration_seconds || 0;
     const resume = progress()[v.id];
     let wantPlay = false;
     const player = new YT.Player('yt', {
@@ -368,6 +386,7 @@
           q('.spin').classList.toggle('on', st === S.BUFFERING);
           if (st === S.BUFFERING) return;
           const playing = st === S.PLAYING;
+          if (playing && box.dataset.state !== 'playing') playedAt = Date.now();
           box.dataset.state = playing ? 'playing' : st === S.PAUSED ? 'paused' : st === S.ENDED ? 'ended' : box.dataset.state === 'idle' ? 'idle' : 'paused';
           q('[data-a=play]').innerHTML = icon(playing ? 'pause' : 'play', true);
           q('[data-a=play]').setAttribute('aria-label', playing ? 'Pause' : 'Play');
@@ -382,7 +401,7 @@
           wake();
         },
         onPlaybackRateChange: e => rateLabel(e.data),
-        onError: () => { box.dataset.state = 'idle'; q('.spin').classList.remove('on'); toast('This video cannot be played here. It may be private, deleted or not embeddable. Use the YouTube link in the player.', 'err'); }
+        onError: () => { box.dataset.state = 'idle'; q('.spin').classList.remove('on'); toast('This video cannot be played here. It may be private, deleted or not embeddable. Try again later.', 'err'); }
       }
     });
 
@@ -436,7 +455,7 @@
     function wake() {
       box.classList.remove('hide-ui');
       clearTimeout(hideTimer);
-      if (box.dataset.state === 'playing' && !menu.matches(':hover') && !dock.matches(':hover')) hideTimer = setTimeout(() => { if (!menu.hidden) return; box.classList.add('hide-ui'); }, 2600);
+      if (box.dataset.state === 'playing' && !menu.matches(':hover') && !dock.matches(':hover')) hideTimer = setTimeout(() => { if (!menu.hidden) return; box.classList.add('hide-ui'); }, Math.max(2600, 5600 - (Date.now() - playedAt)));
     }
     box.addEventListener('pointermove', wake);
     box.addEventListener('pointerdown', e => { lastType = e.pointerType; wake(); });

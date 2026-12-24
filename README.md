@@ -373,3 +373,15 @@ Admin account (email/password) o ei gate diye dhuke, tai tar profile form ashe n
 **Ki lock hoy ar ki hoy na (shotti kotha)**
 - **Video list/link server e lock**: database nijei trial/paid chhara video dei na. Browser er code bodlalew khola jabe na.
 - **3D model file ar site er code lock hoy na** (VisceraX ekhon private storage-e, tai locked): eigulo GitHub Pages e public file, shudhu website e dhukte hole payment lage. Je file er direct link jane se khulte pare.
+
+
+## YouTube likes (optional)
+Video page-er **Like** button sobar jonno kaj kore: like ei website-e gona hoy (prottek member ekta kore like dite pare). Etar jonno `supabase/schema.sql` run kore nin.
+
+Like jeno **asol YouTube video-te-o** jay, tar jonno Google-er ekta Client ID lagbe (eta public, secret na):
+1. Google Cloud Console-e project khulun > **APIs & Services > Library > YouTube Data API v3 > Enable**.
+2. **OAuth consent screen** banan. Scope-e `https://www.googleapis.com/auth/youtube.force-ssl` joge korun.
+3. **Credentials > Create credentials > OAuth client ID > Web application**. **Authorized JavaScript origins**-e `https://ahmed-istiaq.github.io` din.
+4. Client ID ta `js/config.js`-er `GOOGLE_CLIENT_ID`-e boshan. (Client secret kothao boshaben na.)
+
+Mone rakhben: Google verify na kora porjonto app-ta "Testing" mode-e thake, tokhon shudhu apnar deya test user-ra (max 100) YouTube like pathate parbe. Sobar jonno chalu korte Google-er verification lagbe. Je member Google permission dibe na, tar like shudhu website-e thakbe.

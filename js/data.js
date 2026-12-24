@@ -85,6 +85,8 @@
         });
       },
       async addView(id) { const v = db.videos.find(x => x.id === id); if (v) { v.views++; local.set('av_demo_db', db); } },
+      async likeInfo(id) { const L = local.get('av_demo_likes', []); return { n: L.length && L.includes(id) ? 1 : 0, mine: L.includes(id) }; },
+      async setLike(id, on) { const L = local.get('av_demo_likes', []).filter(x => x !== id); if (on) L.push(id); local.set('av_demo_likes', L); return { n: on ? 1 : 0, mine: !!on }; },
       async uploadThumbnail(blob) {
         return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
       },
@@ -223,6 +225,8 @@
       saveCategory: c => upsert('categories', c),
       deleteCategory: id => sb.from('categories').delete().eq('id', id).select().then(changed),
       async addView(id) { await sb.rpc('increment_views', { video_id: id }); },
+      async likeInfo(id) { return ok(await sb.rpc('av_like_info', { vid: id })); },
+      async setLike(id, on) { return ok(await sb.rpc('av_set_like', { vid: id, on_off: !!on })); },
       async uploadThumbnail(blob) {
         const path = uid() + '.jpg';
         ok(await sb.storage.from('thumbnails').upload(path, blob, { contentType: 'image/jpeg' }));

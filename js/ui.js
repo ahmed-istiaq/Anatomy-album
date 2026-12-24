@@ -73,6 +73,39 @@
       <span class="meta"><span class="badge">${esc(cat?.name || '')}</span>${v.subcategory ? `<span class="sub">${esc(v.subcategory)}</span>` : ''}</span></a>`;
   }
 
+  // Optional: send a Like to the real YouTube video. Needs a Google OAuth client id in config.js (GOOGLE_CLIENT_ID). Nothing secret is stored here.
+  const ytLike = (() => {
+    let token = null, exp = 0, client = null, gis = null;
+    const cid = () => (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID) || '';
+    const done = () => { try { return JSON.parse(localStorage.getItem('av_yt_liked') || '[]'); } catch { return []; } };
+    const remember = (id, on) => { try { const l = done().filter(x => x !== id); if (on) l.push(id); localStorage.setItem('av_yt_liked', JSON.stringify(l)); } catch { /* no storage */ } };
+    const load = () => (gis ||= new Promise((res, rej) => {
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) return res();
+      const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = res; s.onerror = () => { gis = null; rej(new Error('load')); }; document.head.append(s);
+    }));
+    const getToken = () => new Promise((res, rej) => {
+      if (token && Date.now() < exp) return res(token);
+      if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) return rej(new Error('load'));
+      client = client || window.google.accounts.oauth2.initTokenClient({ client_id: cid(), scope: 'https://www.googleapis.com/auth/youtube.force-ssl', callback: () => {} });
+      client.callback = r => { if (r && r.access_token) { token = r.access_token; exp = Date.now() + ((r.expires_in || 3600) - 60) * 1000; res(token); } else rej(new Error((r && r.error) || 'denied')); };
+      client.error_callback = e => rej(new Error((e && e.type) || 'denied'));
+      client.requestAccessToken({ prompt: done().length ? '' : 'consent' });
+    });
+    async function rate(ytId, on) {
+      if (!cid() || !/^[\w-]{11}$/.test(ytId || '')) return null;
+      if (!on && !done().includes(ytId)) return null; // we never liked it there
+      try {
+        const t = await getToken();
+        const r = await fetch(`https://www.googleapis.com/youtube/v3/videos/rate?id=${encodeURIComponent(ytId)}&rating=${on ? 'like' : 'none'}`, { method: 'POST', headers: { Authorization: 'Bearer ' + t } });
+        if (r.status === 401 || r.status === 403) { token = null; return 'denied'; }
+        if (!r.ok) return 'error';
+        remember(ytId, on); return 'ok';
+      } catch (e) { return /denied|access_denied|popup/.test(e.message) ? 'denied' : 'error'; }
+    }
+    return { rate, preload: () => { if (cid()) load().catch(() => {}); } };
+  })();
+
   function toast(message, type = 'ok') {
     const el = document.createElement('div');
     el.className = 'toast ' + type;
@@ -81,5 +114,5 @@
     setTimeout(() => el.remove(), 4500);
   }
 
-  Object.assign(window.AV, { esc, icon, color, time, parseTime, youtubeId, thumb, thumbSrc, card, toast });
+  Object.assign(window.AV, { ytLike, esc, icon, color, time, parseTime, youtubeId, thumb, thumbSrc, card, toast });
 })();
