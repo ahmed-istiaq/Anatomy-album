@@ -88,7 +88,7 @@
     const v = videos.find(x => x.id === id);
     if (id && !v) { el.innerHTML = '<p>Video not found.</p>'; return; }
     if (!categories.length) { el.innerHTML = '<p>Create a category first. <a href="#/admin/categories">Manage Categories</a></p>'; return; }
-    const d = v || { title: '', youtube_id: '', category_id: categories[0].id, region: REGIONS[0], subcategory: '', duration_seconds: 0, display_order: videos.length + 1, description: '', structures: [], clinical_note: '', is_featured: false, is_published: true, thumbnail_url: null };
+    const d = v || { title: '', youtube_id: '', category_id: categories[0].id, region: REGIONS[0], subcategory: '', duration_seconds: 0, display_order: videos.length + 1, description: '', structures: [], clinical_note: '', credit: '', is_featured: false, is_published: true, thumbnail_url: null };
     const opts = (list, sel) => list.map(([val, name]) => `<option value="${esc(val)}" ${val === sel ? 'selected' : ''}>${esc(name)}</option>`).join('');
     el.innerHTML = `${head(v ? 'Edit Video' : 'Add New Video', v ? 'Change the details, then save.' : 'Paste a YouTube link and fill in the details.')}<div class="two">
     <form class="box grid2 vform">
@@ -105,6 +105,7 @@
       <label class="wide">Description<textarea name="description" rows="3" maxlength="4000">${esc(d.description)}</textarea></label>
       <label class="wide">Anatomical structures (separate with commas)<input name="structures" value="${esc((d.structures || []).join(', '))}"></label>
       <label class="wide">Clinical correlation<textarea name="clinical_note" rows="2" maxlength="2000">${esc(d.clinical_note)}</textarea></label>
+      <label class="wide">Credit (shown under the video)<textarea name="credit" rows="2" maxlength="500" placeholder="Example: Dissection by Dr. Name. Video edited by Name. Special thanks to Name.">${esc(d.credit || '')}</textarea></label>
       <h3 class="sect wide"><i>${icon('layers')}</i>Photo cards</h3>
       <fieldset class="wide cards-ed"><legend class="sr">Photo cards</legend>
         <p class="fine">Photo cards show under the video player. Each card is a picture with its description underneath, and students can tap it to flip. Add as many as you like. Pictures are resized automatically.</p>
@@ -217,6 +218,7 @@
           display_order: parseInt(field.display_order.value, 10) || 0, description: field.description.value.trim(),
           structures: field.structures.value.split(',').map(s => s.trim()).filter(Boolean),
           clinical_note: field.clinical_note.value.trim(), thumbnail_url: url,
+          ...((field.credit.value.trim() || (v && v.credit)) ? { credit: field.credit.value.trim() } : {}),
           is_featured: field.is_featured.checked, is_published: field.is_published.checked
         });
       }, 'Video saved.');

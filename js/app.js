@@ -316,6 +316,7 @@
       <div class="meta"><span class="badge">${esc(cat?.name)}</span><span>${esc(v.region)}</span>${v.subcategory ? `<span>${esc(v.subcategory)}</span>` : ''}${v.is_published ? '' : '<span class="warn">Draft</span>'}</div>
       <h1>${esc(v.title)}</h1><div class="row"><button class="btn ghost" id="studied">${icon('check')} <span></span></button><button class="btn ghost" id="save">${icon('bookmark')} <span></span></button></div>
       <p>${esc(v.description)}</p>
+      ${v.credit ? `<aside class="v-credit" aria-label="Credit"><i>${icon('star')}</i><div><b>Credit</b><p>${esc(v.credit)}</p></div></aside>` : ''}
       <div class="two">${v.structures?.length ? `<div class="box"><div class="row between"><h2>Key structures</h2><button class="pill" id="selftest"></button></div><ul id="structures"></ul></div>` : ''}${v.clinical_note ? `<div class="box"><h2>Clinical correlation</h2><p>${esc(v.clinical_note)}</p></div>` : ''}</div>
       <div class="box"><h2>My notes</h2><form id="note-form" class="row"><input name="note" maxlength="300" placeholder="Write a note at this moment" aria-label="New note"><button class="btn">Add note</button></form><ul id="note-list"></ul></div>
       <div class="row between">${link(siblings[i - 1], icon('back') + ' Previous')}${link(siblings[i + 1], 'Next ' + icon('arrow'))}</div></div>

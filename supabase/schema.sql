@@ -91,6 +91,10 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 
+-- Credit line shown under each video (who dissected, filmed or edited it).
+alter table public.videos add column if not exists credit text not null default '' check (char_length(credit) <= 500);
+
+
 -- ===== Accounts: member profiles (Google or email sign-up) =====
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
