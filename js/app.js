@@ -41,7 +41,7 @@
     </div>`;
     const el = document.getElementById('header');
     el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/" aria-label="Anatomy Album by Ahmed Istiaq, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Album</span></b></a>
-      <nav id="nav">${links.map(([h, n, ic, sub], i) => `<a href="${esc(h)}"${ext(h)} style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}${h.startsWith('http') ? ' nav-ext' : ''}"><i>${icon(ic)}</i><span class="t"><b>${esc(n)}</b><small>${esc(sub)}</small></span></a>`).join('')}<a class="nav-install" data-install style="--n:${links.length}" href="#"><i>${icon('download')}</i><span class="t"><b>Install app</b><small>Works offline</small></span></a><a class="nav-admin" style="--n:${links.length + 1}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin login'}</a></nav>
+      <nav id="nav">${links.map(([h, n, ic, sub], i) => `<a href="${esc(h)}"${ext(h)} style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}${h.startsWith('http') ? ' nav-ext' : ''}"><i>${icon(ic)}</i><span class="t"><b>${esc(n)}</b><small>${esc(sub)}</small></span></a>`).join('')}<a class="nav-install" data-install style="--n:${links.length}" href="#"><i>${icon('download')}</i><span class="t"><b>Install app</b><small>Works offline</small></span></a>${window.AV.access.navHtml(links.length)}<a class="nav-admin" style="--n:${links.length + 2}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin login'}</a></nav>
       <div class="tools"><button class="quick" id="quick" aria-label="Quick search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><button type="button" class="install-btn" data-install aria-label="Install Anatomy Album as an app">${icon('download')}<span>Install</span></button>${window.AV.access.chipHtml()}${window.AV.auth.chipHtml()}<a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
       <button class="round menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><svg class="menu-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>`;
@@ -103,6 +103,7 @@
           <div class="row">${hero ? `<a class="btn" href="#/video/${encodeURIComponent(hero.id)}">${icon('play', true)} Watch now</a><button class="btn ghost" id="random">${icon('shuffle')} Surprise me</button>` : ''}<a class="btn ghost" href="#/library">Browse library</a></div>
           <div class="readout" id="region-info" aria-live="polite"><b>Pick a region on the body</b><span>${list.length} ${list.length === 1 ? 'video' : 'videos'} in the library, ${total} studied by you</span></div>
         </div>${atlas.markup()}</section>
+      ${window.AV.access.bannerHtml()}
       <section><h2>Your study map</h2><div class="regions">${REGIONS.map(r => {
         const { total: n, studied: k } = stats[r];
         return `<a href="#/library?region=${encodeURIComponent(r)}" data-hot-card="${r}"><span class="ring" style="--p:${n ? Math.round(k / n * 100) : 0}"><b>${k}/${n}</b></span><span>${r}</span></a>`;
@@ -519,6 +520,7 @@
       window.AV.store = store;
       await window.AV.auth.gate(store);
       await window.AV.access.gate(store);
+      try { const go = sessionStorage.getItem('av_after'); if (go) { sessionStorage.removeItem('av_after'); if (/^#\/[a-z]+$/.test(go)) location.hash = go; } } catch (e) { /* no storage */ }
       await context.reload();
     } catch (e) { return fail(e); }
     window.addEventListener('hashchange', render);

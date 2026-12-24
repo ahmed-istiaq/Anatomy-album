@@ -20,6 +20,8 @@
   const TG = 'https://t.me/medinote_139';
   // The Telegram line is printed on every page except the cover page; this link sits exactly over it.
   const tgLink = n => n > 1 ? `<a class="man-tg" href="${TG}" target="_blank" rel="noopener" aria-label="Join telegram channel: ${TG}"></a>` : '';
+  // On the last demo page the whole "unlock" card is a link to the Membership page.
+  const unlockLink = (m, n) => m._demo && n === m.pages ? '<a class="man-unlock" href="#/membership" aria-label="Unlock the full guide with membership"></a>' : '';
   const demoPages = m => `${m.pages - 1} of ${m._full - 1}`;
   // Signed links last an hour; ask again after 50 minutes.
   const urls = {};
@@ -75,7 +77,7 @@
         <select id="man-jump" aria-label="Jump to page">${nums.map(n => `<option value="${n}" ${n === current ? 'selected' : ''}>Page ${n}</option>`).join('')}</select>
         ${f.pdf ? `<a class="btn ghost man-dl" href="${esc(f.pdf)}" download>${icon('download')}<span>${m._demo ? 'Demo PDF' : 'PDF'}</span></a>` : ''}</div>
       ${m._demo ? `<div class="man-demo"><b>Free demo.</b> You are reading ${demoPages(m)} pages. The full guide has ${m._full - 1}. <a href="#/membership">Unlock the full guide</a></div>` : ''}
-      <div class="man-pagelist">${nums.map(n => `<figure class="man-page" id="mp${n}" data-n="${n}"><img src="${esc(f.pages[n - 1])}" alt="${esc(m.title)}, page ${n}" ${n <= current + 1 ? '' : 'loading="lazy"'} decoding="async">${tgLink(n)}</figure>`).join('')}</div>
+      <div class="man-pagelist">${nums.map(n => `<figure class="man-page" id="mp${n}" data-n="${n}"><img src="${esc(f.pages[n - 1])}" alt="${esc(m.title)}, page ${n}" ${n <= current + 1 ? '' : 'loading="lazy"'} decoding="async">${tgLink(n)}${unlockLink(m, n)}</figure>`).join('')}</div>
       <p class="hint man-tip">Tip: pinch to zoom on a page. ${esc(m.credit || '')}</p>`;
     const at = app.querySelector('#man-at'), jump = app.querySelector('#man-jump');
     const show = n => { current = n; at.textContent = `Page ${n} of ${m.pages}`; jump.value = String(n); savePage(m.id, n); };

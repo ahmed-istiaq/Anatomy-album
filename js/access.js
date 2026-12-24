@@ -108,23 +108,48 @@
     const i = state.info;
     if (!i || (i.status !== 'trial' && i.status !== 'paid')) return '';
     if (i.status === 'paid' && msLeft(i) > 3 * 864e5) return '';
-    const pre = i.status === 'trial' ? 'Free trial:\u00a0' : 'Access ends in\u00a0', rest = i.status === 'trial' ? `${left(i)} left` : left(i);
-    return `<a class="trial-chip${i.status === 'paid' ? ' warn' : ''}" href="#/membership" title="${esc((pre + rest).replace(/\u00a0/g, " "))}"><span class="tc-l">${esc(pre)}</span>${esc(rest)}</a>`;
+    const trial = i.status === 'trial';
+    const pre = trial ? 'Free trial:\u00a0' : 'Access ends in\u00a0', rest = trial ? `${left(i)} left` : left(i);
+    return `<a class="trial-chip${trial ? '' : ' warn'}" href="#/membership" title="${esc((pre + rest).replace(/\u00a0/g, ' ') + '. Open Membership to unlock or renew.')}"><span class="tc-l">${esc(pre)}</span><span class="tc-d">${esc(rest)}</span><b class="tc-b">${trial ? 'Unlock' : 'Renew'}</b></a>`;
+  }
+
+  // A link in the menu drawer (phones and tablets), where the header has no room for the chip.
+  function navHtml(n) {
+    const i = state.info;
+    if (!i || i.status === 'admin' || i.status === 'unlimited') return '';
+    const sub = i.status === 'trial' ? `Free trial: ${left(i)} left` : i.status === 'paid' ? `Active, ${left(i)} left` : 'Unlock full access';
+    return `<a href="#/membership" style="--n:${n}" class="nav-mem"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></i><span class="t"><b>Membership</b><small>${esc(sub)}</small></span></a>`;
+  }
+
+  // A calm banner on the home page while the free trial runs (or when paid access is about to end).
+  function bannerHtml() {
+    const i = state.info;
+    if (!i || (i.status !== 'trial' && !(i.status === 'paid' && msLeft(i) <= 3 * 864e5))) return '';
+    const trial = i.status === 'trial';
+    return `<section class="unlock-banner${trial ? '' : ' warn'}" aria-label="Membership">
+      <div class="ub-text"><h2>${trial ? `Your free trial ends in ${esc(left(i))}` : `Your access ends in ${esc(left(i))}`}</h2>
+        <p>${trial ? 'After that every video, the 3D body and the full VisceraX guide need membership.' : 'Renew to keep every video, the 3D body and the full VisceraX guide.'} It costs <b>৳${PRICE}</b> for ${DAYS} days.</p>
+        <ol class="ub-steps"><li>Send ৳${PRICE} with bKash</li><li>Paste the Transaction ID</li><li>The admin unlocks it</li></ol></div>
+      <a class="btn ub-btn" href="#/membership">${trial ? 'Unlock full access' : 'Renew access'}</a></section>`;
   }
 
   async function page(root) {
     let i = state.info;
     try { i = await refresh(); } catch (e) { /* show what we have */ }
     if (!i) { root.innerHTML = '<div class="box"><h1>Membership</h1><p>Could not load your membership. Try again later.</p></div>'; return; }
+    const full = i.status === 'admin' || i.status === 'unlimited';
     const head = { admin: ['Admin access', 'Admins have full access.'], unlimited: ['Unlimited access', 'Your access never ends.'],
-      trial: ['Free trial', `Ends on ${i.until ? when(i.until) : ''} (${left(i)} left).`], paid: ['Full access', `Active until ${i.until ? when(i.until) : ''} (${left(i)} left).`] }[i.status] || ['Membership', ''];
+      trial: ['Unlock full access', `Your free trial ends on ${i.until ? when(i.until) : ''} (${left(i)} left).`], paid: ['Your membership', `Active until ${i.until ? when(i.until) : ''} (${left(i)} left). You can add more days any time.`] }[i.status] || ['Unlock full access', 'Your free trial has ended.'];
     root.innerHTML = `<div class="box member-page"><h1>${head[0]}</h1><p class="hint">${head[1]}</p>
-      ${i.status === 'admin' || i.status === 'unlimited' ? '' : `<h2>Add ${DAYS} days for ৳${PRICE}</h2><div class="pay-box"></div>`}</div>`;
+      ${full ? '' : `<div class="mem-price"><div><b><u>৳</u>${PRICE}</b><span>for ${DAYS} days</span></div>
+        <ul><li>Every video, always in full</li><li>The interactive 3D body</li><li>The full VisceraX guide with PDF</li></ul></div>
+        <ol class="mem-flow" aria-label="How it works"><li><b>Send ৳${PRICE}</b><span>with bKash Send Money</span></li><li><b>Paste the TrxID</b><span>from your bKash message</span></li><li><b>Get unlocked</b><span>the admin checks it</span></li></ol>
+        <div class="pay-box"></div>`}</div>`;
     const box = root.querySelector('.pay-box');
     if (box) { const redraw = n => { payBox(box, n, redraw); const c = document.querySelector('.trial-chip'); if (c) c.outerHTML = chipHtml() || ''; }; payBox(box, i, redraw); }
   }
 
   // Free trial members read the demo of each manual; paid, unlimited and admin accounts read the full one.
   const isTrial = () => !!state.info && state.info.status === 'trial';
-  window.AV.access = { gate, chipHtml, page, state, isTrial };
+  window.AV.access = { gate, chipHtml, navHtml, bannerHtml, page, state, isTrial };
 })();

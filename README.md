@@ -318,6 +318,8 @@ Ekbar setup:
 
 **Telegram line:** cover page chara prottek page-er top right corner-e plain text-e `Join telegram channel: https://t.me/medinote_139` chapa ache. Website-e oi text-er opor link bosano ache, PDF-eo clickable.
 
+**Membership link:** `https://ahmed-istiaq.github.io/Anatomy-album/membership/` shorto link-e shorashori Membership (payment) page-e niye jay, login thakle direct, na thakle login-er por. Demo PDF-er last page-er "Unlock the full guide" button ei link-e jay. Website-e Membership khuje pawar jonno: header-e "Unlock" button, home page-er banner, menu-te "Membership" ar demo-r last page-e unlock card.
+
 Notun manual: Admin > Manuals > **New manual**, ID (jemon `visceraX-part-2`), title, page image ar PDF dilei hobe. "Published" tick tulle member-ra dekhbe na. Home page slider-e page dekhate "Home page slider pages" e `3: Spleen and liver` moto line likhun.
 
 ## Detailed 3D model (Human Atlas)
