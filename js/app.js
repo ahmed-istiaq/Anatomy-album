@@ -14,7 +14,7 @@
   const saved = () => local.get('av_bookmarks', []);
   const cards = list => { const p = progress(); return list.map(v => card(v, catOf(v), p[v.id])).join(''); };
   const grid = (list, empty) => (list.length ? `<div class="grid">${cards(list)}</div>` : `<p class="empty">${empty}</p>`);
-  const row = (title, list, link) => (list.length ? `<section><div class="row between"><h2>${title}</h2>${link || ''}</div><div class="rail">${cards(list)}</div></section>` : '');
+  const row = (title, list, link) => (list.length ? `<section><div class="row between"><h2>${title}</h2>${link || ''}</div><div class="rail-wrap"><button type="button" class="rail-btn prev" aria-label="Scroll left" hidden>${icon('back')}</button><div class="rail">${cards(list)}</div><button type="button" class="rail-btn next" aria-label="Scroll right" hidden>${icon('arrow')}</button></div></section>` : '');
 
   const AREA139 = 'https://ahmed-istiaq.github.io/area139/';
   const ext = h => (h.startsWith('http') ? ' target="_blank" rel="noopener"' : '');
@@ -92,6 +92,7 @@
       return [r, { total: inRegion.length, studied: inRegion.filter(v => done.includes(v.id)).length }];
     }));
     const hero = list.filter(v => v.is_featured).sort(byOrder)[0] || [...list].sort(byRecent)[0];
+    const feats = (list.filter(v => v.is_featured).sort(byOrder).concat([...list].sort(byRecent))).filter((v, i, a) => a.indexOf(v) === i).slice(0, 5);
     const prog = progress();
     const find = id => list.find(v => v.id === id);
     const history = Object.entries(prog).sort((a, b) => b[1].at - a[1].at);
@@ -111,13 +112,13 @@
       }).join('')}</div></section>
       <section class="field" id="home-manual" hidden></section>
       ${list.length ? '' : '<p class="empty">No videos have been published yet.</p>'}
-      ${hero ? `<section class="spotlight" style="--accent:${color(catOf(hero)?.accent)}"><a class="thumb" href="#/video/${encodeURIComponent(hero.id)}" aria-label="Play ${esc(hero.title)}">${thumb(hero)}<span class="orb">${icon('play', true)}</span></a>
-        <div><span class="badge">${esc(catOf(hero)?.name)}</span><h2>${esc(hero.title)}</h2><p>${esc(hero.description)}</p><p>${esc(hero.region)}${hero.duration_seconds ? ', ' + time(hero.duration_seconds) : ''}</p></div></section>` : ''}
+      ${featured(feats)}
+      ${quickLinks(list)}
       ${row('Continue watching', continuing)}
       <section><h2>Collections</h2><div class="bento">${data.categories.map(c => `<a class="collection" style="--accent:${color(c.accent)}" href="#/category/${encodeURIComponent(c.slug)}">
         <i>${icon(c.icon)}</i><h3>${esc(c.name)}</h3><p>${esc(c.description)}</p><span class="badge">${list.filter(v => v.category_id === c.id).length} videos</span></a>`).join('')}</div></section>
-      ${row('Featured videos', list.filter(v => v.is_featured).sort(byOrder))}
       ${row('Recently added', [...list].sort(byRecent).slice(0, 10), '<a href="#/library">View all</a>')}
+      ${row('Most watched', [...list].filter(v => v.views > 0).sort(sorters.watched).slice(0, 10))}
       ${row('Recently watched', watched)}
       ${REGIONS.map(r => row(r, list.filter(v => v.region === r).sort(byOrder), `<a href="#/library?region=${encodeURIComponent(r)}">View all</a>`)).join('')}
       <section class="a139" aria-labelledby="a139-t">
@@ -146,6 +147,8 @@
         <p class="a139-tg">New notes and updates: <a href="https://t.me/medinote_139" target="_blank" rel="noopener">join AREA_139 on Telegram</a></p>
       </section>`;
     window.AV.manuals.feature(app.querySelector('#home-manual'));
+    bindFeatured(app);
+    bindRails(app);
     atlas.bind(app, stats, list);
     const random = app.querySelector('#random');
     if (random) random.onclick = () => {
@@ -155,28 +158,95 @@
     };
   }
 
+  // Home: a rotating showcase of featured videos, and quick links into the library.
+  function featured(list) {
+    if (!list.length) return '';
+    const slides = list.map((v, i) => { const c = catOf(v), src = thumbSrc(v);
+      return `<a class="feat-slide${i ? '' : ' on'}" href="#/video/${encodeURIComponent(v.id)}" style="--accent:${color(c?.accent)}" ${i ? 'tabindex="-1" aria-hidden="true"' : ''}>
+        ${src ? `<img src="${esc(src)}" alt="" ${i ? 'loading="lazy"' : ''}>` : ''}
+        <span class="feat-copy"><span class="badge">${esc(c?.name || '')}</span><b class="feat-title">${esc(v.title)}</b>
+          ${v.description && !/^Sample entry/.test(v.description) ? `<span class="feat-desc">${esc(v.description)}</span>` : ''}
+          <span class="feat-meta">${esc(v.region)}${v.duration_seconds ? ' &middot; ' + time(v.duration_seconds) : ''}</span>
+          <span class="btn feat-go">${icon('play', true)} Watch now</span></span></a>`; }).join('');
+    return `<section class="feat" aria-roledescription="carousel" aria-label="Featured videos"><div class="feat-track">${slides}</div>
+      ${list.length > 1 ? `<div class="feat-dots" role="tablist" aria-label="Choose a featured video">${list.map((v, i) => `<button type="button" role="tab" aria-selected="${i === 0}" aria-label="Show ${esc(v.title)}" data-i="${i}"></button>`).join('')}</div>` : ''}</section>`;
+  }
+  function bindFeatured(root) {
+    const box = root.querySelector('.feat'); if (!box) return;
+    const slides = [...box.querySelectorAll('.feat-slide')], dots = [...box.querySelectorAll('.feat-dots button')];
+    if (slides.length < 2) return;
+    let at = 0, timer, hold = false;
+    const show = n => {
+      at = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => { s.classList.toggle('on', i === at); s.tabIndex = i === at ? 0 : -1; s.setAttribute('aria-hidden', i === at ? 'false' : 'true'); });
+      dots.forEach((d, i) => d.setAttribute('aria-selected', i === at));
+    };
+    const start = () => { clearInterval(timer); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => { if (!hold && !document.hidden) show(at + 1); }, 7000); };
+    dots.forEach(d => d.onclick = () => { show(Number(d.dataset.i)); start(); });
+    box.addEventListener('pointerenter', () => { hold = true; }); box.addEventListener('pointerleave', () => { hold = false; });
+    box.addEventListener('focusin', () => { hold = true; }); box.addEventListener('focusout', () => { hold = false; });
+    let x0 = null;
+    box.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { show(at + (dx < 0 ? 1 : -1)); start(); } }, { passive: true });
+    start(); cleanup.push(() => clearInterval(timer));
+  }
+  function quickLinks(list) {
+    if (!list.length) return '';
+    const n = f => list.filter(f).length;
+    const cats = data.categories.map(c => [`#/category/${encodeURIComponent(c.slug)}`, c.name, n(v => v.category_id === c.id)]);
+    const regs = REGIONS.map(r => [`#/library?region=${encodeURIComponent(r)}`, r, n(v => v.region === r)]).filter(x => x[2]);
+    return `<nav class="quick-links" aria-label="Browse videos"><a class="chip all" href="#/library">All videos <em>${list.length}</em></a>${cats.concat(regs).map(([h, t, c]) => `<a class="chip" href="${h}">${esc(t)} <em>${c}</em></a>`).join('')}</nav>`;
+  }
+  // Arrow buttons on every row of videos (hidden on touch screens and when the row fits).
+  function bindRails(root) {
+    root.querySelectorAll('.rail-wrap').forEach(w => {
+      const r = w.querySelector('.rail'), pv = w.querySelector('.prev'), nx = w.querySelector('.next');
+      const upd = () => { pv.hidden = r.scrollLeft < 8; nx.hidden = r.scrollLeft + r.clientWidth > r.scrollWidth - 8; };
+      pv.onclick = () => r.scrollBy({ left: -r.clientWidth * .85, behavior: 'smooth' });
+      nx.onclick = () => r.scrollBy({ left: r.clientWidth * .85, behavior: 'smooth' });
+      r.addEventListener('scroll', upd, { passive: true }); upd(); setTimeout(upd, 400);
+    });
+  }
+
   // One browser for category, library and search: text, category, region and sort, all kept in the URL.
   function browse(view, params, category) {
     const isSearch = view === 'search';
     const state = { q: params.get('q') || '', region: params.get('region') || '', cat: category?.id || params.get('cat') || '', sort: params.get('sort') || (isSearch ? 'recent' : 'order') };
     if (!sorters[state.sort]) state.sort = 'recent';
-    app.innerHTML = `<div class="box" style="--accent:${color(category?.accent)}"><h1>${esc(category?.name || (isSearch ? 'Search' : 'Anatomy Library'))}</h1>
-        ${category ? `<p>${esc(category.description)}</p>` : ''}
-        <input id="q" type="search" value="${esc(state.q)}" placeholder="Search by title, structure, region or category" aria-label="Search videos">
-        <div class="row between"><span id="count" aria-live="polite"></span><label class="inline">Sort <select id="sort">${Object.entries(sortNames).map(([k, n]) => `<option value="${k}" ${k === state.sort ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div></div>
-      ${category ? '' : `<div class="chips" id="cats">${[['', 'All Videos'], ...data.categories.map(c => [c.id, c.name])].map(([id, n]) => `<button class="chip" data-cat="${esc(id)}">${esc(n)}</button>`).join('')}</div>`}
-      <div class="chips" id="regions">${['', ...REGIONS].map(r => `<button class="chip" data-region="${r}">${r || 'All Regions'}</button>`).join('')}</div><div id="results"></div>`;
+    const mode = local.get('av_view', 'grid') === 'list' ? 'list' : 'grid';
+    state.view = mode;
+    const done = study.studied();
+    const mine = published().filter(v => !category || v.category_id === category.id);
+    app.innerHTML = `<section class="lib-head" style="--accent:${color(category?.accent)}">
+        <div><h1>${esc(category?.name || (isSearch ? 'Search' : 'Anatomy Library'))}</h1>
+          <p>${category ? esc(category.description) : 'Dissection videos and viscera demonstrations. Pick a collection and a region, or just search.'}</p>
+          <span class="lib-sub">${mine.length} ${mine.length === 1 ? 'video' : 'videos'} &middot; ${mine.filter(v => done.includes(v.id)).length} studied by you</span></div>
+        <label class="lib-search">${icon('search')}<input id="q" type="search" value="${esc(state.q)}" placeholder="Search a title, structure or region" aria-label="Search videos" autocomplete="off"><button type="button" class="lib-x" id="qx" aria-label="Clear search" hidden>&times;</button></label>
+      </section>
+      <div class="lib-bar">
+        ${category ? '' : `<div class="chips lib-cats" id="cats" aria-label="Collections">${[['', 'All videos'], ...data.categories.map(c => [c.id, c.name])].map(([id, n]) => `<button type="button" class="chip" data-cat="${esc(id)}">${esc(n)} <em></em></button>`).join('')}</div>`}
+        <div class="chips lib-regions" id="regions" aria-label="Regions">${['', ...REGIONS].map(r => `<button type="button" class="chip" data-region="${r}">${r || 'All regions'} <em></em></button>`).join('')}</div>
+        <div class="lib-tools"><span id="count" aria-live="polite"></span>
+          <button type="button" class="lib-clear" id="clear" hidden>Clear filters</button>
+          <label class="inline">Sort <select id="sort">${Object.entries(sortNames).map(([k, n]) => `<option value="${k}" ${k === state.sort ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          <div class="lib-view" role="group" aria-label="Layout"><button type="button" data-view="grid" aria-label="Grid view" aria-pressed="${mode === 'grid'}">${icon('grid')}</button><button type="button" data-view="list" aria-label="List view" aria-pressed="${mode === 'list'}">${icon('list')}</button></div></div>
+      </div><div id="results"></div>`;
+    const match = (v, words) => { const text = [v.title, v.region, v.subcategory, v.description, (v.structures || []).join(' '), catOf(v)?.name].join(' ').toLowerCase(); return words.every(w => text.includes(w)); };
     const draw = () => {
       const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
-      const list = published().filter(v => {
-        const text = [v.title, v.region, v.subcategory, v.description, (v.structures || []).join(' '), catOf(v)?.name].join(' ').toLowerCase();
-        return (!state.cat || v.category_id === state.cat) && (!state.region || v.region === state.region) && words.every(w => text.includes(w));
-      }).sort(sorters[state.sort]);
+      const base = published().filter(v => match(v, words));
+      const list = base.filter(v => (!state.cat || v.category_id === state.cat) && (!state.region || v.region === state.region)).sort(sorters[state.sort]);
       app.querySelector('#count').textContent = `${list.length} ${list.length === 1 ? 'video' : 'videos'}`;
-      app.querySelector('#results').innerHTML = grid(list, 'No videos match. Try a different word or filter.');
-      app.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-pressed', b.dataset.region === state.region));
-      app.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === state.cat));
+      const res = app.querySelector('#results');
+      res.innerHTML = list.length ? `<div class="grid${state.view === 'list' ? ' list' : ''}">${cards(list)}</div>` : '<div class="empty lib-empty"><b>No videos match</b><span>Try a different word, or clear the filters.</span><button type="button" class="btn ghost" id="clear2">Clear filters</button></div>';
+      const c2 = res.querySelector('#clear2'); if (c2) c2.onclick = reset;
+      app.querySelectorAll('[data-region]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.region === state.region); b.querySelector('em').textContent = base.filter(v => (!state.cat || v.category_id === state.cat) && (!b.dataset.region || v.region === b.dataset.region)).length; });
+      app.querySelectorAll('[data-cat]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.cat === state.cat); b.querySelector('em').textContent = base.filter(v => (!b.dataset.cat || v.category_id === b.dataset.cat) && (!state.region || v.region === state.region)).length; });
+      app.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
+      app.querySelector('#qx').hidden = !state.q;
+      app.querySelector('#clear').hidden = !(state.q || state.region || (state.cat && !category));
     };
+    const reset = () => { state.q = ''; state.region = ''; if (!category) state.cat = ''; app.querySelector('#q').value = ''; sync(); };
     const sync = () => {
       const p = new URLSearchParams();
       for (const k of ['q', 'region', 'sort']) if (state[k]) p.set(k, state[k]);
@@ -185,6 +255,9 @@
       draw();
     };
     app.querySelector('#q').oninput = e => { state.q = e.target.value; sync(); };
+    app.querySelector('#qx').onclick = () => { state.q = ''; app.querySelector('#q').value = ''; sync(); app.querySelector('#q').focus(); };
+    app.querySelector('#clear').onclick = reset;
+    app.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { state.view = b.dataset.view; local.set('av_view', state.view); draw(); });
     app.querySelector('#sort').onchange = e => { state.sort = e.target.value; sync(); };
     app.querySelectorAll('[data-region]').forEach(b => b.onclick = () => { state.region = b.dataset.region; sync(); });
     app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { state.cat = b.dataset.cat; sync(); });
