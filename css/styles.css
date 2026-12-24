@@ -1450,3 +1450,7 @@ a.a139-card:hover .a139-art svg{animation-duration:3s}
 .grid.list .card .vreg,.grid.list .card .vtag{font-size:10px;padding:2px 7px}
 @media(max-width:560px){.grid.list .card .playover{display:none}.grid.list .card .title{font-size:14px}}
 .grid.list .card{grid-template-columns:clamp(120px,22vw,200px) 1fr}
+.lib-head{flex-direction:row;flex-wrap:wrap;align-items:center}
+.lib-head>div{flex:1 1 260px;min-width:0}
+.lib-search{flex:1 1 260px}
+@media(max-width:700px){.lib-head>div{flex-basis:100%}.lib-search{flex-basis:100%;max-width:none}}
