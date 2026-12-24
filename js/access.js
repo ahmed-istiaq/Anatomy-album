@@ -173,5 +173,15 @@
 
   // Free trial members read the demo of each manual; paid, unlimited and admin accounts read the full one.
   const isTrial = () => !!state.info && state.info.status === 'trial';
-  window.AV.access = { gate, chipHtml, navHtml, bannerHtml, page, state, isTrial };
+  // Back/forward must never land on the Membership page during the trial (only on the last day).
+  // Only a real click on a membership link (or the /membership/ short link) opens it.
+  let intent = false;
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href="#/membership"]'); if (a) intent = true; }, true);
+  const allowMembership = () => {
+    if (intent) { intent = false; return true; }
+    const i = state.info;
+    return !(i && i.status === 'trial' && msLeft(i) > 864e5);
+  };
+  const wantMembership = () => { intent = true; };
+  window.AV.access = { allowMembership, wantMembership, gate, chipHtml, navHtml, bannerHtml, page, state, isTrial };
 })();

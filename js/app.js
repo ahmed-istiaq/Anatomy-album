@@ -466,6 +466,7 @@
     const [path, query] = (location.hash || '#/').split('?');
     const parts = path.replace(/^#\/?/, '').split('/').map(p => { try { return decodeURIComponent(p); } catch { return p; } });
     const [view, arg] = parts;
+    if (view === 'membership' && !window.AV.access.allowMembership()) { location.replace('#/'); return; }
     const params = new URLSearchParams(query);
     header(path === '#' ? '#/' : path);
     window.scrollTo(0, 0);
@@ -520,7 +521,7 @@
       window.AV.store = store;
       await window.AV.auth.gate(store);
       await window.AV.access.gate(store);
-      try { const go = sessionStorage.getItem('av_after'); if (go) { sessionStorage.removeItem('av_after'); if (/^#\/[a-z]+$/.test(go)) location.hash = go; } } catch (e) { /* no storage */ }
+      try { const go = sessionStorage.getItem('av_after'); if (go) { sessionStorage.removeItem('av_after'); if (/^#\/[a-z]+$/.test(go)) { if (go === '#/membership') window.AV.access.wantMembership(); location.hash = go; } } } catch (e) { /* no storage */ }
       await context.reload();
     } catch (e) { return fail(e); }
     window.addEventListener('hashchange', render);
