@@ -88,7 +88,7 @@
     const v = videos.find(x => x.id === id);
     if (id && !v) { el.innerHTML = '<p>Video not found.</p>'; return; }
     if (!categories.length) { el.innerHTML = '<p>Create a category first. <a href="#/admin/categories">Manage Categories</a></p>'; return; }
-    const d = v || { title: '', youtube_id: '', category_id: categories[0].id, region: REGIONS[0], subcategory: '', duration_seconds: 0, display_order: videos.length + 1, description: '', structures: [], clinical_note: '', credit: '', is_featured: false, is_published: true, thumbnail_url: null };
+    const d = v || { title: '', youtube_id: '', category_id: categories[0].id, region: REGIONS[0], subcategory: '', duration_seconds: 0, display_order: videos.length + 1, description: '', structures: [], clinical_note: '', credit: '', suggestions: [], is_featured: false, is_published: true, thumbnail_url: null };
     const opts = (list, sel) => list.map(([val, name]) => `<option value="${esc(val)}" ${val === sel ? 'selected' : ''}>${esc(name)}</option>`).join('');
     el.innerHTML = `${head(v ? 'Edit Video' : 'Add New Video', v ? 'Change the details, then save.' : 'Paste a YouTube link and fill in the details.')}<div class="two">
     <form class="box grid2 vform">
@@ -106,6 +106,10 @@
       <label class="wide">Anatomical structures (separate with commas)<input name="structures" value="${esc((d.structures || []).join(', '))}"></label>
       <label class="wide">Clinical correlation<textarea name="clinical_note" rows="2" maxlength="2000">${esc(d.clinical_note)}</textarea></label>
       <label class="wide">Credit (shown under the video)<textarea name="credit" rows="2" maxlength="500" placeholder="Example: Dissection by Dr. Name. Video edited by Name. Special thanks to Name.">${esc(d.credit || '')}</textarea></label>
+      <h3 class="sect wide"><i>${icon('film')}</i>Suggest another video</h3>
+      <fieldset class="wide cards-ed"><legend class="sr">Suggested videos</legend>
+        <p class="fine">At the time you choose, a small card appears on the player and offers another video. Example: at 2:30 suggest the video about the next organ. Students can close it or tap Watch.</p>
+        <div id="sug-rows"></div><div class="row"><button type="button" class="btn ghost" id="sug-add">${icon('plus')} Add a suggestion</button></div></fieldset>
       <h3 class="sect wide"><i>${icon('layers')}</i>Photo cards</h3>
       <fieldset class="wide cards-ed"><legend class="sr">Photo cards</legend>
         <p class="fine">Photo cards show under the video player. Each card is a picture with its description underneath, and students can tap it to flip. Add as many as you like. Pictures are resized automatically.</p>
@@ -119,6 +123,20 @@
     <div class="box preview-box"><h2>Live preview</h2><div id="preview"></div></div></div>`;
     const f = el.querySelector('form'), preview = el.querySelector('#preview'), field = f.elements;
     let shown, player, durationTyped = false;
+    // Suggested videos: at a time (m:ss) the player offers another video.
+    const sugs = (d.suggestions || []).map(x => ({ at: time(x.at || 0), id: x.id || '', note: x.note || '' }));
+    const sugBox = el.querySelector('#sug-rows');
+    const others = videos.filter(x => !v || x.id !== v.id);
+    const drawSugs = () => {
+      sugBox.innerHTML = sugs.map((r, i) => `<div class="sug-row" data-i="${i}"><label>At<input data-s="at" value="${esc(r.at)}" placeholder="2:30" inputmode="numeric" maxlength="8"></label>
+        <label>Suggest<select data-s="id"><option value="">Choose a video</option>${others.map(o => `<option value="${esc(o.id)}" ${o.id === r.id ? 'selected' : ''}>${esc(o.title)}</option>`).join('')}</select></label>
+        <label>Short line (optional)<input data-s="note" maxlength="80" value="${esc(r.note)}" placeholder="Now see the next organ"></label>
+        <button type="button" class="linklike" data-s-del aria-label="Remove suggestion">${icon('trash')}</button></div>`).join('');
+    };
+    sugBox.oninput = sugBox.onchange = e => { const row = e.target.closest('.sug-row'); if (row && e.target.dataset.s) sugs[row.dataset.i][e.target.dataset.s] = e.target.value; };
+    sugBox.onclick = e => { const b = e.target.closest('[data-s-del]'); if (b) { sugs.splice(b.closest('.sug-row').dataset.i, 1); drawSugs(); } };
+    el.querySelector('#sug-add').onclick = () => { sugs.push({ at: '', id: '', note: '' }); drawSugs(); };
+    drawSugs();
     // Flashcard editor: rows hold the saved picture URL or a newly chosen file.
     const rows = (d.cards || []).map(c => ({ image: c.image || '', file: null, title: c.title || '', text: c.text || '', reveal: c.reveal === 'flip' ? 'flip' : 'below' }));
     const rowBox = el.querySelector('#card-rows');
@@ -203,6 +221,9 @@
       for (const [n, r] of rows.entries()) {
         if (!r.image && !r.file && !r.title.trim() && !r.text.trim()) return toast(`Card ${n + 1} is empty. Add a picture or a description, or remove it.`, 'err');
       }
+      for (const [n, r] of sugs.entries()) {
+        if (parseTime(r.at) === null || !r.id) return toast(`Suggestion ${n + 1}: enter a time like 2:30 and choose a video.`, 'err');
+      }
       const button = f.querySelector('button');
       button.disabled = true;
       const saved = await run(async () => {
@@ -212,6 +233,7 @@
         for (const r of rows) cards.push({ image: r.file ? await ctx.store.uploadThumbnail(await shrink(r.file)) : r.image, title: r.title.trim(), text: r.text.trim(), reveal: r.reveal });
         await ctx.store.saveVideo({
           ...(cards.length || (v && v.cards && v.cards.length) ? { cards } : {}),
+          ...(sugs.length || (v && v.suggestions && v.suggestions.length) ? { suggestions: sugs.map(r => ({ at: parseTime(r.at), id: r.id, ...(r.note.trim() ? { note: r.note.trim() } : {}) })).sort((a, b) => a.at - b.at) } : {}),
           ...(v ? { id: v.id } : {}),
           title: field.title.value.trim(), youtube_id: yt, category_id: field.category_id.value, region: field.region.value,
           subcategory: field.subcategory.value.trim(), duration_seconds: dur ? parseTime(dur) : 0,

@@ -94,6 +94,12 @@ exception when duplicate_object then null; end $$;
 -- Credit line shown under each video (who dissected, filmed or edited it).
 alter table public.videos add column if not exists credit text not null default '' check (char_length(credit) <= 500);
 
+-- "Watch this next" prompts: at a given second of a video, suggest another video. [{ "at": 95, "id": "<video id>", "note": "optional" }]
+alter table public.videos add column if not exists suggestions jsonb not null default '[]'::jsonb;
+do $$ begin
+  alter table public.videos add constraint videos_suggestions_is_array check (jsonb_typeof(suggestions) = 'array');
+exception when duplicate_object then null; end $$;
+
 
 -- ===== Accounts: member profiles (Google or email sign-up) =====
 create table if not exists public.profiles (

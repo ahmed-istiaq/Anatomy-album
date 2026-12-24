@@ -287,6 +287,7 @@
       <div class="poster" role="button" tabindex="0" aria-label="Play video"><div class="pcw">${src ? `<img src="${esc(src)}" alt="">` : ''}<span class="orb">${icon('play', true)}</span>${resume ? `<span class="resume">Resume at ${resume}</span>` : ''}</div></div>
       <button class="shield" tabindex="-1" aria-label="Play or pause"></button>
       <span class="burst" aria-hidden="true"></span><span class="spin" aria-hidden="true"></span>
+      <a class="sug" hidden><span class="sug-pic"></span><span class="sug-txt"><small></small><b></b></span><span class="sug-go">Watch</span><button type="button" class="sug-x" aria-label="Close suggestion">&times;</button></a>
       <div class="top"><span class="badge">${esc(cat?.name)}</span><b>${esc(v.title)}</b></div>
       <div class="end" hidden><button class="btn" data-a="replay">${icon('replay')} Replay</button><a class="btn ghost" data-next hidden>Next video ${icon('arrow')}</a></div>
       <div class="dock" hidden>
@@ -349,6 +350,7 @@
     const dock = q('.dock'), track = q('.track'), tip = q('.tip'), speedBtn = q('[data-a=speed]'), menu = q(".rates"), volume = q('.vol input'), burst = q('.burst');
     let ready = false, counted = false, counted90 = false, dragging = false, lastType = 'mouse', lastTap = { at: 0, x: 0 }, hideTimer, tapTimer, duration = v.duration_seconds || 0;
     const resume = progress()[v.id];
+    let wantPlay = false;
     const player = new YT.Player('yt', {
       videoId: v.youtube_id, width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
       playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, origin: location.origin, start: resume && resume.d && resume.t / resume.d < 0.95 ? Math.floor(resume.t) : 0 },
@@ -359,6 +361,7 @@
           const vol = local.get('av_volume', 100), rate = local.get('av_rate', 1);
           player.setVolume(vol); volume.value = vol; player.setPlaybackRate(rate); rateLabel(player.getPlaybackRate());
           marks(); tick();
+          if (wantPlay) player.playVideo();
         },
         onStateChange: e => {
           const S = YT.PlayerState, st = e.data;
@@ -394,6 +397,7 @@
     function marks() {
       const items = (local.get('av_notes', {})[v.id] || []).filter(n => n.t !== null && duration);
       q('.marks').innerHTML = items.map(n => `<i style="left:${Math.min(100, n.t / duration * 100)}%"></i>`).join('');
+      if (sugList) suggest(true);
     }
     function rateLabel(r) { speedBtn.textContent = r + 'x'; all('[data-rate]').forEach(b => b.setAttribute('aria-checked', Number(b.dataset.rate) === r)); }
     function setProgress(ratio) { track.style.setProperty('--p', ratio * 100 + '%'); track.setAttribute('aria-valuenow', Math.round(ratio * 100)); }
@@ -405,8 +409,28 @@
       track.style.setProperty('--b', (player.getVideoLoadedFraction() || 0) * 100 + '%');
       if (!dragging && d) setProgress(t / d);
     }
+    // "Watch this next": at the chosen time a small card offers another video.
+    const sugList = (v.suggestions || []).map(x => ({ at: Number(x.at) || 0, note: x.note || '', to: published().find(o => o.id === x.id), shown: false })).filter(x => x.to);
+    const sugEl = q('.sug'); let sugTimer;
+    const hideSug = () => { sugEl.hidden = true; clearTimeout(sugTimer); };
+    q('.sug-x').onclick = e => { e.preventDefault(); e.stopPropagation(); hideSug(); };
+    sugEl.addEventListener('click', e => { if (e.target.closest('.sug-x')) return; record(); });
+    function suggest(onlyMarks) {
+      if (onlyMarks) { q('.marks').insertAdjacentHTML('beforeend', sugList.map(x => `<i class="smark" style="left:${duration ? Math.min(100, x.at / duration * 100) : 0}%"></i>`).join('')); return; }
+      if (!sugList.length || player.getPlayerState() !== YT.PlayerState.PLAYING) return;
+      const t = player.getCurrentTime();
+      sugList.forEach(x => { if (x.shown || t < x.at) return; if (t > x.at + 6) { x.shown = true; return; } // skipped past it: do not show late
+        x.shown = true; const c = catOf(x.to);
+        sugEl.href = '#/video/' + encodeURIComponent(x.to.id); sugEl.style.setProperty('--accent', color(c?.accent));
+        sugEl.querySelector('.sug-pic').innerHTML = thumb(x.to);
+        sugEl.querySelector('small').textContent = x.note || 'Watch this next';
+        sugEl.querySelector('b').textContent = x.to.title;
+        sugEl.hidden = false; sugEl.classList.remove('in'); void sugEl.offsetWidth; sugEl.classList.add('in');
+        clearTimeout(sugTimer); sugTimer = setTimeout(hideSug, 14000); });
+    }
+    cleanup.push(() => clearTimeout(sugTimer));
     let ticks = 0;
-    const timer = setInterval(() => { tick(); if (++ticks % 12 === 0 && player.getPlayerState() === YT.PlayerState.PLAYING) record(); }, 250);
+    const timer = setInterval(() => { tick(); suggest(); if (++ticks % 12 === 0 && player.getPlayerState() === YT.PlayerState.PLAYING) record(); }, 250);
 
     // Controls fade away while playing and come back on any movement.
     function wake() {
@@ -436,8 +460,13 @@
       if (request) request.call(box); else box.classList.add('pseudo-full');
     };
 
-    q('.poster').onclick = () => { if (ready) player.playVideo(); };
-    q('.poster').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (ready) player.playVideo(); } };
+    // One press starts the video: show the loading state at once, and if the player is still loading, play as soon as it is ready.
+    const startPlay = () => {
+      box.dataset.state = 'loading'; q('.spin').classList.add('on');
+      if (ready) player.playVideo(); else wantPlay = true;
+    };
+    q('.poster').onclick = startPlay;
+    q('.poster').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startPlay(); } };
     q('.shield').onclick = e => {
       if (lastType === 'touch' && box.classList.contains('hide-ui')) return wake();
       const now = Date.now(), r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
@@ -446,7 +475,9 @@
         return x < 0.35 ? jump(-10) : x > 0.65 ? jump(10) : full();
       }
       lastTap = { at: now, x };
-      clearTimeout(tapTimer); tapTimer = setTimeout(toggle, 260);
+      clearTimeout(tapTimer);
+      if (ready && player.getPlayerState() !== YT.PlayerState.PLAYING && player.getPlayerState() !== YT.PlayerState.BUFFERING) return toggle(); // starting is instant
+      tapTimer = setTimeout(toggle, 260);
     };
     dock.addEventListener('click', e => {
       const b = e.target.closest('[data-a],[data-rate]');
