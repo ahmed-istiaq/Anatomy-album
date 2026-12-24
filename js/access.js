@@ -108,9 +108,14 @@
     const i = state.info;
     // On phones the chip is hidden; the menu button gets a green dot instead (see styles.css).
     document.documentElement.dataset.mem = '';
+    document.documentElement.style.removeProperty('--mem-t');
     if (!i || (i.status !== 'trial' && i.status !== 'paid')) return '';
     if (i.status === 'paid' && msLeft(i) > 3 * 864e5) return '';
     document.documentElement.dataset.mem = i.status === 'trial' ? 'trial' : 'warn';
+    const sh = left(i).replace(/^less than an hour$/, '<1h').replace(/ days?$/, 'd').replace(/ hours$/, 'h');
+    document.documentElement.style.setProperty('--mem-t', JSON.stringify(sh + ' left'));
+    document.documentElement.style.setProperty('--mem-s', JSON.stringify(sh));
+    document.documentElement.style.setProperty('--mem-m', JSON.stringify(left(i).replace(/^less than an hour$/, '<1 hour')));
     const trial = i.status === 'trial';
     const pre = trial ? 'Free trial:\u00a0' : 'Access ends in\u00a0', rest = trial ? `${left(i)} left` : left(i);
     return `<a class="trial-chip${trial ? '' : ' warn'}" href="#/membership" title="${esc((pre + rest).replace(/\u00a0/g, ' ') + '. Open Membership to unlock or renew.')}"><span class="tc-l">${esc(pre)}</span><span class="tc-d">${esc(rest)}</span><b class="tc-b">${trial ? 'Unlock' : 'Renew'}</b></a>`;
