@@ -4,7 +4,7 @@
   const ICONS = ['heart', 'scalpel', 'brain', 'bone'];
   let ctx;
 
-  const tabs = [['', 'Dashboard', 'grid'], ['add', 'Add New Video', 'plus'], ['videos', 'Manage Videos', 'film'], ['categories', 'Manage Categories', 'layers'], ['payments', 'Payments', 'check'], ['members', 'Members', 'star'], ['manuals', 'Manuals', 'book'], ['analytics', 'Analytics', 'chart'], ['settings', 'Settings', 'gear']];
+  const tabs = [['', 'Dashboard', 'grid'], ['add', 'Add New Video', 'plus'], ['videos', 'Manage Videos', 'film'], ['categories', 'Manage Categories', 'layers'], ['payments', 'Payments', 'check'], ['members', 'Members', 'star'], ['access', 'Free mode', 'gear'], ['manuals', 'Manuals', 'book'], ['analytics', 'Analytics', 'chart'], ['settings', 'Settings', 'gear']];
   const head = (title, sub, actions = '') => `<header class="pagehead"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</header>`;
 
   async function run(action, message) {
@@ -29,9 +29,9 @@
         <div class="side-foot"><span class="mode ${store.demo ? 'demo' : 'live'}">${store.demo ? 'Demo mode' : 'Live'}</span>
           <button class="linklike" id="logout">${icon('logout')}<span>${store.demo ? 'Exit admin' : 'Logout'}</span></button></div></aside>
       <section class="panel">${store.demo ? '<p class="notice">Demo mode: there is no login, and changes stay in this browser only. Connect Supabase for a real site (see the README).</p>' : ''}<div id="panel"></div></section></div>`;
-    root.querySelector('#logout').onclick = async () => { await store.signOut(); ctx.adminLoaded = false; await ctx.reload(); location.hash = '#/'; };
+    root.querySelector('#logout').onclick = async () => { try { await store.signOut(); } finally { ctx.adminLoaded = false; location.hash = '#/'; location.reload(); } };
     const panel = root.querySelector('#panel');
-    ({ '': dashboard, add: form, edit: form, videos: manage, categories, payments, members, manuals, analytics, settings }[tab] || dashboard)(panel, id);
+    ({ '': dashboard, add: form, edit: form, videos: manage, categories, payments, members, access, manuals, analytics, settings }[tab] || dashboard)(panel, id);
   }
 
   function login(root) {
@@ -43,7 +43,7 @@
     f.onsubmit = async e => {
       e.preventDefault();
       f.querySelector('button').disabled = true;
-      try { await ctx.store.signIn(f.elements.email.value.trim(), f.elements.password.value); ctx.rerender(); }
+      try { await ctx.store.signIn(f.elements.email.value.trim(), f.elements.password.value); location.reload(); }
       catch (err) { f.querySelector('.error').textContent = err.message; f.querySelector('button').disabled = false; }
     };
   }
@@ -351,6 +351,28 @@
       };
     };
     list();
+  }
+
+  // The switch that turns the whole trial and payment system off. While it is on, everyone signed in has full access.
+  async function access(el) {
+    el.innerHTML = head('Free mode', 'Turn the free trial and payments off for everyone.') + '<div class="box"><p>Loading…</p></div>';
+    let on;
+    try { on = await ctx.store.freeMode(); } catch (e) { el.querySelector('.box').innerHTML = `<p class="error">${esc(e.message)}. Run the latest supabase/schema.sql in the Supabase SQL Editor.</p>`; return; }
+    const draw = () => {
+      el.innerHTML = head('Free mode', 'Turn the free trial and payments off for everyone.') + `<div class="box freebox ${on ? 'on' : ''}">
+        <div class="fb-row"><div><h2>${on ? 'Free mode is ON' : 'Free mode is OFF'}</h2>
+          <p>${on ? 'Every signed-in person can watch every video, use the 3D body and read the full VisceraX guide. The free trial, the countdown, the unlock banner and the Membership page are hidden.' : 'The free trial and paid membership work as normal.'}</p></div>
+          <button type="button" class="fb-switch" role="switch" aria-checked="${on}" aria-label="Free mode"><i></i></button></div>
+        <ul class="fine"><li>You can switch it back at any time. Trial dates and paid time stay saved.</li><li>People already on the site see the change the next time they open or refresh it.</li><li>Payments sent while free mode is on still reach the Payments tab.</li></ul>
+        <p class="error" role="alert"></p></div>`;
+      const b = el.querySelector('.fb-switch');
+      b.onclick = async () => {
+        b.disabled = true;
+        try { await ctx.store.setFreeMode(!on); on = !on; toast(on ? 'Free mode is on. Everything is free.' : 'Free mode is off.'); draw(); }
+        catch (e) { el.querySelector('.error').textContent = e.message; b.disabled = false; }
+      };
+    };
+    draw();
   }
 
   async function members(el) {

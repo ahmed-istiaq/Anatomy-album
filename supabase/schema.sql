@@ -207,10 +207,38 @@ drop trigger if exists av_protect_access on public.profiles;
 create trigger av_protect_access before insert or update on public.profiles
   for each row execute function public.av_protect_access();
 
+-- ===== Free mode: the admin can switch the whole trial/payment system off. While it is on, every signed-in person has full access =====
+create table if not exists public.app_settings (
+  key text primary key check (key ~ '^[a-z_]{1,40}$'),
+  value jsonb not null default 'false'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_settings enable row level security;
+drop policy if exists "settings are readable" on public.app_settings;
+create policy "settings are readable" on public.app_settings for select using (true);
+-- No write policy: the switch is changed only through av_admin_set_free() below.
+insert into public.app_settings (key, value) values ('free_mode', 'false'::jsonb) on conflict (key) do nothing;
+
+create or replace function public.av_free_mode() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select (value)::text = 'true' from public.app_settings where key = 'free_mode'), false);
+$$;
+
+create or replace function public.av_admin_set_free(enable boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  insert into public.app_settings (key, value, updated_at) values ('free_mode', to_jsonb(enable), now())
+    on conflict (key) do update set value = excluded.value, updated_at = now();
+end $$;
+revoke all on function public.av_free_mode(), public.av_admin_set_free(boolean) from public;
+grant execute on function public.av_free_mode() to anon, authenticated;
+grant execute on function public.av_admin_set_free(boolean) to authenticated;
+
 -- Does the signed-in person have access right now? (admins always do)
 create or replace function public.av_has_access() returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_admin() or exists (
+  select public.is_admin() or (auth.uid() is not null and public.av_free_mode()) or exists (
     select 1 from public.profiles p
     where p.id = auth.uid() and (p.unlimited or p.trial_ends_at > now() or p.access_until > now()));
 $$;
@@ -247,6 +275,7 @@ begin
   select * into pend from public.payments where user_id = auth.uid() and status = 'pending' order by created_at desc limit 1;
   select * into rej from public.payments where user_id = auth.uid() and status = 'rejected' order by reviewed_at desc nulls last limit 1;
   if adm then st := 'admin';
+  elsif public.av_free_mode() then st := 'free';
   elsif p.id is null then st := 'expired';
   elsif p.unlimited then st := 'unlimited';
   elsif p.access_until > now() then st := 'paid';
@@ -388,7 +417,7 @@ on conflict (id) do nothing;
 -- The full guide is for paid members only. People on the free trial read the demo that lives on GitHub.
 create or replace function public.av_has_premium() returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_admin() or exists (
+  select public.is_admin() or (auth.uid() is not null and public.av_free_mode()) or exists (
     select 1 from public.profiles p
     where p.id = auth.uid() and (p.unlimited or p.access_until > now()));
 $$;

@@ -111,7 +111,7 @@ window.APP_CONFIG = {
 > **Shabdhan:** `service_role` ba `secret` key kokhono ei file-e diben na. Oi key pele je keu puro database muche dite parbe.
 
 ### Dhap 6: Check korun
-- [ ] Admin Login-e email-password chaiche
+- [ ] Admin panel-e dhukte email-password chaiche
 - [ ] Vul password-e dhukte dicche na
 - [ ] Ekta video add kora gelo
 - [ ] Custom thumbnail upload holo
@@ -132,7 +132,10 @@ Online korar age `js/config.js`-e value boshano hoyeche kina dekhun. Na hole sob
 
 ## 6. Admin panel use kora
 
-Upore **Admin Login** (mobile-e menu button-er bhitore) chapun.
+Website-e kono Admin Login button nei. Admin email-password diye normal login korun, tahole menu-te **Admin panel** dekhabe. (Ba address-e `#/admin` likhun.)
+
+### Free mode (trial bondho)
+**Admin panel > Free mode** switch on korle free trial, countdown, banner, Membership page sob hide hoye jabe ebong sobai full free pabe. Off korle ager moto trial/payment cholbe. Era age `supabase/schema.sql` run kore nin.
 
 ### Video jog kora
 Age YouTube-e video upload korun. Visibility **Unlisted** ba **Public** rakhun, **Allow embedding** on rakhun. Tarpor **Add New Video**:

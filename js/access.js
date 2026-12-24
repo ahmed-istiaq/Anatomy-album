@@ -138,7 +138,7 @@
   // A link in the menu drawer (phones and tablets), where the header has no room for the chip.
   function navHtml(n) {
     const i = state.info;
-    if (!i || i.status === 'admin' || i.status === 'unlimited') return '';
+    if (!i || i.status === 'admin' || i.status === 'unlimited' || i.status === 'free') return '';
     const sub = i.status === 'trial' ? `Free trial: ${left(i)} left` : i.status === 'paid' ? `Active, ${left(i)} left` : 'Unlock full access';
     return `<a href="#/membership" style="--n:${n}" class="nav-mem"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></i><span class="t"><b>Membership</b><small>${esc(sub)}</small></span></a>`;
   }
@@ -159,8 +159,8 @@
     let i = state.info;
     try { i = await refresh(); } catch (e) { /* show what we have */ }
     if (!i) { root.innerHTML = '<div class="box"><h1>Membership</h1><p>Could not load your membership. Try again later.</p></div>'; return; }
-    const full = i.status === 'admin' || i.status === 'unlimited';
-    const head = { admin: ['Admin access', 'Admins have full access.'], unlimited: ['Unlimited access', 'Your access never ends.'],
+    const full = i.status === 'admin' || i.status === 'unlimited' || i.status === 'free';
+    const head = { free: ['Everything is free', 'Every video, the 3D body and the full VisceraX guide are open to everyone right now.'], admin: ['Admin access', 'Admins have full access.'], unlimited: ['Unlimited access', 'Your access never ends.'],
       trial: ['Unlock full access', `Your free trial ends on ${i.until ? when(i.until) : ''} (${left(i)} left).`], paid: ['Your membership', `Active until ${i.until ? when(i.until) : ''} (${left(i)} left). You can add more days any time.`] }[i.status] || ['Unlock full access', 'Your free trial has ended.'];
     root.innerHTML = `<div class="box member-page"><h1>${head[0]}</h1><p class="hint">${head[1]}</p>
       ${full ? '' : `<div class="mem-price"><div><b><u>৳</u>${PRICE}</b><span>for ${DAYS} days</span></div>

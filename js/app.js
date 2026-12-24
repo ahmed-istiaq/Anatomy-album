@@ -20,6 +20,7 @@
   const ext = h => (h.startsWith('http') ? ' target="_blank" rel="noopener"' : '');
 
   function header(route) {
+    const isAdm = !!(window.AV.auth && window.AV.auth.state && window.AV.auth.state.admin);
     const count = n => `${n} ${n === 1 ? 'video' : 'videos'}`;
     const links = [['#/', 'Home', 'home', 'Start here'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name, c.icon || 'scalpel', count(published().filter(v => v.category_id === c.id).length)]), ['#/library', 'Anatomy Library', 'layers', count(published().length)], ['#/manuals', 'Manuals', 'book', 'Guides and PDFs'], ['#/saved', 'Saved', 'bookmark', `${saved().length} on this device`], [AREA139, 'AREA_139', 'book', 'MBBS handwritten notes']];
     const foot = document.getElementById('footer');
@@ -29,7 +30,7 @@
           <p>Visceral anatomy and cadaver dissection, in video and interactive 3D.</p>
           <a class="assoc" href="${AREA139}" target="_blank" rel="noopener" aria-label="Anatomy Album is part of AREA_139. Open AREA_139"><span class="assoc-dot" aria-hidden="true"></span><span>An <b>AREA_139</b> project</span><span aria-hidden="true">&nearr;</span></a></div>
         <nav class="foot-col" aria-label="Footer: explore"><h4>Explore</h4>${links.filter(l => !l[0].startsWith('#/saved')).map(([h, n]) => `<a href="${esc(h)}"${ext(h)}>${esc(n)}${h.startsWith('http') ? ' <span aria-hidden="true">&nearr;</span>' : ''}</a>`).join('')}</nav>
-        <nav class="foot-col" aria-label="Footer: your space"><h4>Your space</h4><a href="#/saved">Saved videos</a><a href="#/admin">Admin login</a><button type="button" class="foot-top-btn" onclick="window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})">Back to top <span aria-hidden="true">&uarr;</span></button></nav>
+        <nav class="foot-col" aria-label="Footer: your space"><h4>Your space</h4><a href="#/saved">Saved videos</a>${isAdm ? '<a href="#/admin">Admin panel</a>' : ''}<button type="button" class="foot-top-btn" onclick="window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})">Back to top <span aria-hidden="true">&uarr;</span></button></nav>
       </div>
       <div class="foot-bottom">
         <p>For education only, not for diagnosis.</p>
@@ -41,9 +42,9 @@
     </div>`;
     const el = document.getElementById('header');
     el.innerHTML = `<div class="wrap bar-top"><a class="logo" href="#/" aria-label="Anatomy Album by Ahmed Istiaq, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Album</span></b></a>
-      <nav id="nav">${links.map(([h, n, ic, sub], i) => `<a href="${esc(h)}"${ext(h)} style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}${h.startsWith('http') ? ' nav-ext' : ''}"><i>${icon(ic)}</i><span class="t"><b>${esc(n)}</b><small>${esc(sub)}</small></span></a>`).join('')}<a class="nav-install" data-install style="--n:${links.length}" href="#"><i>${icon('download')}</i><span class="t"><b>Install app</b><small>Works offline</small></span></a>${window.AV.access.navHtml(links.length)}<a class="nav-admin" style="--n:${links.length + 2}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin login'}</a></nav>
+      <nav id="nav">${links.map(([h, n, ic, sub], i) => `<a href="${esc(h)}"${ext(h)} style="--n:${i}" class="${h === route || (h === '#/manuals' && route.startsWith('#/manual/')) ? 'on' : ''}${h.startsWith('http') ? ' nav-ext' : ''}"><i>${icon(ic)}</i><span class="t"><b>${esc(n)}</b><small>${esc(sub)}</small></span></a>`).join('')}<a class="nav-install" data-install style="--n:${links.length}" href="#"><i>${icon('download')}</i><span class="t"><b>Install app</b><small>Works offline</small></span></a>${window.AV.access.navHtml(links.length)}${isAdm ? `<a class="nav-admin" style="--n:${links.length + 2}" href="#/admin">${route.startsWith('#/admin') ? 'Open admin panel' : 'Admin panel'}</a>` : ''}</nav>
       <div class="tools"><button class="quick" id="quick" aria-label="Quick search">${icon('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
-      <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><button type="button" class="install-btn" data-install aria-label="Install Anatomy Album as an app">${icon('download')}<span>Install</span></button>${window.AV.access.chipHtml()}${window.AV.auth.chipHtml()}<a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin Login'}</a>
+      <button class="round" id="theme" aria-label="Switch light or dark theme">${icon('sun')}</button><button type="button" class="install-btn" data-install aria-label="Install Anatomy Album as an app">${icon('download')}<span>Install</span></button>${window.AV.access.chipHtml()}${window.AV.auth.chipHtml()}${isAdm ? `<a href="#/admin" class="pill">${route.startsWith('#/admin') ? 'Admin' : 'Admin panel'}</a>` : ''}
       <button class="round menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><svg class="menu-x" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>`;
     const menu = el.querySelector('.menu');
     const setOpen = on => { el.classList.toggle('open', on); document.documentElement.classList.toggle('menu-open', on); menu.setAttribute('aria-expanded', String(on)); };

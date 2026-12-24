@@ -89,6 +89,8 @@
         return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
       },
       async access() { return { status: 'admin' }; },
+      async freeMode() { return !!db.free; },
+      async setFreeMode(on) { mutate(() => { db.free = !!on; }); },
       async submitPayment() { throw new Error('Demo mode has no payments.'); },
       async adminPayments() { return copy(db.payments || (db.payments = demoPayments())); },
       async adminMembers() { return copy(db.members || (db.members = demoMembers())); },
@@ -248,6 +250,8 @@
       },
       async uploadManualFile(id, name, blob, type) { ok(await sb.storage.from('manuals').upload(`${id}/${name}`, blob, { contentType: type, upsert: true, cacheControl: '3600' })); },
       async access() { return ok(await sb.rpc('av_my_access')); },
+      async freeMode() { return !!ok(await sb.rpc('av_free_mode')); },
+      async setFreeMode(on) { ok(await sb.rpc('av_admin_set_free', { enable: !!on })); },
       async submitPayment(trx, sender) { return ok(await sb.rpc('av_submit_payment', { trx, sender_number: sender || '' })); },
       async adminPayments() { return ok(await sb.rpc('av_admin_payments')); },
       async adminMembers() { return ok(await sb.rpc('av_admin_members')); },
