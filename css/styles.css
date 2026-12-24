@@ -1336,3 +1336,12 @@ a.a139-card:hover .a139-art svg{animation-duration:3s}
 .stage{isolation:isolate}
 @media(max-width:560px){.trial-chip .tc-l{display:none}}
 @media(max-width:380px){.trial-chip .tc-d{display:none}.trial-chip{padding-left:4px}.trial-chip .tc-b{height:24px}}
+
+/* Phones: one tidy header row. The chip moves into the menu (a dot on the menu button points to it). */
+@media(max-width:900px){.trial-chip{display:none}
+ .bar-top .menu{position:relative}
+ html[data-mem="trial"] .bar-top .menu::after,html[data-mem="warn"] .bar-top .menu::after{content:"";position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:#2ed678;border:2px solid var(--surface);box-shadow:0 0 0 0 rgba(46,214,120,.6);animation:memdot 2.4s ease-out 3}
+ html[data-mem="warn"] .bar-top .menu::after{background:var(--artery)}}
+@keyframes memdot{70%{box-shadow:0 0 0 9px rgba(46,214,120,0)}100%{box-shadow:0 0 0 0 rgba(46,214,120,0)}}
+@media(prefers-reduced-motion:reduce){.bar-top .menu::after{animation:none!important}}
+@media(max-width:380px){.bar-top .tools{gap:4px}.logo{gap:6px}.logo .mark{width:40px;height:26px}.logo .word{font-size:1.25rem;padding-left:6px}}
