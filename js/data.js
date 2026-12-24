@@ -107,7 +107,35 @@
 
   function supabaseStore() {
     if (!window.supabase) throw new Error('Could not load the Supabase library. Check your connection and reload.');
-    const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
+    // The login is kept in localStorage and mirrored in IndexedDB. If the browser clears one of them the
+    // other restores it, so people stay signed in on this device.
+    const idb = (() => {
+      let p;
+      const open = () => p || (p = new Promise((res, rej) => {
+        try {
+          const r = indexedDB.open('av-auth', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('kv');
+          r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+        } catch (e) { rej(e); }
+      }));
+      const run = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); })).catch(() => null);
+      return { get: k => run('readonly', s => s.get(k)), set: (k, v) => run('readwrite', s => s.put(v, k)), del: k => run('readwrite', s => s.delete(k)) };
+    })();
+    const authStorage = {
+      async getItem(k) {
+        let v = null;
+        try { v = localStorage.getItem(k); } catch (e) { /* blocked */ }
+        if (v == null) { v = await idb.get(k); if (v != null) { try { localStorage.setItem(k, v); } catch (e) { /* blocked */ } } }
+        return v == null ? null : v;
+      },
+      async setItem(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* blocked */ } await idb.set(k, v); },
+      async removeItem(k) { try { localStorage.removeItem(k); } catch (e) { /* blocked */ } await idb.del(k); }
+    };
+    // Ask the browser not to clear this site's storage when it is short on space.
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* not supported */ }
+    const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storage: authStorage } });
+    // Signing out here must not sign the same account out on other devices.
+    const localOut = () => sb.auth.signOut({ scope: 'local' });
     const ok = ({ data, error }) => {
       if (error) {
         if (error.code === '23505') throw new Error('That name is already in use.');
@@ -144,10 +172,12 @@
       },
       async signIn(email, password) {
         ok(await sb.auth.signInWithPassword({ email, password }));
-        if (ok(await sb.rpc('is_admin')) !== true) { await sb.auth.signOut(); throw new Error('This account is not an admin.'); }
+        if (ok(await sb.rpc('is_admin')) !== true) { await localOut(); throw new Error('This account is not an admin.'); }
       },
       async user() {
-        const { data } = await sb.auth.getSession();
+        let { data, error } = await sb.auth.getSession();
+        // A network hiccup while the token is renewed must not look like being signed out: try once more.
+        if (!data.session && error) { await new Promise(r => setTimeout(r, 800)); ({ data } = await sb.auth.getSession()); }
         const u = data.session && data.session.user;
         if (!u) return null;
         const m = u.user_metadata || {};
@@ -185,7 +215,7 @@
         const row = { id: s.session.user.id, ...p, completed: true, updated_at: new Date().toISOString() };
         return ok(await sb.from('profiles').upsert(row).select().single());
       },
-      async signOut() { await sb.auth.signOut(); },
+      async signOut() { await localOut(); },
       saveVideo: v => upsert('videos', v),
       deleteVideo: id => sb.from('videos').delete().eq('id', id).select().then(changed),
       saveCategory: c => upsert('categories', c),

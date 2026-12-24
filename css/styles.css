@@ -1344,7 +1344,7 @@ a.a139-card:hover .a139-art svg{animation-duration:3s}
 .trial-strip{display:none}
 @media(max-width:560px){
  .trial-chip{display:none}
- .trial-strip:not([hidden]){display:block;margin:20px 12px 0}
+ .trial-strip:not([hidden]){display:block;position:sticky;top:80px;z-index:19;margin:20px 12px 0}
  .trial-strip a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 14px;border-radius:99px;border:1px solid color-mix(in srgb,var(--cyan) 45%,var(--line));background:color-mix(in srgb,var(--cyan) 10%,var(--surface));color:var(--cyan);font:600 12.5px var(--body)}
  .trial-strip.warn a{border-color:color-mix(in srgb,var(--artery) 55%,var(--line));color:var(--artery);background:color-mix(in srgb,var(--artery) 10%,var(--surface))}
  .trial-strip b{padding:5px 13px;border-radius:99px;background:linear-gradient(135deg,#7af5ac,#2ed678);color:#04170c;font-weight:700;font-size:12px}
