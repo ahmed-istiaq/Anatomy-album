@@ -106,6 +106,7 @@
 
   function chipHtml() {
     const i = state.info;
+    setTimeout(paintStrip, 0);
     // On phones the chip is hidden; the menu button gets a green dot instead (see styles.css).
     document.documentElement.dataset.mem = '';
     document.documentElement.style.removeProperty('--mem-t');
@@ -119,6 +120,19 @@
     const trial = i.status === 'trial';
     const pre = trial ? 'Free trial:\u00a0' : 'Access ends in\u00a0', rest = trial ? `${left(i)} left` : left(i);
     return `<a class="trial-chip${trial ? '' : ' warn'}" href="#/membership" title="${esc((pre + rest).replace(/\u00a0/g, ' ') + '. Open Membership to unlock or renew.')}"><span class="tc-l">${esc(pre)}</span><span class="tc-d">${esc(rest)}</span><b class="tc-b">${trial ? 'Unlock' : 'Renew'}</b></a>`;
+  }
+
+  // Phones: the header has no room for the chip, so the same message sits in a slim strip under it.
+  function paintStrip() {
+    const el = document.getElementById('trial-strip');
+    if (!el) return;
+    const i = state.info;
+    const on = i && (i.status === 'trial' || (i.status === 'paid' && msLeft(i) <= 3 * 864e5));
+    el.hidden = !on;
+    if (!on) { el.innerHTML = ''; return; }
+    const trial = i.status === 'trial';
+    el.className = 'trial-strip' + (trial ? '' : ' warn');
+    el.innerHTML = `<a href="#/membership"><span>${trial ? 'Free trial:' : 'Access ends in'}\u00a0${esc(trial ? left(i) + ' left' : left(i))}</span><b>${trial ? 'Unlock' : 'Renew'}</b></a>`;
   }
 
   // A link in the menu drawer (phones and tablets), where the header has no room for the chip.
