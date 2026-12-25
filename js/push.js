@@ -45,22 +45,26 @@
   const toast = (m, t) => window.AV.toast && window.AV.toast(m, t);
 
   // A card on the home page that asks once.
-  function cardHtml() { return '<section class="push-ask" id="push-ask" hidden></section>'; }
-  async function bindCard(root) {
-    const box = root.querySelector('#push-ask'); if (!box) return;
-    if (Date.now() < (+get('av_push_hide', 0))) return;
+  function cardHtml() { return ''; }
+  // A bar that floats over the screen on every page until the member turns alerts on or closes it.
+  let shown = false;
+  async function bindCard() {
+    if (shown || Date.now() < (+get('av_push_hide', 0))) return;
+    const u = window.AV.auth && window.AV.auth.state && window.AV.auth.state.user; if (!u) return;
     const st = await state();
     if (st !== 'off' && st !== 'install') return;
+    shown = true;
+    const box = document.createElement('section'); box.className = 'push-ask'; box.id = 'push-ask'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'New video alerts');
+    document.body.appendChild(box);
     const text = st === 'install'
-      ? '<b>Get an alert for every new video</b><span>On iPhone and iPad: tap Share, choose Add to Home Screen, open Anatomy Album from your Home Screen, then turn alerts on from your account menu.</span>'
-      : '<b>Get an alert for every new video</b><span>We will send the title and a picture the moment a new video is published. You can turn it off any time.</span>';
+      ? '<b>Get notified for every new video</b><span>iPhone and iPad: tap Share, Add to Home Screen, open the app, then turn alerts on in your account menu.</span>'
+      : '<b>Get notified for every new video</b><span>Title and picture, the moment it is published.</span>';
     box.innerHTML = `<i>${bell}</i><div>${text}</div>${st === 'off' ? '<button type="button" class="btn" data-on>Turn on alerts</button>' : ''}<button type="button" class="push-x" aria-label="Hide for now">&times;</button>`;
-    box.hidden = false;
-    box.querySelector('.push-x').onclick = () => { set('av_push_hide', String(Date.now() + 14 * 864e5)); box.hidden = true; };
+        box.querySelector('.push-x').onclick = () => { set('av_push_hide', String(Date.now() + 14 * 864e5)); box.remove(); };
     const on = box.querySelector('[data-on]');
     if (on) on.onclick = async () => {
       on.disabled = true;
-      try { await enable(); box.hidden = true; toast('Alerts are on. We will tell you about new videos.'); }
+      try { await enable(); box.remove(); toast('Alerts are on. We will tell you about new videos.'); }
       catch (e) { toast(e.message, 'err'); on.disabled = false; }
     };
   }
@@ -84,6 +88,7 @@
   }
 
   window.AV = window.AV || {};
+  addEventListener('hashchange', () => bindCard());
   window.AV.push = { state, enable, disable, resync, cardHtml, bindCard, menuItem };
-  addEventListener('load', () => setTimeout(resync, 3000));
+  addEventListener('load', () => { setTimeout(resync, 3000); setTimeout(bindCard, 2500); setTimeout(bindCard, 7000); });
 })();
