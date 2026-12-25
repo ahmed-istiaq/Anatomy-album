@@ -132,6 +132,40 @@ revoke all on function public.av_like_info(uuid), public.av_set_like(uuid, boole
 grant execute on function public.av_like_info(uuid), public.av_set_like(uuid, boolean) to authenticated;
 
 
+-- ===== Alerts: browser/phone push notifications when a new video is published =====
+alter table public.videos add column if not exists notified_at timestamptz;
+create table if not exists public.push_subscriptions (
+  endpoint text primary key check (char_length(endpoint) between 20 and 1000),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null check (char_length(p256dh) between 20 and 200),
+  auth text not null check (char_length(auth) between 10 and 100),
+  created_at timestamptz not null default now()
+);
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from anon, authenticated;
+-- No policies: devices are added and removed only through the two functions below. The Edge Function reads them with the service role.
+create or replace function public.av_save_push(ep text, p256 text, au text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Please sign in again.'; end if;
+  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth) values (ep, auth.uid(), p256, au)
+    on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth;
+end $$;
+create or replace function public.av_remove_push(ep text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.push_subscriptions where endpoint = ep and user_id = auth.uid();
+end $$;
+create or replace function public.av_push_count() returns int
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  return (select count(*) from public.push_subscriptions);
+end $$;
+revoke all on function public.av_save_push(text, text, text), public.av_remove_push(text), public.av_push_count() from public;
+grant execute on function public.av_save_push(text, text, text), public.av_remove_push(text), public.av_push_count() to authenticated;
+
+
 -- ===== Accounts: member profiles (Google or email sign-up) =====
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,

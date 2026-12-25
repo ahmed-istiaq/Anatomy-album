@@ -6,5 +6,7 @@ window.APP_CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_pYClpWYQXtVoLZvqqrBrtQ_JCOEzjUU',
   // Optional. Paste a Google "Web application" OAuth Client ID here (it is public, not a secret) to let a Like also land on the real YouTube video.
   // Leave it empty and Likes are counted on this website only. See the README, "YouTube likes".
-  GOOGLE_CLIENT_ID: ''
+  GOOGLE_CLIENT_ID: '',
+  // Optional. The PUBLIC VAPID key for new-video alerts (see README, "New video alerts"). The private key lives only in Supabase.
+  VAPID_PUBLIC_KEY: ''
 };

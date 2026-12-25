@@ -385,3 +385,16 @@ Like jeno **asol YouTube video-te-o** jay, tar jonno Google-er ekta Client ID la
 4. Client ID ta `js/config.js`-er `GOOGLE_CLIENT_ID`-e boshan. (Client secret kothao boshaben na.)
 
 Mone rakhben: Google verify na kora porjonto app-ta "Testing" mode-e thake, tokhon shudhu apnar deya test user-ra (max 100) YouTube like pathate parbe. Sobar jonno chalu korte Google-er verification lagbe. Je member Google permission dibe na, tar like shudhu website-e thakbe.
+
+## New video alerts (Web Push) setup (Banglish)
+
+Notun video publish korle member der phone/PC te thumbnail + title soho alert jabe.
+
+1. Supabase > SQL Editor e latest `supabase/schema.sql` run koro (push table, `notified_at`).
+2. Nijer PC te `npx web-push generate-vapid-keys` chalao. **Private key kauke dio na, GitHub e rakho na.**
+3. **Public key** ta `js/config.js` er `VAPID_PUBLIC_KEY` e boshao.
+4. Supabase > Edge Functions > New function, name `notify-new-video`, `supabase/functions/notify-new-video/index.ts` er code paste kore Deploy koro.
+5. Edge Functions > Secrets e dao: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:tomar-email`), `SITE_URL` (`https://ahmed-istiaq.github.io/Anatomy-album/`).
+6. Admin panel e video save korar somoy "Send alert" tick thakle published video r alert jabe. Ekbar gele aar jabe na (tick kore abar pathano jay).
+
+Note: iPhone/iPad e site Home Screen e add kore (iOS 16.4+) app theke alert on korte hobe. Image Android/PC te dekhabe, iOS e na-o dekhate pare. Member ke nijer device e alert on korte hobe.

@@ -69,7 +69,9 @@
           if (v.id) Object.assign(db.videos.find(x => x.id === v.id), v);
           else db.videos.push({ ...v, id: uid(), views: 0, created_at: new Date().toISOString() });
         });
+        return [v.id ? db.videos.find(x => x.id === v.id) : db.videos[db.videos.length - 1]];
       },
+      async savePush() {}, async removePush() {}, async pushCount() { return 0; }, async notifyVideo() { return { sent: 0, demo: true }; },
       async deleteVideo(id) { mutate(() => { db.videos = db.videos.filter(v => v.id !== id); }); },
       async saveCategory(c) {
         mutate(() => {
@@ -225,6 +227,14 @@
       saveCategory: c => upsert('categories', c),
       deleteCategory: id => sb.from('categories').delete().eq('id', id).select().then(changed),
       async addView(id) { await sb.rpc('increment_views', { video_id: id }); },
+      async savePush(sub) { const k = sub.keys || {}; ok(await sb.rpc('av_save_push', { ep: sub.endpoint, p256: k.p256dh, au: k.auth })); },
+      async removePush(endpoint) { ok(await sb.rpc('av_remove_push', { ep: endpoint })); },
+      async pushCount() { return ok(await sb.rpc('av_push_count')); },
+      async notifyVideo(id, force) {
+        const { data, error } = await sb.functions.invoke('notify-new-video', { body: { video_id: id, force: !!force } });
+        if (error) { let m = error.message; try { const j = await error.context.json(); if (j && j.error) m = j.error; } catch (_) {} throw new Error(m); }
+        return data;
+      },
       async likeInfo(id) { return ok(await sb.rpc('av_like_info', { vid: id })); },
       async setLike(id, on) { return ok(await sb.rpc('av_set_like', { vid: id, on_off: !!on })); },
       async uploadThumbnail(blob) {

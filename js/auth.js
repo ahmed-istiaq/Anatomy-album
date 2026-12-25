@@ -252,6 +252,7 @@
       document.body.appendChild(m);
       const r = btn.getBoundingClientRect();
       m.style.top = r.bottom + 8 + 'px'; m.style.right = Math.max(12, innerWidth - r.right) + 'px';
+      if (window.AV.push) window.AV.push.menuItem(m);
       m.querySelector('[data-out]').onclick = async () => { try { await state.store.signOut(); } finally { location.hash = '#/'; location.reload(); } };
       const ed = m.querySelector('[data-edit]');
       if (ed) ed.onclick = async () => {

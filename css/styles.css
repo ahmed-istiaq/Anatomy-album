@@ -1507,3 +1507,13 @@ a.a139-card:hover .a139-art svg{animation-duration:3s}
 .cr-av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent,var(--cyan)),color-mix(in srgb,var(--accent,var(--cyan)) 45%,#6c5ce7));color:#04222a;font:700 14px var(--body)}
 .cr-t{display:grid;gap:1px;min-width:0}.cr-t small{color:var(--muted);font-size:11.5px}
 .cr-t b{font-weight:650;overflow-wrap:anywhere;line-height:1.3}
+
+/* new-video alerts */
+.push-ask{display:flex;flex-direction:row;align-items:center;gap:14px;position:relative;padding:14px 44px 14px 16px;border-radius:20px;border:1px solid color-mix(in srgb,var(--cyan) 40%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 70%),var(--surface)}
+.push-ask[hidden]{display:none}
+.push-ask>i{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:color-mix(in srgb,var(--cyan) 20%,transparent);color:var(--cyan)}
+.push-ask>i svg{width:22px;height:22px}
+.push-ask div{flex:1;min-width:0;display:grid;gap:2px}.push-ask div span{color:var(--muted);font-size:13px}
+.push-ask .btn{flex:none}
+.push-x{position:absolute;top:6px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:20px;cursor:pointer}
+@media(max-width:640px){.push-ask{flex-wrap:wrap}.push-ask .btn{width:100%}}

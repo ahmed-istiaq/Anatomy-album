@@ -117,12 +117,14 @@
       <h3 class="sect wide"><i>${icon('eye')}</i>Publishing</h3>
       <label class="check"><input type="checkbox" name="is_featured" ${d.is_featured ? 'checked' : ''}> Featured</label>
       <label class="check"><input type="checkbox" name="is_published" ${d.is_published ? 'checked' : ''}> Published</label>
+      <label class="check wide"><input type="checkbox" name="notify" ${!v || (v && !v.is_published) ? 'checked' : ''}> <span id="notify-t">Send a phone and browser alert to members when this video is published${v && v.notified_at ? ' (already sent once, this sends it again)' : ''}</span></label>
       ${d.thumbnail_url ? '<label class="check wide"><input type="checkbox" name="clear_thumb"> Remove custom thumbnail and use the YouTube one</label>' : ''}
       <div class="wide row savebar"><button class="btn">Save video</button><a class="btn ghost" href="#/admin/videos">Cancel</a></div>
     </form>
     <div class="box preview-box"><h2>Live preview</h2><div id="preview"></div></div></div>`;
     const f = el.querySelector('form'), preview = el.querySelector('#preview'), field = f.elements;
     let shown, player, durationTyped = false;
+    ctx.store.pushCount().then(n => { const t = el.querySelector('#notify-t'); if (t) t.textContent += ` (${n} ${n === 1 ? 'device has' : 'devices have'} alerts on)`; }).catch(() => {});
     // Suggested videos: at a time (m:ss) the player offers another video.
     const sugs = (d.suggestions || []).map(x => ({ at: time(x.at || 0), id: x.id || '', note: x.note || '' }));
     const sugBox = el.querySelector('#sug-rows');
@@ -226,12 +228,13 @@
       }
       const button = f.querySelector('button');
       button.disabled = true;
+      let savedRows = null;
       const saved = await run(async () => {
         let url = field.clear_thumb?.checked ? null : d.thumbnail_url;
         if (field.file.files[0]) url = await ctx.store.uploadThumbnail(await shrink(field.file.files[0]));
         const cards = [];
         for (const r of rows) cards.push({ image: r.file ? await ctx.store.uploadThumbnail(await shrink(r.file)) : r.image, title: r.title.trim(), text: r.text.trim(), reveal: r.reveal });
-        await ctx.store.saveVideo({
+        savedRows = await ctx.store.saveVideo({
           ...(cards.length || (v && v.cards && v.cards.length) ? { cards } : {}),
           ...(sugs.length || (v && v.suggestions && v.suggestions.length) ? { suggestions: sugs.map(r => ({ at: parseTime(r.at), id: r.id, ...(r.note.trim() ? { note: r.note.trim() } : {}) })).sort((a, b) => a.at - b.at) } : {}),
           ...(v ? { id: v.id } : {}),
@@ -244,6 +247,14 @@
           is_featured: field.is_featured.checked, is_published: field.is_published.checked
         });
       }, 'Video saved.');
+      if (saved && field.notify.checked && field.is_published.checked) {
+        const vid = (v && v.id) || (savedRows && savedRows[0] && savedRows[0].id);
+        try {
+          const r = await ctx.store.notifyVideo(vid, !!(v && v.notified_at));
+          if (r && r.demo) toast('Alerts are not sent in demo mode.');
+          else toast(r.devices ? `Alert sent to ${r.sent} of ${r.devices} devices.` : 'Saved. No one has turned on alerts yet.');
+        } catch (e) { toast('Saved, but the alert was not sent: ' + (e.message || 'unknown error'), 'err'); }
+      }
       if (saved) location.hash = '#/admin/videos'; else button.disabled = false;
     };
   }

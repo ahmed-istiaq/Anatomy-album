@@ -105,7 +105,7 @@
           <div class="row">${hero ? `<a class="btn" href="#/video/${encodeURIComponent(hero.id)}">${icon('play', true)} Watch now</a><button class="btn ghost" id="random">${icon('shuffle')} Surprise me</button>` : ''}<a class="btn ghost" href="#/library">Browse library</a></div>
           <div class="readout" id="region-info" aria-live="polite"><b>Pick a region on the body</b><span>${list.length} ${list.length === 1 ? 'video' : 'videos'} in the library, ${total} studied by you</span></div>
         </div>${atlas.markup()}</section>
-      ${window.AV.access.bannerHtml()}
+      ${window.AV.access.bannerHtml()}${window.AV.push ? window.AV.push.cardHtml() : ''}
       <section><h2>Your study map</h2><div class="regions">${REGIONS.map(r => {
         const { total: n, studied: k } = stats[r];
         return `<a href="#/library?region=${encodeURIComponent(r)}" data-hot-card="${r}"><span class="ring" style="--p:${n ? Math.round(k / n * 100) : 0}"><b>${k}/${n}</b></span><span>${r}</span></a>`;
@@ -148,6 +148,7 @@
       </section>`;
     window.AV.manuals.feature(app.querySelector('#home-manual'));
     bindFeatured(app);
+    if (window.AV.push) window.AV.push.bindCard(app);
     bindRails(app);
     atlas.bind(app, stats, list);
     const random = app.querySelector('#random');
