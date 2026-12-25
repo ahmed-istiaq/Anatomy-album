@@ -8,5 +8,5 @@ window.APP_CONFIG = {
   // Leave it empty and Likes are counted on this website only. See the README, "YouTube likes".
   GOOGLE_CLIENT_ID: '',
   // Optional. The PUBLIC VAPID key for new-video alerts (see README, "New video alerts"). The private key lives only in Supabase.
-  VAPID_PUBLIC_KEY: ''
+  VAPID_PUBLIC_KEY: 'BLpRRjB7fT7wgKsIUJFjGT9URTl7-O7Zf4jFQ5TJdvPQ7aKSJ_d00iyWLoD9R9hCSby8T45bGJRGGQBMeqj_mRk'
 };
