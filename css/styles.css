@@ -1518,3 +1518,6 @@ a.a139-card:hover .a139-art svg{animation-duration:3s}
 .push-ask .btn{flex:none;padding:9px 14px;font-size:13px;white-space:nowrap}
 .push-x{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:20px;cursor:pointer}
 @media(max-width:480px){.push-ask{gap:10px;padding-right:34px}.push-ask>i{display:none}}
+
+/* Ahmed's MedJournal wordmark: the supplied artwork, tinted with the current text colour */
+.mjw{display:inline-block;vertical-align:middle;width:min(100%,190px);aspect-ratio:643/189;background:currentColor;-webkit-mask:url(../img/mj-wordmark.png) left center/contain no-repeat;mask:url(../img/mj-wordmark.png) left center/contain no-repeat}

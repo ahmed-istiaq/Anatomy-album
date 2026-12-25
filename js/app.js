@@ -22,13 +22,13 @@
   function header(route) {
     const isAdm = !!(window.AV.auth && window.AV.auth.state && window.AV.auth.state.admin);
     const count = n => `${n} ${n === 1 ? 'video' : 'videos'}`;
-    const links = [['#/', 'Home', 'home', 'Start here'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name, c.icon || 'scalpel', count(published().filter(v => v.category_id === c.id).length)]), ['#/library', 'Anatomy Library', 'layers', count(published().length)], ['#/manuals', 'Manuals', 'book', 'Guides and PDFs'], ['#/saved', 'Saved', 'bookmark', `${saved().length} on this device`], [AREA139, 'AREA_139', 'book', 'MBBS handwritten notes']];
+    const links = [['#/', 'Home', 'home', 'Start here'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name, c.icon || 'scalpel', count(published().filter(v => v.category_id === c.id).length)]), ['#/library', 'Anatomy Library', 'layers', count(published().length)], ['#/manuals', 'Manuals', 'book', 'Guides and PDFs'], ['#/saved', 'Saved', 'bookmark', `${saved().length} on this device`], [AREA139, 'Ahmed’s MedJournal', 'book', 'MBBS handwritten notes']];
     const foot = document.getElementById('footer');
     if (foot) foot.innerHTML = `<div class="foot-card">
       <div class="foot-top">
         <div class="foot-brand"><a class="logo" href="#/" aria-label="Anatomy Album, home"><i class="mark" role="img" aria-hidden="true"></i><b class="word" aria-hidden="true"><span>Anatomy</span><span>Album</span></b></a>
           <p>Visceral anatomy and cadaver dissection, in video and interactive 3D.</p>
-          <a class="assoc" href="${AREA139}" target="_blank" rel="noopener" aria-label="Anatomy Album is part of AREA_139. Open AREA_139"><span class="assoc-dot" aria-hidden="true"></span><span>An <b>AREA_139</b> project</span><span aria-hidden="true">&nearr;</span></a></div>
+          <a class="assoc" href="${AREA139}" target="_blank" rel="noopener" aria-label="Anatomy Album is part of Ahmed’s MedJournal. Open Ahmed’s MedJournal"><span class="assoc-dot" aria-hidden="true"></span><span>A project of <b>Ahmed’s MedJournal</b></span><span aria-hidden="true">&nearr;</span></a></div>
         <nav class="foot-col" aria-label="Footer: explore"><h4>Explore</h4>${links.filter(l => !l[0].startsWith('#/saved')).map(([h, n]) => `<a href="${esc(h)}"${ext(h)}>${esc(n)}${h.startsWith('http') ? ' <span aria-hidden="true">&nearr;</span>' : ''}</a>`).join('')}</nav>
         <nav class="foot-col" aria-label="Footer: your space"><h4>Your space</h4><a href="#/saved">Saved videos</a>${isAdm ? '<a href="#/admin">Admin panel</a>' : ''}<button type="button" class="foot-top-btn" onclick="window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})">Back to top <span aria-hidden="true">&uarr;</span></button></nav>
       </div>
@@ -124,14 +124,14 @@
       <section class="a139" aria-labelledby="a139-t">
         <div class="a139-head"><span class="a139-pill"><i></i>Two sites, one study library</span>
           <h2 id="a139-t">Notes to read. Anatomy to see.</h2>
-          <p>Anatomy Album is part of AREA_139, Ahmed Istiaq's free MBBS study library. Read the handwritten notes there, then watch the dissection and explore the 3D body here.</p></div>
+          <p>Anatomy Album is part of Ahmed’s MedJournal, Ahmed Istiaq's free MBBS study library. Read the handwritten notes there, then watch the dissection and explore the 3D body here.</p></div>
         <div class="a139-pair">
-          <a class="a139-card" href="${AREA139}" target="_blank" rel="noopener" aria-label="Open AREA_139">
+          <a class="a139-card" href="${AREA139}" target="_blank" rel="noopener" aria-label="Open Ahmed’s MedJournal">
             <div class="a139-art na"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="na-sheet na-s3"><rect x="92" y="26" width="116" height="112" rx="8" fill="#fff" opacity=".18"/></g><g class="na-sheet na-s2"><rect x="92" y="22" width="116" height="112" rx="8" fill="#fff" opacity=".3"/></g><g class="na-top"><rect x="92" y="18" width="116" height="112" rx="8" fill="#fff"/><g stroke="#9db4c0" stroke-width="1.6" stroke-linecap="round" fill="none"><path class="na-l" style="--i:0" pathLength="1" d="M104 56h92"/><path class="na-l" style="--i:1" pathLength="1" d="M104 70h92"/><path class="na-l" style="--i:2" pathLength="1" d="M104 84h92"/><path class="na-l" style="--i:3" pathLength="1" d="M104 98h60"/></g><path class="na-pen" pathLength="1" d="M104 40c8-10 14 8 22-2s12 6 20-2 10 4 18-1" fill="none" stroke="#e0484f" stroke-width="2.4" stroke-linecap="round"/><g class="na-tick"><circle cx="186" cy="110" r="9" fill="#2dd4bf"/><path d="M181.5 110l3.2 3.2 6-6.4" fill="none" stroke="#04121c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></div>
             <div class="a139-in">
-              <div class="a139-brand"><b>AREA_139</b><small>Free MBBS study library</small></div>
+              <div class="a139-brand"><b><span class="mjw" role="img" aria-label="Ahmed’s MedJournal"></span></b><small>Free MBBS study library</small></div>
               <ul class="a139-tags"><li>Handwritten notes</li><li>Books</li><li>Question banks</li></ul>
-              <span class="a139-go">Open AREA_139 <span aria-hidden="true">&nearr;</span></span>
+              <span class="a139-go">Open Ahmed’s MedJournal <span aria-hidden="true">&nearr;</span></span>
             </div>
           </a>
           <div class="a139-bridge" aria-hidden="true"><span class="a139-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg></span></div>
@@ -144,7 +144,7 @@
             </div>
           </div>
         </div>
-        <p class="a139-tg">New notes and updates: <a href="https://t.me/medinote_139" target="_blank" rel="noopener">join AREA_139 on Telegram</a></p>
+        <p class="a139-tg">New notes and updates: <a href="https://t.me/medinote_139" target="_blank" rel="noopener">join Ahmed’s MedJournal on Telegram</a></p>
       </section>`;
     window.AV.manuals.feature(app.querySelector('#home-manual'));
     bindFeatured(app);
