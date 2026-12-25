@@ -302,6 +302,16 @@
         </div></div></div>`;
   }
 
+  // Credit lines like "Dissection: Dr. Name" become a role and a name; other lines stay as plain text.
+  function creditHtml(text) {
+    const lines = String(text || '').split(/\n+/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return '';
+    const initials = n => n.replace(/^(dr|prof|md|mr|ms|mrs)\.?\s+/i, '').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+    const items = lines.map(l => { const m = l.match(/^([^:]{2,40}):\s*(.+)$/);
+      return m ? `<li><span class="cr-av" aria-hidden="true">${esc(initials(m[2]) || '·')}</span><span class="cr-t"><small>${esc(m[1])}</small><b>${esc(m[2])}</b></span></li>` : `<li class="plain"><span class="cr-t"><b>${esc(l)}</b></span></li>`; }).join('');
+    return `<section class="v-credit" aria-label="Credits"><h2><i>${icon('star')}</i>Credits</h2><ul>${items}</ul></section>`;
+  }
+
   function watch(v) {
     const cat = catOf(v);
     const siblings = published().filter(x => x.category_id === v.category_id).sort(byOrder);
@@ -316,7 +326,7 @@
       <div class="meta"><span class="badge">${esc(cat?.name)}</span><span>${esc(v.region)}</span>${v.subcategory ? `<span>${esc(v.subcategory)}</span>` : ''}${v.is_published ? '' : '<span class="warn">Draft</span>'}</div>
       <h1>${esc(v.title)}</h1><div class="row"><button class="btn ghost like-btn" id="like" aria-pressed="false">${icon('heart')} <span>Like</span> <em></em></button><button class="btn ghost" id="studied">${icon('check')} <span></span></button><button class="btn ghost" id="save">${icon('bookmark')} <span></span></button></div>
       <p>${esc(v.description)}</p>
-      ${v.credit ? `<aside class="v-credit" aria-label="Credit"><i>${icon('star')}</i><div><b>Credit</b><p>${esc(v.credit)}</p></div></aside>` : ''}
+      ${creditHtml(v.credit)}
       <div class="two">${v.structures?.length ? `<div class="box"><div class="row between"><h2>Key structures</h2><button class="pill" id="selftest"></button></div><ul id="structures"></ul></div>` : ''}${v.clinical_note ? `<div class="box"><h2>Clinical correlation</h2><p>${esc(v.clinical_note)}</p></div>` : ''}</div>
       <div class="box"><h2>My notes</h2><form id="note-form" class="row"><input name="note" maxlength="300" placeholder="Write a note at this moment" aria-label="New note"><button class="btn">Add note</button></form><ul id="note-list"></ul></div>
       <div class="row between">${link(siblings[i - 1], icon('back') + ' Previous')}${link(siblings[i + 1], 'Next ' + icon('arrow'))}</div></div>
