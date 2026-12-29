@@ -22,7 +22,7 @@
   function header(route) {
     const isAdm = !!(window.AV.auth && window.AV.auth.state && window.AV.auth.state.admin);
     const count = n => `${n} ${n === 1 ? 'video' : 'videos'}`;
-    const links = [['#/', 'Home', 'home', 'Start here'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name, c.icon || 'scalpel', count(published().filter(v => v.category_id === c.id).length)]), ['#/library', 'Anatomy Library', 'layers', count(published().length)], ['#/manuals', 'Manuals', 'book', 'Guides and PDFs'], ['#/saved', 'Saved', 'bookmark', `${saved().length} on this device`], [AREA139, 'Ahmed’s MedJournal', 'book', 'MBBS handwritten notes']];
+    const links = [['#/', 'Home', 'home', 'Start here'], ...data.categories.map(c => ['#/category/' + encodeURIComponent(c.slug), c.name, c.icon || 'scalpel', count(published().filter(v => v.category_id === c.id).length)]), ['#/library', 'Anatomy Library', 'layers', count(published().length)], ['#/manuals', 'Manuals', 'book', 'Guides and PDFs'], ['#/reading-room', 'Reading Room', 'book', '3D shelf and reader'], ['#/saved', 'Saved', 'bookmark', `${saved().length} on this device`], [AREA139, 'Ahmed’s MedJournal', 'book', 'MBBS handwritten notes']];
     const foot = document.getElementById('footer');
     if (foot) foot.innerHTML = `<div class="foot-card">
       <div class="foot-top">
@@ -121,6 +121,7 @@
       ${row('Most watched', [...list].filter(v => v.views > 0).sort(sorters.watched).slice(0, 10))}
       ${row('Recently watched', watched)}
       ${REGIONS.map(r => row(r, list.filter(v => v.region === r).sort(byOrder), `<a href="#/library?region=${encodeURIComponent(r)}">View all</a>`)).join('')}
+      ${window.AV.readingRoom ? window.AV.readingRoom.teaser() : ''}
       <section class="a139" aria-labelledby="a139-t">
         <div class="a139-head"><span class="a139-pill"><i></i>Two sites, one study library</span>
           <h2 id="a139-t">Notes to read. Anatomy to see.</h2>
@@ -563,7 +564,8 @@
     let title = DEFAULT_TITLE, desc = DEFAULT_DESC, noindex = false, ld = null;
     const clip = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
     try {
-      if (view === 'category') {
+      if (view === 'reading-room') { title = 'Reading Room | Anatomy Album'; desc = 'A 3D bookshelf and page-turning reader connected to the Lamplight Library. Turn pages, try pens and open your own PDFs, EPUBs and notes.'; }
+      else if (view === 'category') {
         const c = data.categories.find(x => x.slug === arg);
         if (c) { title = c.name + ' | Anatomy Album'; desc = clip(c.description, 158) || desc; }
       } else if (view === 'video') {
@@ -615,6 +617,7 @@
       else if (view === 'library' || view === 'search') browse(view, params);
       else if (view === 'category' && data.categories.some(c => c.slug === arg)) browse(view, params, data.categories.find(c => c.slug === arg));
       else if (view === 'video' && data.videos.some(v => v.id === arg)) { const v = data.videos.find(x => x.id === arg); watch(v); }
+      else if (view === 'reading-room') { const off = window.AV.readingRoom.render(app); if (off) cleanup.push(off); }
       else if (view === 'manuals') { await window.AV.manuals.list(app); }
       else if (view === 'manual') { const off = await window.AV.manuals.read(app, arg, +params.get('page')); if (off) cleanup.push(off); }
       else if (view === 'saved') app.innerHTML = `<h1>Saved videos</h1><p class="hint">This list is kept on this device only.</p>${grid(published().filter(v => saved().includes(v.id)), 'Nothing saved yet. Open a video and choose Save for later.')}`;
