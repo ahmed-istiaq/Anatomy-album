@@ -251,11 +251,40 @@
     return () => offs.forEach(f => f());
   }
 
-  // a small teaser for the home page
+  // the wall shelf on the home page: one click opens the library
+  const WALL = [
+    ['Thorax', '#7c2d3a', 150, 30], ['Abdomen', '#1f5c57', 178, 38], ['Upper Limb', '#2f4a7d', 140, 28], ['Head and Neck', '#56386b', 168, 34],
+    ['Neuroanatomy', '#2c2f33', 158, 32], ['Embryology', '#9a6b16', 136, 26], ['Lower Limb', '#8a3b2a', 172, 36], ['Histology', '#1d5a7a', 146, 30]
+  ];
+  const wallBook = (t, c, h, w, i) => `<i class="rw-bk" style="--c:${c};--h:${h}px;--w:${w}px;--i:${i};--t:${((i * 37) % 7 - 3) * .35}deg"><b>${esc(t)}</b></i>`;
   function teaser() {
-    return `<section class="rr-tease" aria-labelledby="rr-tt"><a class="rr-tcard" href="#/reading-room"><div class="rr-tart" aria-hidden="true"><i style="--c:#7c2d3a"></i><i style="--c:#1f5c57"></i><i style="--c:#2f4a7d"></i><i style="--c:#9a6b16"></i><i style="--c:#56386b"></i></div>
-      <div class="rr-tin"><span class="rr-pill"><i></i>New</span><h2 id="rr-tt">The Reading Room</h2><p>Take books off a 3D shelf, turn the pages and try the pens. Connected to the Lamplight Library.</p><span class="rr-go">Step inside <span aria-hidden="true">&rarr;</span></span></div></a></section>`;
+    return `<section class="rw-sec" aria-label="Lamplight Library"><a class="rw" href="${LIB}" target="_blank" rel="noopener" aria-label="Open the Lamplight Library in a new tab">
+      <div class="rw-wall" aria-hidden="true"></div>
+      <div class="rw-glow" aria-hidden="true"></div>
+      <div class="rw-mote" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <span class="rw-tag">Open the library <span aria-hidden="true">&nearr;</span></span>
+      <div class="rw-row" aria-hidden="true">
+        <svg class="rw-plant" viewBox="0 0 70 120"><g class="rw-leaves"><path d="M35 78C14 66 8 40 14 18c18 8 24 30 21 60z" fill="#3f8f5f"/><path d="M35 78C56 62 64 38 58 14c-18 10-25 32-23 64z" fill="#2f7a50"/><path d="M35 82C30 56 34 30 44 8c6 24 2 52-9 74z" fill="#58a874"/></g><path d="M16 82h38l-5 34H21z" fill="#b8643c"/><path d="M16 82h38v7H16z" fill="#d58052"/></svg>
+        <div class="rw-books" id="rw-books">${WALL.map((b, i) => wallBook(b[0], b[1], b[2], b[3], i)).join('')}</div>
+        <svg class="rw-skull" viewBox="0 0 80 96"><path d="M40 6C20 6 8 20 8 38c0 12 5 20 12 25v13c0 3 2 5 5 5h30c3 0 5-2 5-5V63c7-5 12-13 12-25C72 20 60 6 40 6z" fill="#efe6d0"/><circle cx="26" cy="40" r="9" fill="#1b130d"/><circle cx="54" cy="40" r="9" fill="#1b130d"/><path d="M40 52l-5 10h10z" fill="#1b130d"/><path d="M28 78v12M36 78v12M44 78v12M52 78v12" stroke="#1b130d" stroke-width="2"/></svg>
+        <svg class="rw-lamp" viewBox="0 0 70 120"><path d="M22 20h26l10 40H12z" fill="#f2c36b"/><path d="M22 20h26l10 40H12z" fill="url(#rwl)"/><rect x="32" y="60" width="6" height="40" fill="#6b4a2a"/><path d="M18 110h34v8H18z" fill="#6b4a2a"/><defs><linearGradient id="rwl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs></svg>
+      </div>
+      <div class="rw-board" aria-hidden="true"><span class="rw-plate">Lamplight Library</span><i class="rw-br l"></i><i class="rw-br r"></i></div>
+      <div class="rw-cap"><h2>The Library Shelf</h2><p>Your own books, notes and pens, in a quiet 3D reading room. Tap the shelf to step in.</p></div>
+    </a></section>`;
+  }
+  // after the home page is drawn: put the visitor's real books on the wall shelf
+  async function hydrate(root) {
+    const box = root && root.querySelector('#rw-books'); if (!box) return;
+    const wall = root.querySelector('.rw');
+    if (wall) wall.addEventListener('click', () => { wall.classList.add('go'); setTimeout(() => wall.classList.remove('go'), 1400); });
+    const s = await readShelf(); if (!s || !s.books.length || !box.isConnected) return;
+    const COL = ['#7c2d3a', '#1f5c57', '#2f4a7d', '#56386b', '#2c2f33', '#9a6b16', '#8a3b2a'];
+    const mine = s.books.slice(0, 11).map((b, i) => [b.title, b.color || COL[i % COL.length], 130 + (b.pages % 9) * 6, Math.max(24, Math.min(44, 20 + Math.round(b.pages / 16)))]);
+    const have = new Set(mine.map(b => b[0].toLowerCase()));
+    const fill = WALL.filter(w => !have.has(w[0].toLowerCase())).slice(0, Math.max(0, 8 - mine.length));
+    box.innerHTML = mine.concat(fill).map((b, i) => wallBook(b[0], b[1], b[2], b[3], i)).join('');
   }
 
-  window.AV.readingRoom = { render, teaser, LIB };
+  window.AV.readingRoom = { render, teaser, hydrate, LIB };
 })();

@@ -148,6 +148,7 @@
         <p class="a139-tg">New notes and updates: <a href="https://t.me/medinote_139" target="_blank" rel="noopener">join Ahmed’s MedJournal on Telegram</a></p>
       </section>`;
     window.AV.manuals.feature(app.querySelector('#home-manual'));
+    if (window.AV.readingRoom) window.AV.readingRoom.hydrate(app);
     bindFeatured(app);
     if (window.AV.push) window.AV.push.bindCard(app);
     bindRails(app);
