@@ -1543,3 +1543,11 @@ label.check span{display:flex;align-items:center;gap:8px;color:var(--text);font-
 .acct{position:relative}.acct.has-unread::after{content:'';position:absolute;top:1px;right:1px;width:10px;height:10px;border-radius:50%;background:var(--artery);border:2px solid var(--bg)}
 .acct-menu .nb{margin-left:8px}.admin .side a .nb{margin-left:auto}
 .inbox-page{display:grid;gap:18px;max-width:760px;margin:0 auto}
+@media(max-width:720px){
+  .admin td[data-l=Member]{grid-column:1/-1}.admin td[data-l=Member]::before{display:none}
+  .admin td[data-l=Joined],.admin td[data-l=Access],.admin td[data-l=Library]{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
+  .admin td[data-l=Access] br{display:none}
+  .admin td.acts.grant{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+  .admin .mrow{width:100%;min-width:0}.admin .mrow>span{min-width:0;overflow-wrap:anywhere}
+  .mhead{gap:14px}.mav.big{width:68px;height:68px}
+}

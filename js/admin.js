@@ -16,9 +16,13 @@
     ctx = context;
     const { store } = ctx;
     const stale = ctx.token();
-    const allowed = await store.isAdmin();
+    if (!root.querySelector('.admin')) root.innerHTML = '<div class="box adm-wait"><p class="hint">Opening admin…</p></div>';
+    // Checked once per visit. A slow token refresh must never flash the login form for a real admin.
+    let allowed = ctx.adminOk === true || await store.isAdmin();
     if (stale()) return;
-    if (!allowed) return login(root);
+    if (!allowed) { await new Promise(r => setTimeout(r, 900)); if (stale()) return; allowed = await store.isAdmin(); if (stale()) return; }
+    if (!allowed) { ctx.adminOk = false; return login(root); }
+    ctx.adminOk = true;
     if (!ctx.adminLoaded) { await ctx.reload(); ctx.adminLoaded = true; if (stale()) return; }
     const [tab = '', id] = parts;
     const active = tab === 'edit' ? 'videos' : tab;
@@ -36,7 +40,7 @@
         <div class="side-foot"><span class="mode ${store.demo ? 'demo' : 'live'}">${store.demo ? 'Demo mode' : 'Live'}</span>
           <button class="linklike" id="logout">${icon('logout')}<span>${store.demo ? 'Exit admin' : 'Logout'}</span></button></div></aside>
       <section class="panel">${store.demo ? '<p class="notice">Demo mode: there is no login, and changes stay in this browser only. Connect Supabase for a real site (see the README).</p>' : ''}<div id="panel"></div></section></div>`;
-    root.querySelector('#logout').onclick = async () => { try { await store.signOut(); } finally { ctx.adminLoaded = false; location.hash = '#/'; location.reload(); } };
+    root.querySelector('#logout').onclick = async () => { try { await store.signOut(); } finally { ctx.adminOk = false; ctx.adminLoaded = false; location.hash = '#/'; location.reload(); } };
     }
     const panel = root.querySelector('#panel');
     const top = panel.getBoundingClientRect().top;
