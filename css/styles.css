@@ -1539,7 +1539,7 @@ label.check span{display:flex;align-items:center;gap:8px;color:var(--text);font-
 .tform{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:end}.tform textarea{resize:vertical;min-height:46px}.tform select{width:auto}
 @media(max-width:560px){.tform{grid-template-columns:minmax(0,1fr) auto}.tform select{grid-column:1/-1}}
 .tlist{display:grid;gap:4px;padding:8px}.trow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;color:inherit}.trow:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}.trow.unread{background:color-mix(in srgb,var(--cyan) 10%,transparent)}
-.trow>span{display:grid;min-width:0;flex:1}.trow small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trow em{font-style:normal;color:var(--muted);font-size:12px;white-space:nowrap}
+.trow>span:not(.mav){display:grid;min-width:0;flex:1}.trow small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trow em{font-style:normal;color:var(--muted);font-size:12px;white-space:nowrap}
 .acct{position:relative}.acct.has-unread::after{content:'';position:absolute;top:1px;right:1px;width:10px;height:10px;border-radius:50%;background:var(--artery);border:2px solid var(--bg)}
 .acct-menu .nb{margin-left:8px}.admin .side a .nb{margin-left:auto}
 .inbox-page{display:grid;gap:18px;max-width:760px;margin:0 auto}
