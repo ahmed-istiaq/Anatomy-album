@@ -513,3 +513,152 @@ insert into public.manuals (id, title, subtitle, description, topics, pages, aut
   'Md. Istiaq Ahmed Mridul', array['Rasel Ahmed Jibon','Adnan Ahmed','Mehedi Hasan']::text[], 'By Md. Istiaq Ahmed Mridul. Special thanks to Rasel Ahmed Jibon, Adnan Ahmed and Mehedi Hasan.', 'VisceraX', 'Hold every specimen the right way.', 'A spotting guide with real specimen photos.',
   '[{"page": 2, "label": "Stomach, duodenum and pancreas"}, {"page": 3, "label": "Spleen and liver"}, {"page": 4, "label": "Liver surfaces and peritoneum"}, {"page": 5, "label": "Jejunum, ileum and large gut"}, {"page": 6, "label": "Kidney"}, {"page": 7, "label": "Bladder, prostate and testes"}, {"page": 8, "label": "Uterus and vagina"}, {"page": 9, "label": "Bony pelvis"}, {"page": 10, "label": "Abdominal X-ray"}]'::jsonb, 1)
 on conflict (id) do nothing;
+
+
+-- ===== Library uploads: which member added which book in the Lamplight Library =====
+create table if not exists public.library_uploads (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 300),
+  kind text not null default 'pdf' check (char_length(kind) <= 20),
+  pages int not null default 0 check (pages >= 0),
+  size_bytes bigint not null default 0 check (size_bytes >= 0),
+  drive_url text not null default '' check (char_length(drive_url) <= 500),
+  created_at timestamptz not null default now()
+);
+create index if not exists library_uploads_user_idx on public.library_uploads (user_id, created_at desc);
+alter table public.library_uploads enable row level security;
+revoke all on public.library_uploads from anon, authenticated;
+grant select, insert on public.library_uploads to authenticated;
+drop policy if exists "own uploads read" on public.library_uploads;
+drop policy if exists "own uploads insert" on public.library_uploads;
+create policy "own uploads read" on public.library_uploads for select to authenticated using (user_id = auth.uid() or public.is_admin());
+create policy "own uploads insert" on public.library_uploads for insert to authenticated with check (user_id = auth.uid());
+
+
+-- ===== Messages: admin -> member, and member -> admin feedback. One thread per member =====
+create table if not exists public.av_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,   -- the member this thread belongs to
+  from_admin boolean not null default false,
+  kind text not null default 'message' check (kind in ('message', 'feedback')),
+  body text not null check (char_length(btrim(body)) between 1 and 2000),
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists av_messages_user_idx on public.av_messages (user_id, created_at);
+alter table public.av_messages enable row level security;
+revoke all on public.av_messages from anon, authenticated;
+grant select, insert on public.av_messages to authenticated;
+drop policy if exists "thread read" on public.av_messages;
+drop policy if exists "thread insert" on public.av_messages;
+create policy "thread read" on public.av_messages for select to authenticated using (user_id = auth.uid() or public.is_admin());
+create policy "thread insert" on public.av_messages for insert to authenticated
+  with check ((user_id = auth.uid() and not from_admin) or (public.is_admin() and from_admin));
+
+-- A member can send at most 20 messages an hour.
+create or replace function public.av_message_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not new.from_admin and (select count(*) from public.av_messages where user_id = new.user_id and not from_admin and created_at > now() - interval '1 hour') >= 20 then
+    raise exception 'You are sending too fast. Please try again later.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists av_message_limit on public.av_messages;
+create trigger av_message_limit before insert on public.av_messages for each row execute function public.av_message_limit();
+
+-- uid = a member id (admin reads that member's messages as read). Without uid: the signed-in person marks messages sent to them as read.
+create or replace function public.av_mark_read(uid uuid default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Please sign in again.'; end if;
+  if uid is not null and public.is_admin() then
+    update public.av_messages set read_at = now() where user_id = uid and not from_admin and read_at is null;
+  else
+    update public.av_messages set read_at = now() where user_id = auth.uid() and from_admin and read_at is null;
+  end if;
+end $$;
+
+-- mine = unread messages from the admin to me. inbox = unread member messages (admins only, else 0).
+create or replace function public.av_unread() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return '{"mine":0,"inbox":0}'::jsonb; end if;
+  return jsonb_build_object(
+    'mine', (select count(*) from public.av_messages where user_id = auth.uid() and from_admin and read_at is null),
+    'inbox', case when public.is_admin() then (select count(*) from public.av_messages where not from_admin and read_at is null) else 0 end);
+end $$;
+
+create or replace function public.av_admin_threads() returns table (
+  user_id uuid, full_name text, email text, avatar_url text, last_body text, last_at timestamptz, last_from_admin boolean, unread bigint, total bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  return query
+    select m.user_id, coalesce(p.full_name, ''), coalesce(u.email::text, ''), coalesce(p.avatar_url, ''),
+      (array_agg(m.body order by m.created_at desc))[1], max(m.created_at), (array_agg(m.from_admin order by m.created_at desc))[1],
+      count(*) filter (where not m.from_admin and m.read_at is null), count(*)
+    from public.av_messages m left join public.profiles p on p.id = m.user_id left join auth.users u on u.id = m.user_id
+    group by m.user_id, p.full_name, u.email, p.avatar_url order by max(m.created_at) desc limit 500;
+end $$;
+
+
+-- ===== Admin: full member list with picture, details and counts, and editing any member =====
+drop function if exists public.av_admin_members();
+create function public.av_admin_members() returns table (
+  id uuid, full_name text, email text, role text, institution text, study_year text, created_at timestamptz,
+  trial_ends_at timestamptz, access_until timestamptz, unlimited boolean, status text,
+  country text, interests text[], avatar_url text, completed boolean, updated_at timestamptz, uploads bigint, unread bigint, is_admin boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  return query select pr.id, pr.full_name, coalesce(u.email::text, ''), pr.role, pr.institution, pr.study_year, pr.created_at,
+    pr.trial_ends_at, pr.access_until, pr.unlimited,
+    case when pr.unlimited then 'unlimited' when pr.access_until > now() then 'paid' when pr.trial_ends_at > now() then 'trial' else 'expired' end,
+    pr.country, pr.interests, pr.avatar_url, pr.completed, pr.updated_at,
+    (select count(*) from public.library_uploads lu where lu.user_id = pr.id),
+    (select count(*) from public.av_messages mm where mm.user_id = pr.id and not mm.from_admin and mm.read_at is null),
+    exists (select 1 from public.admins a where a.user_id = pr.id)
+    from public.profiles pr left join auth.users u on u.id = pr.id order by pr.created_at desc limit 2000;
+end $$;
+
+-- patch keys (all optional): full_name, role, institution, study_year, country, interests (array), avatar_url, completed, trial_ends_at, access_until, unlimited
+create or replace function public.av_admin_update_member(uid uuid, patch jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  update public.profiles set
+    full_name = case when patch ? 'full_name' then left(coalesce(patch->>'full_name', ''), 120) else full_name end,
+    role = case when patch ? 'role' then left(coalesce(patch->>'role', ''), 40) else role end,
+    institution = case when patch ? 'institution' then left(coalesce(patch->>'institution', ''), 160) else institution end,
+    study_year = case when patch ? 'study_year' then left(coalesce(patch->>'study_year', ''), 40) else study_year end,
+    country = case when patch ? 'country' then left(coalesce(patch->>'country', ''), 80) else country end,
+    interests = case when patch ? 'interests' and jsonb_typeof(patch->'interests') = 'array' then array(select left(x, 60) from jsonb_array_elements_text(patch->'interests') x limit 30) else interests end,
+    avatar_url = case when patch ? 'avatar_url' then left(coalesce(patch->>'avatar_url', ''), 500) else avatar_url end,
+    completed = case when patch ? 'completed' then coalesce((patch->>'completed')::boolean, completed) else completed end,
+    trial_ends_at = case when patch ? 'trial_ends_at' then (patch->>'trial_ends_at')::timestamptz else trial_ends_at end,
+    access_until = case when patch ? 'access_until' then (patch->>'access_until')::timestamptz else access_until end,
+    unlimited = case when patch ? 'unlimited' then coalesce((patch->>'unlimited')::boolean, unlimited) else unlimited end,
+    updated_at = now()
+  where id = uid;
+  if not found then raise exception 'Member not found.'; end if;
+end $$;
+
+-- Which books a member added to the library.
+create or replace function public.av_admin_uploads(uid uuid) returns setof public.library_uploads
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only.'; end if;
+  return query select * from public.library_uploads where user_id = uid order by created_at desc limit 500;
+end $$;
+
+-- Admin removes a member's profile picture file (the picture lives in the public "avatars" bucket).
+drop policy if exists "admin avatar delete" on storage.objects;
+create policy "admin avatar delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and public.is_admin());
+
+revoke all on function public.av_message_limit(), public.av_mark_read(uuid), public.av_unread(), public.av_admin_threads(),
+  public.av_admin_members(), public.av_admin_update_member(uuid, jsonb), public.av_admin_uploads(uuid) from public;
+grant execute on function public.av_mark_read(uuid), public.av_unread(), public.av_admin_threads(),
+  public.av_admin_members(), public.av_admin_update_member(uuid, jsonb), public.av_admin_uploads(uuid) to authenticated;

@@ -248,11 +248,12 @@
       const m = document.createElement('div');
       m.className = 'acct-menu'; m.setAttribute('role', 'menu');
       m.innerHTML = `<div class="acct-who"><b>${esc(name)}</b><span>${esc(state.user.email || '')}</span>${state.profile && state.profile.role ? `<em>${esc(state.profile.role)}</em>` : ''}</div>
-        <a role="menuitem" class="acct-link" href="#/membership">Membership</a><button role="menuitem" data-edit>Edit profile</button><button role="menuitem" data-out>Sign out</button>`;
+        <a role="menuitem" class="acct-link" href="#/membership">Membership</a><a role="menuitem" class="acct-link" href="#/inbox" data-msgs>Messages &amp; feedback <b class="nb" hidden></b></a><button role="menuitem" data-edit>Edit profile</button><button role="menuitem" data-out>Sign out</button>`;
       document.body.appendChild(m);
       const r = btn.getBoundingClientRect();
       m.style.top = r.bottom + 8 + 'px'; m.style.right = Math.max(12, innerWidth - r.right) + 'px';
       if (window.AV.push) window.AV.push.menuItem(m);
+      if (window.AV.inbox) window.AV.inbox.refresh();
       m.querySelector('[data-out]').onclick = async () => { try { await state.store.signOut(); } finally { location.hash = '#/'; location.reload(); } };
       const ed = m.querySelector('[data-edit]');
       if (ed) ed.onclick = async () => {

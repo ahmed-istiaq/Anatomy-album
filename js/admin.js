@@ -4,7 +4,7 @@
   const ICONS = ['heart', 'scalpel', 'brain', 'bone'];
   let ctx;
 
-  const tabs = [['', 'Dashboard', 'grid'], ['add', 'Add New Video', 'plus'], ['videos', 'Manage Videos', 'film'], ['categories', 'Manage Categories', 'layers'], ['payments', 'Payments', 'check'], ['members', 'Members', 'star'], ['access', 'Free mode', 'gear'], ['manuals', 'Manuals', 'book'], ['analytics', 'Analytics', 'chart'], ['settings', 'Settings', 'gear']];
+  const tabs = [['', 'Dashboard', 'grid'], ['add', 'Add New Video', 'plus'], ['videos', 'Manage Videos', 'film'], ['categories', 'Manage Categories', 'layers'], ['payments', 'Payments', 'check'], ['members', 'Members', 'star'], ['messages', 'Messages', 'bell'], ['access', 'Free mode', 'gear'], ['manuals', 'Manuals', 'book'], ['analytics', 'Analytics', 'chart'], ['settings', 'Settings', 'gear']];
   const head = (title, sub, actions = '') => `<header class="pagehead"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="actions">${actions}</div>` : ''}</header>`;
 
   async function run(action, message) {
@@ -22,16 +22,27 @@
     if (!ctx.adminLoaded) { await ctx.reload(); ctx.adminLoaded = true; if (stale()) return; }
     const [tab = '', id] = parts;
     const active = tab === 'edit' ? 'videos' : tab;
+    const navHtml = () => tabs.map(([k, n, ic]) => `<a href="#/admin${k ? '/' + k : ''}" class="${k === active ? 'on' : ''}">${icon(ic)}<span>${n}</span>${k === 'messages' ? '<b class="nb" data-badge="messages" hidden></b>' : ''}</a>`).join('');
+    const again = root.querySelector('.admin .side-nav');
+    if (again) {
+      // Same admin screen: keep the shell (and the scroll position) and only swap the section.
+      again.innerHTML = navHtml();
+      { const pn = root.querySelector('#panel'); pn.style.minHeight = pn.offsetHeight + 'px'; pn.innerHTML = ''; setTimeout(() => { pn.style.minHeight = ''; }, 700); }
+    } else {
     root.innerHTML = `<div class="admin">
       <aside class="side">
         <div class="side-brand"><span class="mark">${icon('scalpel')}</span><div><strong>Admin Portal</strong><small>Anatomy Album</small></div></div>
-        <nav class="side-nav" aria-label="Admin">${tabs.map(([k, n, ic]) => `<a href="#/admin${k ? '/' + k : ''}" class="${k === active ? 'on' : ''}">${icon(ic)}<span>${n}</span></a>`).join('')}</nav>
+        <nav class="side-nav" aria-label="Admin">${navHtml()}</nav>
         <div class="side-foot"><span class="mode ${store.demo ? 'demo' : 'live'}">${store.demo ? 'Demo mode' : 'Live'}</span>
           <button class="linklike" id="logout">${icon('logout')}<span>${store.demo ? 'Exit admin' : 'Logout'}</span></button></div></aside>
       <section class="panel">${store.demo ? '<p class="notice">Demo mode: there is no login, and changes stay in this browser only. Connect Supabase for a real site (see the README).</p>' : ''}<div id="panel"></div></section></div>`;
     root.querySelector('#logout').onclick = async () => { try { await store.signOut(); } finally { ctx.adminLoaded = false; location.hash = '#/'; location.reload(); } };
+    }
     const panel = root.querySelector('#panel');
-    ({ '': dashboard, add: form, edit: form, videos: manage, categories, payments, members, access, manuals, analytics, settings }[tab] || dashboard)(panel, id);
+    const top = panel.getBoundingClientRect().top;
+    if (again && top < 70) panel.scrollIntoView({ block: 'start' });
+    if (window.AV.inbox) window.AV.inbox.refresh();
+    ({ '': dashboard, add: form, edit: form, videos: manage, categories, payments, members, messages, access, manuals, analytics, settings }[tab] || dashboard)(panel, id);
   }
 
   function login(root) {
@@ -410,22 +421,24 @@
     draw();
   }
 
-  async function members(el) {
-    el.innerHTML = head('Members', 'Give free access for any time, or take it back.') + '<div class="box"><p>Loading…</p></div>';
+  async function members(el, mid) {
+    if (mid) return memberDetail(el, mid);
+    el.innerHTML = head('Members', 'Open a member to see and edit everything, or give free access.') + '<div class="box"><p>Loading…</p></div>';
     let rows;
     try { rows = await ctx.store.adminMembers(); } catch (e) { el.querySelector('.box').innerHTML = `<p class="error">${esc(e.message)}. Run the latest supabase/schema.sql in the Supabase SQL Editor.</p>`; return; }
     let term = '', filter = 'all';
     const until = m => m.unlimited ? 'Never ends' : m.status === 'paid' ? 'Until ' + day(m.access_until) : m.status === 'trial' ? 'Trial until ' + day(m.trial_ends_at) : 'Ended ' + day(m.access_until && Date.parse(m.access_until) > Date.parse(m.trial_ends_at) ? m.access_until : m.trial_ends_at);
     const draw = (keep) => {
-      const list = rows.filter(m => (filter === 'all' || m.status === filter) && `${m.full_name} ${m.email} ${m.institution}`.toLowerCase().includes(term));
+      const list = rows.filter(m => (filter === 'all' || m.status === filter) && `${m.full_name} ${m.email} ${m.institution} ${m.country || ''}`.toLowerCase().includes(term));
       const count = st => rows.filter(m => m.status === st).length;
-      el.innerHTML = head('Members', 'Give free access for any time, or take it back.') +
-        `<div class="toolbar"><label class="search">${icon('search')}<input id="mq" type="search" placeholder="Search name, email or college" value="${esc(term)}"></label>
+      el.innerHTML = head('Members', 'Open a member to see and edit everything, or give free access.') +
+        `<div class="toolbar"><label class="search">${icon('search')}<input id="mq" type="search" placeholder="Search name, email, college or country" value="${esc(term)}"></label>
         <div class="seg">${[['all', 'All ' + rows.length], ['trial', 'Trial ' + count('trial')], ['paid', 'Paid ' + count('paid')], ['unlimited', 'Unlimited ' + count('unlimited')], ['expired', 'Expired ' + count('expired')]].map(([k, n]) => `<button class="${filter === k ? 'on' : ''}" data-f="${k}">${n}</button>`).join('')}</div></div>
-        <div class="box tablebox">${list.length ? `<table><thead><tr><th>Member</th><th>Joined</th><th>Access</th><th>Give access</th></tr></thead><tbody>
-        ${list.map(m => `<tr data-id="${esc(m.id)}"><td data-l="Member"><b>${esc(m.full_name || 'No name')}</b><br><small>${esc(m.email)}${m.institution ? ' · ' + esc(m.institution) : ''}</small></td>
+        <div class="box tablebox">${list.length ? `<table><thead><tr><th>Member</th><th>Joined</th><th>Access</th><th>Library</th><th>Give access</th></tr></thead><tbody>
+        ${list.map(m => `<tr data-id="${esc(m.id)}"><td data-l="Member"><a class="mrow" href="#/admin/members/${esc(m.id)}">${avatar(m)}<span><b>${esc(m.full_name || 'No name')}</b>${m.unread > 0 ? ` <span class="nb">${m.unread}</span>` : ''}<br><small>${esc(m.email)}${m.institution ? ' · ' + esc(m.institution) : ''}</small></span></a></td>
           <td data-l="Joined">${esc(day(m.created_at))}</td><td data-l="Access">${badge(m.status)}<br><small>${esc(until(m))}</small></td>
-          <td class="acts grant"><button class="gbtn" data-g="7">+7 days</button><button class="gbtn" data-g="30">+1 month</button><button class="gbtn" data-g="365">+1 year</button><button class="gbtn" data-g="u">Unlimited</button><button class="gbtn danger" data-g="x">Revoke</button></td></tr>`).join('')}</tbody></table>` : '<p>No members found.</p>'}</div>`;
+          <td data-l="Library"><a href="#/admin/members/${esc(m.id)}">${m.uploads || 0} book${m.uploads == 1 ? '' : 's'}</a></td>
+          <td class="acts grant"><a class="gbtn" href="#/admin/members/${esc(m.id)}">Details</a><button class="gbtn" data-g="7">+7 days</button><button class="gbtn" data-g="30">+1 month</button><button class="gbtn" data-g="365">+1 year</button><button class="gbtn" data-g="u">Unlimited</button><button class="gbtn danger" data-g="x">Revoke</button></td></tr>`).join('')}</tbody></table>` : '<p>No members found.</p>'}</div>`;
       const q = el.querySelector('#mq');
       q.oninput = () => { term = q.value.trim().toLowerCase(); draw(true); };
       if (keep) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
@@ -442,6 +455,75 @@
       });
     };
     draw();
+  }
+
+
+  const avatar = (m, big) => m.avatar_url ? `<img class="mav${big ? ' big' : ''}" src="${esc(m.avatar_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="mav${big ? ' big' : ''} ph">${esc(((m.full_name || m.email || '?')[0] || '?').toUpperCase())}</span>`;
+  const bytes = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n > 1024 ? Math.round(n / 1024) + ' KB' : n ? n + ' B' : '';
+  const dstr = iso => { if (!iso) return ''; const d = new Date(iso), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+
+  async function memberDetail(el, mid) {
+    el.innerHTML = head('Member', '') + '<div class="box"><p>Loading…</p></div>';
+    let rows; try { rows = await ctx.store.adminMembers(); } catch (e) { el.querySelector('.box').innerHTML = `<p class="error">${esc(e.message)}. Run the latest supabase/schema.sql in the Supabase SQL Editor.</p>`; return; }
+    const m = rows.find(x => x.id === mid);
+    if (!m) { el.innerHTML = head('Member', '') + '<div class="box"><p>Member not found. <a href="#/admin/members">Back to members</a></p></div>'; return; }
+    let uploads = []; try { uploads = await ctx.store.adminUploads(mid); } catch (_) { /* table not created yet */ }
+    const years = ['1st year', '2nd year', '3rd year', '4th year', '5th year', 'Intern', 'Graduate'];
+    const until = m.unlimited ? 'Never ends' : m.status === 'paid' ? 'Until ' + day(m.access_until) : m.status === 'trial' ? 'Trial until ' + day(m.trial_ends_at) : 'Ended';
+    el.innerHTML = `<a class="backlink" href="#/admin/members">${icon('back')} All members</a>
+      <header class="mhead">${avatar(m, true)}<div><h1>${esc(m.full_name || 'No name')}</h1><p>${esc(m.email)}${m.is_admin ? ' · <b>Admin</b>' : ''}</p><p>${badge(m.status)} <small>${esc(until)} · Joined ${esc(day(m.created_at))}${m.completed ? '' : ' · Profile not finished'}</small></p></div></header>
+      <div class="two mdet">
+        <form class="box grid2 vform" id="mform">
+          <h3 class="sect wide"><i>${icon('star')}</i>Profile</h3>
+          <label class="wide">Full name<input name="full_name" maxlength="120" value="${esc(m.full_name)}"></label>
+          <label>Role<input name="role" maxlength="40" value="${esc(m.role)}"></label>
+          <label>Study year<input name="study_year" maxlength="40" list="yrs" value="${esc(m.study_year)}"><datalist id="yrs">${years.map(y => `<option value="${y}">`).join('')}</datalist></label>
+          <label class="wide">College / institution<input name="institution" maxlength="160" value="${esc(m.institution)}"></label>
+          <label>Country<input name="country" maxlength="80" value="${esc(m.country || '')}"></label>
+          <label>Interests (comma separated)<input name="interests" value="${esc((m.interests || []).join(', '))}"></label>
+          <label class="wide">Profile picture link<input name="avatar_url" maxlength="500" value="${esc(m.avatar_url || '')}" placeholder="Empty means no picture"></label>
+          <label>Trial ends<input type="date" name="trial_ends_at" value="${esc(dstr(m.trial_ends_at))}"></label>
+          <label>Paid access until<input type="date" name="access_until" value="${esc(dstr(m.access_until))}"></label>
+          <label class="check wide"><span><input type="checkbox" name="unlimited" ${m.unlimited ? 'checked' : ''}> Unlimited free access</span></label>
+          <label class="check wide"><span><input type="checkbox" name="completed" ${m.completed ? 'checked' : ''}> Profile completed (turn off to make them fill the form again)</span></label>
+          <p class="error wide" id="merr"></p>
+          <div class="wide row"><button class="btn" type="submit">Save changes</button><button class="btn ghost" type="button" id="rmav">Remove picture</button></div>
+        </form>
+        <div class="stack">
+          <section class="box"><h3 class="sect"><i>${icon('book')}</i>Library uploads <span class="count">${uploads.length}</span></h3>
+            ${uploads.length ? `<ul class="uplist">${uploads.map(u => `<li><b>${esc(u.title)}</b><small>${esc(String(u.kind || '').toUpperCase())}${u.pages ? ' · ' + u.pages + ' pages' : ''}${u.size_bytes ? ' · ' + bytes(+u.size_bytes) : ''} · ${esc(day(u.created_at))}</small>${/^https:\/\//.test(u.drive_url || '') ? `<a href="${esc(u.drive_url)}" target="_blank" rel="noopener">Open in Drive</a>` : ''}</li>`).join('')}</ul>` : '<p class="hint">This member has not added a book to the library yet.</p>'}</section>
+          <section class="box"><h3 class="sect"><i>${icon('bell')}</i>Message this member</h3><p class="hint">They get a notification on their device if they turned alerts on.</p><div id="thr"></div></section>
+        </div></div>`;
+    const f = el.querySelector('#mform'), err = el.querySelector('#merr');
+    const dateVal = v => v ? new Date(v + 'T23:59:00').toISOString() : null;
+    f.onsubmit = async e => {
+      e.preventDefault(); err.textContent = '';
+      const d = new FormData(f), b = f.querySelector('button[type=submit]'); b.disabled = true;
+      try {
+        await ctx.store.updateMember(mid, {
+          full_name: d.get('full_name').trim(), role: d.get('role').trim(), study_year: d.get('study_year').trim(), institution: d.get('institution').trim(), country: d.get('country').trim(),
+          interests: d.get('interests').split(',').map(x => x.trim()).filter(Boolean), avatar_url: d.get('avatar_url').trim(),
+          trial_ends_at: dateVal(d.get('trial_ends_at')), access_until: dateVal(d.get('access_until')), unlimited: !!d.get('unlimited'), completed: !!d.get('completed') });
+        toast('Member saved.'); memberDetail(el, mid);
+      } catch (x) { err.textContent = x.message || 'Could not save.'; b.disabled = false; }
+    };
+    el.querySelector('#rmav').onclick = () => { f.avatar_url.value = ''; toast('Picture cleared. Press Save changes.'); };
+    const off = await window.AV.inbox.thread(el.querySelector('#thr'), { uid: mid, admin: true });
+    if (off) { const stop = () => { off(); removeEventListener('hashchange', stop); }; addEventListener('hashchange', stop); }
+  }
+
+  async function messages(el, mid) {
+    if (mid) {
+      let who = {}; try { who = (await ctx.store.adminMembers()).find(x => x.id === mid) || {}; } catch (_) { /* ignore */ }
+      el.innerHTML = `<a class="backlink" href="#/admin/messages">${icon('back')} All messages</a><header class="mhead">${avatar(who, true)}<div><h1>${esc(who.full_name || 'Member')}</h1><p>${esc(who.email || '')}</p><p><a href="#/admin/members/${esc(mid)}">Open full member details</a></p></div></header><div class="box" id="thr"></div>`;
+      const off = await window.AV.inbox.thread(el.querySelector('#thr'), { uid: mid, admin: true });
+      if (off) { const stop = () => { off(); removeEventListener('hashchange', stop); }; addEventListener('hashchange', stop); }
+      return;
+    }
+    el.innerHTML = head('Messages', 'Feedback from members and your replies. Start a new message from a member page.') + '<div class="box"><p>Loading…</p></div>';
+    let rows; try { rows = await ctx.store.adminThreads(); } catch (e) { el.querySelector('.box').innerHTML = `<p class="error">${esc(e.message)}. Run the latest supabase/schema.sql in the Supabase SQL Editor.</p>`; return; }
+    el.querySelector('.box').outerHTML = rows.length ? `<div class="box tlist">${rows.map(t => `<a class="trow${t.unread > 0 ? ' unread' : ''}" href="#/admin/messages/${esc(t.user_id)}">${avatar(t)}<span><b>${esc(t.full_name || t.email || 'Member')}</b><small>${t.last_from_admin ? 'You: ' : ''}${esc(String(t.last_body).slice(0, 110))}</small></span><em>${esc(day(t.last_at))}${t.unread > 0 ? ` <span class="nb">${t.unread}</span>` : ''}</em></a>`).join('')}</div>`
+      : '<div class="box"><p class="hint">No messages yet. Members can send feedback from the account menu, or open a member and write to them.</p></div>';
   }
 
   function manage(el) {

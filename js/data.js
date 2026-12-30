@@ -98,6 +98,16 @@
       async submitPayment() { throw new Error('Demo mode has no payments.'); },
       async adminPayments() { return copy(db.payments || (db.payments = demoPayments())); },
       async adminMembers() { return copy(db.members || (db.members = demoMembers())); },
+      async updateMember(id, patch) { mutate(() => { db.members = db.members || demoMembers(); const m = db.members.find(x => x.id === id); if (!m) throw new Error('Member not found.'); Object.assign(m, patch); }); },
+      async adminUploads(id) { return copy((db.uploads || []).filter(x => x.user_id === id)); },
+      async thread(id) { return copy((db.msgs || []).filter(x => x.user_id === (id || 'demo'))); },
+      async sendMessage({ uid: to, body, kind, fromAdmin }) { let row; mutate(() => { db.msgs = db.msgs || []; row = { id: uid(), user_id: to || 'demo', from_admin: !!fromAdmin, kind: kind || 'message', body, created_at: new Date().toISOString(), read_at: null }; db.msgs.push(row); }); return copy(row); },
+      async markRead(id) { mutate(() => { (db.msgs || []).forEach(m => { if (id ? (m.user_id === id && !m.from_admin) : m.from_admin) m.read_at = m.read_at || new Date().toISOString(); }); }); },
+      async unread() { const L = db.msgs || []; return { mine: L.filter(m => m.from_admin && !m.read_at).length, inbox: L.filter(m => !m.from_admin && !m.read_at).length }; },
+      async adminThreads() {
+        const by = {}; (db.msgs || []).forEach(m => { (by[m.user_id] = by[m.user_id] || []).push(m); });
+        return Object.keys(by).map(k => { const L = by[k], last = L[L.length - 1], mem = (db.members || demoMembers()).find(x => x.id === k) || {}; return { user_id: k, full_name: mem.full_name || 'Demo member', email: mem.email || '', avatar_url: mem.avatar_url || '', last_body: last.body, last_at: last.created_at, last_from_admin: last.from_admin, unread: L.filter(m => !m.from_admin && !m.read_at).length, total: L.length }; }).sort((a, b) => b.last_at.localeCompare(a.last_at));
+      },
       async approvePayment(id) { mutate(() => { const p = db.payments.find(x => x.id === id); if (p) { p.status = 'approved'; const m = db.members.find(x => x.id === p.user_id); if (m) { m.access_until = new Date(Math.max(Date.now(), Date.parse(m.access_until) || 0) + 30 * 864e5).toISOString(); m.status = 'paid'; } } }); },
       async rejectPayment(id, note) { mutate(() => { const p = db.payments.find(x => x.id === id); if (p) { p.status = 'rejected'; p.note = note || ''; } }); },
       async grantAccess(uid, days, unlimited) { mutate(() => { const m = db.members.find(x => x.id === uid); if (!m) return; if (unlimited) { m.unlimited = true; m.status = 'unlimited'; } else { m.access_until = new Date(Math.max(Date.now(), Date.parse(m.access_until) || 0) + days * 864e5).toISOString(); m.status = 'paid'; } }); },
@@ -269,6 +279,22 @@
       async submitPayment(trx, sender) { return ok(await sb.rpc('av_submit_payment', { trx, sender_number: sender || '' })); },
       async adminPayments() { return ok(await sb.rpc('av_admin_payments')); },
       async adminMembers() { return ok(await sb.rpc('av_admin_members')); },
+      async updateMember(id, patch) { ok(await sb.rpc('av_admin_update_member', { uid: id, patch })); },
+      async adminUploads(id) { return ok(await sb.rpc('av_admin_uploads', { uid: id })); },
+      async thread(id) {
+        const { data: s } = await sb.auth.getSession(); const me = s.session && s.session.user.id; if (!me) return [];
+        return ok(await sb.from('av_messages').select('*').eq('user_id', id || me).order('created_at').limit(500));
+      },
+      async sendMessage({ uid: to, body, kind, fromAdmin }) {
+        const { data: s } = await sb.auth.getSession(); const me = s.session && s.session.user.id; if (!me) throw new Error('Please sign in again.');
+        const row = ok(await sb.from('av_messages').insert({ user_id: to || me, from_admin: !!fromAdmin, kind: kind || 'message', body }).select().single());
+        // Push alert to the other side. The message is already saved, so a failure here is not an error.
+        sb.functions.invoke('notify-message', { body: { message_id: row.id } }).catch(() => {});
+        return row;
+      },
+      async markRead(id) { ok(await sb.rpc('av_mark_read', id ? { uid: id } : {})); },
+      async unread() { return ok(await sb.rpc('av_unread')) || { mine: 0, inbox: 0 }; },
+      async adminThreads() { return ok(await sb.rpc('av_admin_threads')); },
       async approvePayment(id) { ok(await sb.rpc('av_admin_approve', { pid: id, days: 30 })); },
       async rejectPayment(id, note) { ok(await sb.rpc('av_admin_reject', { pid: id, why: note || '' })); },
       async grantAccess(uid, days, unlimited) { ok(await sb.rpc('av_admin_grant', { uid, days: days || 0, make_unlimited: !!unlimited })); },

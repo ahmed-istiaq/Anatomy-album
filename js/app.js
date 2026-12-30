@@ -584,7 +584,7 @@
         }
       } else if (view === 'library') { title = 'Anatomy Library | Anatomy Album'; desc = 'Browse every cadaver dissection and viscera demonstration video on Anatomy Album.'; }
       else if (view === 'manuals' || view === 'manual') { title = 'VisceraX Manuals | Anatomy Album'; desc = 'VisceraX: a guide to hold, orient and identify abdominal and pelvic specimens. Read online or download the PDF.'; }
-      else if (view === 'search' || view === 'saved' || view === 'admin' || view === 'membership') { noindex = true; title = (view === 'admin' ? 'Admin' : view === 'membership' ? 'Membership' : view === 'saved' ? 'Saved videos' : 'Search') + ' | Anatomy Album'; }
+      else if (view === 'search' || view === 'saved' || view === 'admin' || view === 'membership' || view === 'inbox') { noindex = true; title = (view === 'inbox' ? 'Messages' : view === 'admin' ? 'Admin' : view === 'membership' ? 'Membership' : view === 'saved' ? 'Saved videos' : 'Search') + ' | Anatomy Album'; }
       else if (view) { title = 'Anatomy Album'; noindex = true; }
     } catch (e) { /* keep defaults */ }
     document.title = title;
@@ -608,10 +608,11 @@
     if (view === 'membership' && !window.AV.access.allowMembership()) { location.replace('#/'); return; }
     const params = new URLSearchParams(query);
     header(path === '#' ? '#/' : path);
-    window.scrollTo(0, 0);
+    const stayAdmin = view === 'admin' && app.dataset.view === 'admin';
+    if (!stayAdmin) window.scrollTo(0, 0);
     document.querySelector('dialog.palette')?.close();
     app.dataset.view = view || 'home';
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) app.animate([{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 320, easing: 'ease-out' });
+    if (!stayAdmin && !matchMedia('(prefers-reduced-motion: reduce)').matches) app.animate([{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 320, easing: 'ease-out' });
     setSeo(view, arg);
     try {
       if (!view) home();
@@ -623,6 +624,7 @@
       else if (view === 'manual') { const off = await window.AV.manuals.read(app, arg, +params.get('page')); if (off) cleanup.push(off); }
       else if (view === 'saved') app.innerHTML = `<h1>Saved videos</h1><p class="hint">This list is kept on this device only.</p>${grid(published().filter(v => saved().includes(v.id)), 'Nothing saved yet. Open a video and choose Save for later.')}`;
       else if (view === 'membership') await window.AV.access.page(app);
+      else if (view === 'inbox') { const off = await window.AV.inbox.page(app); if (off) cleanup.push(off); }
       else if (view === 'admin') await window.AV.admin.render(app, parts.slice(1), context);
       else app.innerHTML = '<p class="empty">Page not found. <a href="#/">Go to home</a></p>';
     } catch (e) { fail(e); }
